@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Project Context Packet & MCP Tool Registry Integration Test (`CP-0039`):**
+  - Added `packages/core/src/__tests__/phase7-context-packet.integration.test.ts` verifying `AgentRuntimeService.getProjectContextPacket` (trusted memory + enabled skill filtering, next task recommendation, in-progress tasks) and live MCP JSON-RPC `tools/list` (all 8 tools) + `tools/call` for `mintaai_get_project_context` (including unknown-project error handling), bringing the Vitest suite to **47/47 passing**.
 - **Post-MVP Tasks Search, Priority & Blocked-Only Filters + JSON Export (`CP-0038`):**
   - Upgraded `/projects/[id]/tasks` (`ProjectTasksClient`) with live code/title/owner search, priority filtering (`critical`, `high`, `medium`, `low`), a **Blocked Only** DAG filter toggle, and filtered **JSON Export** (including milestones and dependencies).
 - **Post-MVP Agent Sessions & Skills Search, Filters & Copy SKILL.md (`CP-0037`):**
