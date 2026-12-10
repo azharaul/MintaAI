@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Control-Plane Dashboard & Live Global Search (`CP-0011`):**
+  - Added `/api/search` endpoint searching across projects, tasks, Obsidian SQLite FTS5 knowledge notes, and persistent memories.
+  - Upgraded `Ctrl+K` Command Palette (`CommandPalette`) with debounced live search across routes, projects, tasks, and knowledge/memory items with grouped keyboard navigation.
+  - Upgraded Workspace Overview (`/`) with cross-module KPIs (Active Projects, Open/In-Progress/Blocked Tasks, Vault Notes & Verified Memories, Active Agent Sessions & WAL Backups), per-project open task badges, and a Recent Checkpoints panel.
 - **Phase 7 Stabilization & Release Readiness (`P7-001..P7-003`, `CP-0009..CP-0010`):**
   - Online WAL-consistent SQLite Backup (`VACUUM INTO`) and secret-redacted JSON Workspace Snapshot Export (`BackupService`, `/api/backups`, `/api/backups/export`, and Backup Panel in `/settings`).
   - Full 43-test monorepo verification (`@mintaai/shared` 23/23, `@mintaai/database` 7/7, `@mintaai/core` 13/13), shell-free security audit (0 unsafe `execSync`/`shell: true` calls), 55-route production build, and 18/18 SSR route E2E checks.
