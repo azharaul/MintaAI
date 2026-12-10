@@ -80,6 +80,7 @@ async function run() {
       env: {
         ...process.env,
         MINTAAI_DB_PATH: dbPath,
+        MINTAAI_BACKUP_DIR: path.join(tmpDir, "backups"),
         NODE_ENV: "production",
       },
       stdio: "ignore",
@@ -163,8 +164,49 @@ async function run() {
         (csvRes.headers.get("content-type") || "").includes("text/csv"),
       "GET /api/activity/export?format=csv failed",
     );
+
+    const healthRes = await fetch(`${BASE_URL}/api/health`);
+    const healthJson = await healthRes.json();
+    assert(
+      healthRes.ok &&
+        healthJson.status === "ok" &&
+        healthJson.journalMode === "wal" &&
+        healthJson.counts?.mcpTools === 8 &&
+        healthJson.counts?.projects >= 1,
+      `GET /api/health telemetry invalid: ${JSON.stringify(healthJson)}`,
+    );
+
+    const intRes = await fetch(`${BASE_URL}/api/integrations/status`);
+    const intJson = await intRes.json();
+    assert(
+      intRes.ok && (intJson.overview?.items?.length ?? 0) >= 5,
+      `GET /api/integrations/status failed: ${JSON.stringify(intJson)}`,
+    );
+
+    const backupCreateRes = await fetch(`${BASE_URL}/api/backups`, {
+      method: "POST",
+    });
+    const backupCreateJson = await backupCreateRes.json();
+    assert(
+      backupCreateRes.ok && Boolean(backupCreateJson.backup?.filename),
+      `POST /api/backups failed: ${JSON.stringify(backupCreateJson)}`,
+    );
+
+    const backupVerifyRes = await fetch(`${BASE_URL}/api/backups/verify`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ filename: backupCreateJson.backup.filename }),
+    });
+    const backupVerifyJson = await backupVerifyRes.json();
+    assert(
+      backupVerifyRes.ok &&
+        backupVerifyJson.verification?.ok === true &&
+        backupVerifyJson.verification?.integrityResult?.toLowerCase() === "ok",
+      `POST /api/backups/verify failed: ${JSON.stringify(backupVerifyJson)}`,
+    );
+
     console.log(
-      "  ✓ REST APIs (/context, /agents-md, /api/search, /api/activity/export)",
+      "  ✓ REST APIs (/health WAL telemetry, /integrations/status, /backups + verify, /context, /agents-md, /api/search, /api/activity/export)",
     );
 
     // 5. Live MCP JSON-RPC 2.0 tools/list (8 tools) + tools/call
@@ -237,7 +279,7 @@ async function run() {
       "CLI projects output missing smoke project",
     );
     console.log(
-      "  ✓ Headless CLI (mcp-tools, projects) verified against live server",
+      "  ✓ Headless CLI (mcp-tools, projects, mcp-call) verified against live server",
     );
 
     console.log(
