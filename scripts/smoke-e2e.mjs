@@ -166,6 +166,13 @@ async function run() {
     );
 
     const healthRes = await fetch(`${BASE_URL}/api/health`);
+    assert(
+      healthRes.headers.get("x-content-type-options") === "nosniff" &&
+        healthRes.headers.get("x-frame-options") === "DENY" &&
+        healthRes.headers.get("referrer-policy") === "no-referrer" &&
+        !healthRes.headers.get("x-powered-by"),
+      "Missing or invalid HTTP security headers on /api/health",
+    );
     const healthJson = await healthRes.json();
     assert(
       healthRes.ok &&

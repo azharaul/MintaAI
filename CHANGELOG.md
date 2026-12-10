@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP HTTP Security Headers Hardening & Live Smoke Assertion (`CP-0052`):**
+  - Hardened `apps/web/next.config.ts` with `poweredByHeader: false` and strict HTTP security headers across `/:path*` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`).
+  - Added live HTTP security header assertions to `scripts/smoke-e2e.mjs` (`npx pnpm smoke`).
 - **Post-MVP Project Detail 1-Click Context Quick-Copy Bar (`CP-0051`):**
   - Added `ProjectContextQuickCopy` (`apps/web/src/app/projects/[id]/project-context-quick-copy.tsx`) inside `/projects/[id]` (`Agent Context & Skills` card) for 1-click clipboard copy of **AGENTS.md**, **Context JSON**, and **Zed Handover MD** directly from the project overview.
 - **Post-MVP App Router Skeleton Loader & Milestone Full Verification Audit (`CP-0050`):**
