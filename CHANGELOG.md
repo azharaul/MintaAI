@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Custom 404/Error Recovery Views & Sidebar Runtime Status Pill (`CP-0049`):**
+  - Added Catppuccin Mocha `apps/web/src/app/not-found.tsx` (custom 404 with quick return to Overview & Projects) and `apps/web/src/app/error.tsx` (client Error Boundary with 1-click **Try Again** recovery).
+  - Added a compact local-first runtime status pill (`127.0.0.1 · WAL · 8 MCP` linking to `/integrations`) in the `Sidebar` footer (`apps/web/src/components/shell/sidebar.tsx`).
 - **Post-MVP Live HTTP Backup, Integrity & Telemetry Smoke Expansion (`CP-0048`):**
   - Expanded `scripts/smoke-e2e.mjs` (`npx pnpm smoke`) with isolated `MINTAAI_BACKUP_DIR` to verify enriched `GET /api/health` (`journalMode: "wal"`, `mcpTools: 8`, live project count), `GET /api/integrations/status`, and live `POST /api/backups` (`VACUUM INTO`) + `POST /api/backups/verify` (`PRAGMA integrity_check === "ok"`) end-to-end.
 - **Post-MVP Enriched `/api/health` Runtime Telemetry & Global Search Specifications + Task Code Support (`CP-0047`):**

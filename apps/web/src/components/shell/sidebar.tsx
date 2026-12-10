@@ -3,12 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  PanelLeftClose,
-  PanelLeftOpen,
-  TerminalSquare,
-  X,
-} from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, TerminalSquare, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -69,7 +64,9 @@ export function Sidebar({
           onClick={onToggleCollapse}
           aria-expanded={!collapsed}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          title={collapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
+          title={
+            collapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"
+          }
           className={cn(
             "hidden lg:inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)]",
             "text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]",
@@ -77,9 +74,17 @@ export function Sidebar({
           )}
         >
           {collapsed ? (
-            <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <PanelLeftOpen
+              className="h-4 w-4"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           ) : (
-            <PanelLeftClose className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <PanelLeftClose
+              className="h-4 w-4"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           )}
         </button>
 
@@ -117,11 +122,17 @@ export function Sidebar({
                     className={cn(
                       "flex w-full items-center rounded-[var(--radius-md)] text-[length:var(--text-sm)] leading-[var(--leading-sm)]",
                       "text-[var(--text-muted)] opacity-65 cursor-not-allowed",
-                      isCompact ? "justify-center h-9 px-0" : "justify-between h-8 px-2.5",
+                      isCompact
+                        ? "justify-center h-9 px-0"
+                        : "justify-between h-8 px-2.5",
                     )}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <Icon
+                        className="h-4 w-4 shrink-0"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
                       {!isCompact ? (
                         <span className="truncate">{item.label}</span>
                       ) : null}
@@ -146,7 +157,9 @@ export function Sidebar({
                   className={cn(
                     "relative flex items-center rounded-[var(--radius-md)] text-[length:var(--text-sm)] leading-[var(--leading-sm)]",
                     "transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-standard)]",
-                    isCompact ? "justify-center h-9 px-0" : "gap-2.5 h-8 px-2.5",
+                    isCompact
+                      ? "justify-center h-9 px-0"
+                      : "gap-2.5 h-8 px-2.5",
                     active
                       ? "bg-[var(--surface-0)] text-[var(--text-primary)] font-medium"
                       : "text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]",
@@ -203,11 +216,17 @@ export function Sidebar({
                       className={cn(
                         "flex w-full items-center rounded-[var(--radius-md)] text-[length:var(--text-sm)] leading-[var(--leading-sm)]",
                         "text-[var(--text-muted)] opacity-65 cursor-not-allowed",
-                        isCompact ? "justify-center h-8 px-0" : "justify-between h-8 px-2.5",
+                        isCompact
+                          ? "justify-center h-8 px-0"
+                          : "justify-between h-8 px-2.5",
                       )}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
-                        <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <Icon
+                          className="h-4 w-4 shrink-0"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
                         {!isCompact ? (
                           <span className="truncate">{sub.label}</span>
                         ) : null}
@@ -232,7 +251,9 @@ export function Sidebar({
                     className={cn(
                       "relative flex items-center rounded-[var(--radius-md)] text-[length:var(--text-sm)] leading-[var(--leading-sm)]",
                       "transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-standard)]",
-                      isCompact ? "justify-center h-8 px-0" : "gap-2.5 h-8 px-2.5",
+                      isCompact
+                        ? "justify-center h-8 px-0"
+                        : "gap-2.5 h-8 px-2.5",
                       active
                         ? "bg-[var(--surface-0)] text-[var(--text-primary)] font-medium"
                         : "text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]",
@@ -247,7 +268,9 @@ export function Sidebar({
                     <Icon
                       className={cn(
                         "h-4 w-4 shrink-0",
-                        active ? "text-[var(--accent-primary)]" : "text-current",
+                        active
+                          ? "text-[var(--accent-primary)]"
+                          : "text-current",
                       )}
                       strokeWidth={1.75}
                       aria-hidden="true"
@@ -263,13 +286,31 @@ export function Sidebar({
         </div>
       </nav>
 
-      {/* Footer Shortcut Hint */}
+      {/* Footer Runtime Status & Shortcut Hint */}
       {!isCompact ? (
-        <div className="shrink-0 border-t border-[var(--surface-0)] px-3 py-2.5 flex items-center justify-between text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-          <span>Toggle sidebar</span>
-          <kbd className="rounded-[var(--radius-sm)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-1.5 py-0.5 font-mono text-[length:var(--text-xs)] text-[var(--accent-secondary)]">
-            Ctrl+B
-          </kbd>
+        <div className="shrink-0 border-t border-[var(--surface-0)] px-3 py-2.5 space-y-2 text-[length:var(--text-xs)] text-[var(--text-subtext)]">
+          <Link
+            href="/integrations"
+            onClick={onCloseMobile}
+            className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--surface-0)] bg-[var(--bg-base)]/70 px-2 py-1 hover:border-[var(--surface-1)] hover:text-[var(--text-primary)] transition-colors"
+          >
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-[var(--color-green)]"
+              />
+              127.0.0.1 · WAL
+            </span>
+            <span className="font-mono text-[10px] text-[var(--accent-secondary)]">
+              8 MCP
+            </span>
+          </Link>
+          <div className="flex items-center justify-between">
+            <span>Toggle sidebar</span>
+            <kbd className="rounded-[var(--radius-sm)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-1.5 py-0.5 font-mono text-[length:var(--text-xs)] text-[var(--accent-secondary)]">
+              Ctrl+B
+            </kbd>
+          </div>
         </div>
       ) : null}
     </div>
