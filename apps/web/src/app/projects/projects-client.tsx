@@ -357,17 +357,17 @@ export function ProjectsClient({
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                   {(
                     [
-                      ["Tasks", "tasks"],
-                      ["Specs", "specs"],
-                      ["Vault", "vault"],
-                      ["Memory", "memory"],
-                      ["Evidence", "evidence"],
-                      ["Workflow", "workflow"],
+                      ["Tasks", `/projects/${project.id}/tasks`],
+                      ["Specs", `/projects/${project.id}/specs`],
+                      ["Vault", "/knowledge"],
+                      ["Memory", `/projects/${project.id}/memory`],
+                      ["Evidence", `/projects/${project.id}/evidence`],
+                      ["Workflow", `/projects/${project.id}/workflow`],
                     ] as const
-                  ).map(([label, section]) => (
+                  ).map(([label, href]) => (
                     <Link
-                      key={section}
-                      href={`/projects/${project.id}/${section}`}
+                      key={label}
+                      href={href}
                       className="rounded border border-[var(--surface-0)] bg-[var(--bg-base)] px-2 py-0.5 font-medium text-[var(--text-subtext)] transition-colors hover:border-[var(--accent-primary)]/50 hover:text-[var(--text-primary)]"
                     >
                       {label}

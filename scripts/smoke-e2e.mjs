@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+/**
+ * MintaAI Live HTTP E2E Smoke Verification (`npx pnpm smoke`)
+ * Starts the built Next.js production server against an isolated temporary SQLite DB,
+ * verifies core SSR routes, REST endpoints, and live MCP JSON-RPC 2.0 tools, then exits cleanly.
+ */
+
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const PORT = Number(process.env.MINTAAI_SMOKE_PORT || 3456);
+const BASE_URL = `http://127.0.0.1:${PORT}`;
+const ROOT_DIR = process.cwd();
+const WEB_DIR = path.join(ROOT_DIR, "apps", "web");
+const NEXT_BIN = path.join(WEB_DIR, "node_modules", "next", "dist", "bin", "next");
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mintaai-smoke-"));
+const dbPath = path.join(tmpDir, "smoke.db");
+
+function assert(cond, msg) {
+  if (!cond) {
+    throw new Error(`SMOKE ASSERTION FAILED: ${msg}`);
+  }
+}
+
+async function waitForServer(timeoutMs = 20000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(`${BASE_URL}/api/health`);
+      if (res.ok) return;
+    } catch {
+      // server starting
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error(`Server did not respond on ${BASE_URL} within ${timeoutMs}ms`);
+}
+
+async function checkHtmlRoute(route) {
+  const res = await fetch(`${BASE_URL}${route}`);
+  const text = await res.text();
+  assert(
+    res.status === 200,
+    `GET ${route} returned HTTP ${res.status} (expected 200)`,
+  );
+  assert(
+    !text.includes("__next_error__"),
+    `GET ${route} rendered Next.js error boundary`,
+  );
+  console.log(`  ✓ GET ${route} -> 200 (${text.length} bytes)`);
+}
+
+async function run() {
+  if (!fs.existsSync(path.join(WEB_DIR, ".next"))) {
+    throw new Error("Missing apps/web/.next build. Run `npx pnpm build` first.");
+  }
+
+  console.log(`Starting MintaAI smoke server on ${BASE_URL} (DB: ${dbPath})...`);
+  const server = spawn(process.execPath, [NEXT_BIN, "start", "-H", "127.0.0.1", "-p", String(PORT)], {
+    cwd: WEB_DIR,
+    env: {
+      ...process.env,
+      MINTAAI_DB_PATH: dbPath,
+      NODE_ENV: "production",
+    },
+    stdio: "ignore",
+  });
+
+  let exitCode = 0;
+  try {
+    await waitForServer();
+
+    // 1. Top-level SSR pages
+    const topRoutes = [
+      "/",
+      "/projects",
+      "/planner",
+      "/knowledge",
+      "/knowledge?q=architecture",
+      "/agents",
+      "/activity",
+      "/integrations",
+      "/settings",
+    ];
+    for (const r of topRoutes) {
+      await checkHtmlRoute(r);
+    }
+
+    // 2. Create a smoke project via REST API
+    const createRes = await fetch(`${BASE_URL}/api/projects`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Smoke Control Plane",
+        description: "E2E smoke verification project",
+      }),
+    });
+    assert(createRes.status === 201, `POST /api/projects returned ${createRes.status}`);
+    const { project } = await createRes.json();
+    assert(Boolean(project?.id), "Created project missing id");
+    console.log(`  ✓ POST /api/projects -> 201 (${project.id})`);
+
+    // 3. Project-scoped SSR routes
+    const projectRoutes = [
+      `/projects/${project.id}`,
+      `/projects/${project.id}/specs`,
+      `/projects/${project.id}/tasks`,
+      `/projects/${project.id}/vault`,
+      `/projects/${project.id}/memory`,
+      `/projects/${project.id}/evidence`,
+      `/projects/${project.id}/workflow`,
+    ];
+    for (const r of projectRoutes) {
+      await checkHtmlRoute(r);
+    }
+
+    // 4. Core REST APIs (context, agents-md, search, activity CSV export)
+    const ctxRes = await fetch(`${BASE_URL}/api/projects/${project.id}/context`);
+    assert(ctxRes.ok, `GET /context returned ${ctxRes.status}`);
+    const amdRes = await fetch(`${BASE_URL}/api/projects/${project.id}/agents-md`);
+    assert(amdRes.ok, `GET /agents-md returned ${amdRes.status}`);
+    const searchRes = await fetch(`${BASE_URL}/api/search?q=Smoke`);
+    const searchJson = await searchRes.json();
+    assert(
+      searchRes.ok && (searchJson.results?.length ?? 0) >= 1,
+      "GET /api/search?q=Smoke returned no results",
+    );
+    const csvRes = await fetch(`${BASE_URL}/api/activity/export?format=csv`);
+    assert(
+      csvRes.ok && (csvRes.headers.get("content-type") || "").includes("text/csv"),
+      "GET /api/activity/export?format=csv failed",
+    );
+    console.log("  ✓ REST APIs (/context, /agents-md, /api/search, /api/activity/export)");
+
+    // 5. Live MCP JSON-RPC 2.0 tools/list (8 tools) + tools/call
+    const mcpListRes = await fetch(`${BASE_URL}/api/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+    });
+    const mcpList = await mcpListRes.json();
+    const toolCount = mcpList?.result?.tools?.length ?? 0;
+    assert(toolCount === 8, `Expected 8 live MCP tools, got ${toolCount}`);
+
+    const mcpCallRes = await fetch(`${BASE_URL}/api/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "mintaai_list_projects", arguments: {} },
+      }),
+    });
+    const mcpCall = await mcpCallRes.json();
+    assert(
+      mcpCallRes.ok && !mcpCall.error,
+      `MCP tools/call mintaai_list_projects failed: ${JSON.stringify(mcpCall)}`,
+    );
+    console.log(`  ✓ POST /api/mcp -> tools/list (${toolCount} tools) & tools/call OK`);
+
+    console.log("\nALL LIVE HTTP E2E SMOKE CHECKS PASSED!");
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    exitCode = 1;
+  } finally {
+    server.kill();
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      // ignore cleanup errors on Windows file locks
+    }
+    process.exit(exitCode);
+  }
+}
+
+run();

@@ -13,7 +13,8 @@
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
-    "cli": "node scripts/mintaai-cli.mjs"
+    "cli": "node scripts/mintaai-cli.mjs",
+    "smoke": "node scripts/smoke-e2e.mjs"
   },
   "devDependencies": {
     "typescript": "^5.8.2",

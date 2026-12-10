@@ -156,7 +156,7 @@ export default async function ProjectDetailPage({
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-4 py-3 text-xs">
         <div className="flex flex-wrap items-center gap-4">
           <Link
-            href={`/projects/${project.id}/vault`}
+            href="/knowledge"
             className="inline-flex items-center gap-2 text-[var(--color-subtext1)] hover:text-[var(--color-text)]"
           >
             <BookOpen className="h-3.5 w-3.5 text-[var(--color-mauve)]" />
@@ -215,17 +215,18 @@ export default async function ProjectDetailPage({
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
           {(
             [
-              ["Specs", "specs"],
-              ["Tasks", "tasks"],
-              ["Vault", "vault"],
-              ["Memory", "memory"],
-              ["Evidence", "evidence"],
-              ["Workflow", "workflow"],
+              ["Specs", `/projects/${project.id}/specs`],
+              ["Requirements", `/projects/${project.id}/requirements`],
+              ["Tasks", `/projects/${project.id}/tasks`],
+              ["Vault", "/knowledge"],
+              ["Memory", `/projects/${project.id}/memory`],
+              ["Evidence", `/projects/${project.id}/evidence`],
+              ["Workflow", `/projects/${project.id}/workflow`],
             ] as const
-          ).map(([label, section]) => (
+          ).map(([label, href]) => (
             <Link
-              key={section}
-              href={`/projects/${project.id}/${section}`}
+              key={label}
+              href={href}
               className="rounded-md border border-[var(--color-surface1)] bg-[var(--color-base)] px-2 py-1 font-medium text-[var(--color-subtext1)] transition-colors hover:border-[var(--color-lavender)]/50 hover:text-[var(--color-text)]"
             >
               {label}

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { SpecDocType } from "@mintaai/shared";
 import { ProjectEvidenceClient } from "@/components/agents/project-evidence-client";
 import { ProjectMemoryClient } from "@/components/knowledge/project-memory-client";
@@ -15,6 +15,7 @@ const SPEC_SECTION_MAP: Record<
   string,
   { title: string; docType: SpecDocType }
 > = {
+  specs: { title: "Specifications (PRD)", docType: "prd" },
   requirements: { title: "Requirements", docType: "requirements" },
   architecture: { title: "Architecture", docType: "architecture" },
   "ui-ux": { title: "UI/UX Specifications", docType: "ui_ux" },
@@ -28,6 +29,11 @@ export default async function ProjectSectionPage({
   params: Promise<{ id: string; section: string }>;
 }) {
   const { id, section } = await params;
+
+  if (section === "vault") {
+    redirect("/knowledge");
+  }
+
   const specSection = SPEC_SECTION_MAP[section];
 
   if (specSection) {
