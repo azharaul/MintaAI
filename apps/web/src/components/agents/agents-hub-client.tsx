@@ -3,8 +3,11 @@
 import { useState } from "react";
 import {
   Bot,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
+  Play,
   Plug,
   Plus,
   ShieldAlert,
@@ -65,9 +68,14 @@ export function AgentsHubClient({
   );
   const [busySkill, setBusySkill] = useState(false);
 
-  // MCP Inspector
+  // MCP Inspector & Playground
   const [mcpOutput, setMcpOutput] = useState<string>("");
   const [mcpBusy, setMcpBusy] = useState(false);
+  const [mcpToolName, setMcpToolName] = useState<string>(
+    "mintaai_list_projects",
+  );
+  const [mcpArgsJson, setMcpArgsJson] = useState<string>("{}");
+  const [copiedMcp, setCopiedMcp] = useState(false);
 
   // AGENTS.md Generator & Exporter
   const [agentsMdProjectId, setAgentsMdProjectId] = useState(
@@ -75,6 +83,77 @@ export function AgentsHubClient({
   );
   const [agentsMdPreview, setAgentsMdPreview] = useState<string>("");
   const [agentsMdBusy, setAgentsMdBusy] = useState(false);
+  const [copiedAgentsMd, setCopiedAgentsMd] = useState(false);
+
+  function handleSelectMcpTool(name: string) {
+    setMcpToolName(name);
+    const defaultProj = projects[0]?.id ?? "";
+    const templates: Record<string, Record<string, unknown>> = {
+      mintaai_list_projects: {},
+      mintaai_get_next_task: { projectId: defaultProj },
+      mintaai_get_project_context: { projectId: defaultProj },
+      mintaai_search_knowledge: { query: "architecture", limit: 10 },
+      mintaai_analyze_impact: { taskId: "" },
+      mintaai_claim_task: { taskId: "", owner: "zed-agent" },
+      mintaai_record_memory: {
+        projectId: defaultProj,
+        category: "convention",
+        title: "Sample Convention",
+        content: "Documented via MCP playground.",
+      },
+      mintaai_record_evidence: {
+        projectId: defaultProj,
+        kind: "build",
+        status: "passed",
+        summary: "Verified via MCP playground",
+      },
+    };
+    setMcpArgsJson(JSON.stringify(templates[name] ?? {}, null, 2));
+  }
+
+  async function handleCallMcpTool() {
+    setMcpBusy(true);
+    setErrorMsg(null);
+    let parsedArgs: Record<string, unknown> = {};
+    try {
+      parsedArgs = JSON.parse(mcpArgsJson || "{}") as Record<string, unknown>;
+    } catch {
+      setErrorMsg("Invalid JSON in MCP tool arguments.");
+      setMcpBusy(false);
+      return;
+    }
+    try {
+      const res = await fetch("/api/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: Date.now(),
+          method: "tools/call",
+          params: {
+            name: mcpToolName,
+            arguments: parsedArgs,
+          },
+        }),
+      });
+      const json = await res.json();
+      setMcpOutput(JSON.stringify(json, null, 2));
+    } catch {
+      setErrorMsg("Failed to invoke MCP tool.");
+    } finally {
+      setMcpBusy(false);
+    }
+  }
+
+  async function handleCopyText(text: string, setter: (v: boolean) => void) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setter(true);
+      setTimeout(() => setter(false), 1600);
+    } catch {
+      // clipboard unavailable
+    }
+  }
 
   async function handlePreviewAgentsMd() {
     if (!agentsMdProjectId) return;
@@ -613,10 +692,84 @@ export function AgentsHubClient({
               </div>
             </div>
 
+            {/* Interactive MCP tools/call Playground */}
+            <div className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--color-text)]">
+                  MCP Tool Playground (tools/call)
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Select MCP tool"
+                    value={mcpToolName}
+                    onChange={(e) => handleSelectMcpTool(e.target.value)}
+                    className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-2.5 py-1 text-xs font-mono text-[var(--color-text)]"
+                  >
+                    <option value="mintaai_list_projects">
+                      mintaai_list_projects
+                    </option>
+                    <option value="mintaai_get_next_task">
+                      mintaai_get_next_task
+                    </option>
+                    <option value="mintaai_get_project_context">
+                      mintaai_get_project_context
+                    </option>
+                    <option value="mintaai_search_knowledge">
+                      mintaai_search_knowledge
+                    </option>
+                    <option value="mintaai_analyze_impact">
+                      mintaai_analyze_impact
+                    </option>
+                    <option value="mintaai_claim_task">
+                      mintaai_claim_task
+                    </option>
+                    <option value="mintaai_record_memory">
+                      mintaai_record_memory
+                    </option>
+                    <option value="mintaai_record_evidence">
+                      mintaai_record_evidence
+                    </option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={mcpBusy}
+                    onClick={handleCallMcpTool}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-teal)] px-3 py-1 text-xs font-semibold text-[var(--color-crust)] hover:opacity-90 disabled:opacity-50"
+                  >
+                    <Play className="h-3 w-3" />
+                    Run Tool
+                  </button>
+                </div>
+              </div>
+              <textarea
+                rows={3}
+                value={mcpArgsJson}
+                onChange={(e) => setMcpArgsJson(e.target.value)}
+                placeholder='{"projectId": "..."}'
+                className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-2.5 font-mono text-xs text-[var(--color-subtext1)]"
+              />
+            </div>
+
             {mcpOutput && (
-              <pre className="max-h-96 overflow-auto rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-4 font-mono text-xs text-[var(--color-subtext1)]">
-                {mcpOutput}
-              </pre>
+              <div className="space-y-1.5">
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => handleCopyText(mcpOutput, setCopiedMcp)}
+                    className="inline-flex items-center gap-1 rounded border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2 py-1 text-[11px] text-[var(--color-text)] hover:bg-[var(--color-surface1)]"
+                  >
+                    {copiedMcp ? (
+                      <Check className="h-3 w-3 text-[var(--color-green)]" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    {copiedMcp ? "Copied JSON" : "Copy JSON"}
+                  </button>
+                </div>
+                <pre className="max-h-96 overflow-auto rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-4 font-mono text-xs text-[var(--color-subtext1)]">
+                  {mcpOutput}
+                </pre>
+              </div>
             )}
           </div>
 
@@ -668,9 +821,27 @@ export function AgentsHubClient({
             </div>
 
             {agentsMdPreview && (
-              <pre className="max-h-96 overflow-auto rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-4 font-mono text-xs text-[var(--color-subtext1)]">
-                {agentsMdPreview}
-              </pre>
+              <div className="space-y-1.5">
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopyText(agentsMdPreview, setCopiedAgentsMd)
+                    }
+                    className="inline-flex items-center gap-1 rounded border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2 py-1 text-[11px] text-[var(--color-text)] hover:bg-[var(--color-surface1)]"
+                  >
+                    {copiedAgentsMd ? (
+                      <Check className="h-3 w-3 text-[var(--color-green)]" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    {copiedAgentsMd ? "Copied AGENTS.md" : "Copy AGENTS.md"}
+                  </button>
+                </div>
+                <pre className="max-h-96 overflow-auto rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-4 font-mono text-xs text-[var(--color-subtext1)]">
+                  {agentsMdPreview}
+                </pre>
+              </div>
             )}
           </div>
         </div>

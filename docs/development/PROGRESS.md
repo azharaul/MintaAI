@@ -8,7 +8,7 @@ updated: 2026-12-10T19:10:00Z
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0028`)** — Ready for user review & merge approval to `main`.
+- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0030`)** — Ready for user review & merge approval to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
 - **Active Integration Branch:** `develop` (synced with `origin/develop`).
 
@@ -40,7 +40,9 @@ updated: 2026-12-10T19:10:00Z
   - `CP-0025` (`d73786e`): Fresh 46/46 monorepo Vitest verification & tracking docs sync.
   - `CP-0026` (`9f30d49`): Workflow & Checkpoint 4-card KPI strip, run/checkpoint filters, 1-click SHA copy, and Ledger JSON export.
   - `CP-0027` (`f339830`): Project Memory 4-card Trust KPI strip, category/verification filters, Copy Markdown, and Export JSON.
-  - `CP-0028`: Specifications live search, status filter pills, 1-click Copy Markdown, and per-spec `.md` download.
+  - `CP-0028` (`c9de840`): Specifications live search, status filter pills, 1-click Copy Markdown, and per-spec `.md` download.
+  - `CP-0029` (`742dbfb`): Projects Hub live search and 1-click module jump links (`Tasks`, `Specs`, `Vault`, `Memory`, `Evidence`, `Workflow`) on project cards.
+  - `CP-0030`: Interactive MCP Tool Playground (`tools/call`) for all 8 live MCP tools + 1-click Copy JSON & Copy `AGENTS.md` in `/agents`.
 
 ## Next Action
 

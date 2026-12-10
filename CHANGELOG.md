@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Live MCP Tool Playground & AGENTS.md Copy (`CP-0030`):**
+  - Added an interactive **MCP Tool Playground (`tools/call`)** in `/agents` (`AgentsHubClient`) supporting all 8 live MCP tools with auto-populated JSON templates, plus 1-click **Copy JSON** and **Copy AGENTS.md** buttons.
 - **Post-MVP Projects Hub Live Search & 1-Click Module Links (`CP-0029`):**
   - Upgraded `/projects` (`ProjectsClient`) with live name/slug/description/path filtering alongside status tabs and added 1-click module jump links (`Tasks`, `Specs`, `Vault`, `Memory`, `Evidence`, `Workflow`) directly on every project card.
 - **Post-MVP Specifications Search, Status Filters & Markdown Copy/Download (`CP-0028`):**
