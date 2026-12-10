@@ -314,6 +314,18 @@ export function ProjectTasksClient({
     ? tasks.filter((t) => t.milestoneId === milestoneFilter)
     : tasks;
 
+  const totalCount = filteredTasks.length;
+  const doneCount = filteredTasks.filter((t) => t.status === "done").length;
+  const inProgressCount = filteredTasks.filter(
+    (t) => t.status === "in_progress",
+  ).length;
+  const blockedDagCount = filteredTasks.filter(
+    (t) =>
+      t.status !== "done" && t.status !== "cancelled" && t.blockedBy.length > 0,
+  ).length;
+  const completionPct =
+    totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -557,6 +569,47 @@ export function ProjectTasksClient({
       </div>
 
       {/* Change-Impact Analysis Panel */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-4 py-3">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-subtext0)]">
+            Total Tasks
+          </div>
+          <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--color-text)]">
+            {totalCount}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-4 py-3">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-subtext0)]">
+            In Progress
+          </div>
+          <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--color-sapphire)]">
+            {inProgressCount}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-4 py-3">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-subtext0)]">
+            Blocked by DAG
+          </div>
+          <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--color-red)]">
+            {blockedDagCount}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-4 py-3">
+          <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-[var(--color-subtext0)]">
+            <span>Completion</span>
+            <span className="font-mono text-[var(--color-green)]">
+              {completionPct}%
+            </span>
+          </div>
+          <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface0)]">
+            <div
+              className="h-full rounded-full bg-[var(--color-green)] transition-all"
+              style={{ width: `${completionPct}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
       {impactReport && (
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">

@@ -115,7 +115,22 @@ describe("@mintaai/core Phase 5 integration (Agents, Skills, Evidence, Zed, MCP)
       method: "tools/list",
     });
     const tools = (listRes.result as { tools: unknown[] }).tools;
-    expect(tools.length).toBe(7);
+    expect(tools.length).toBe(8);
+
+    const ctxRes = await runtime.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "ctx-1",
+      method: "tools/call",
+      params: {
+        name: "mintaai_get_project_context",
+        arguments: { projectId: project.id },
+      },
+    });
+    expect(ctxRes.error).toBeUndefined();
+    const ctxText = (ctxRes.result as { content: Array<{ text: string }> })
+      .content[0]!.text;
+    const ctxJson = JSON.parse(ctxText) as { project: { id: string } };
+    expect(ctxJson.project.id).toBe(project.id);
 
     const callRes = await runtime.handleMcpRequest({
       jsonrpc: "2.0",

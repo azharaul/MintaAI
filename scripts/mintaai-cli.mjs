@@ -5,7 +5,10 @@
  * (default: http://127.0.0.1:3000, override via MINTAAI_URL).
  */
 
-const baseUrl = (process.env.MINTAAI_URL || "http://127.0.0.1:3000").replace(/\/+$/, "");
+const baseUrl = (process.env.MINTAAI_URL || "http://127.0.0.1:3000").replace(
+  /\/+$/,
+  "",
+);
 
 function printHelp() {
   console.log(`MintaAI Local CLI (${baseUrl})
@@ -16,6 +19,7 @@ Usage:
 Commands:
   health                          Check API health and integrations status
   projects                        List registered local projects
+  context <projectId>             Fetch consolidated project context packet
   next <projectId>                Show deterministic next recommended task
   impact <taskId>                 Show reverse-DAG change-impact blast radius
   search <query>                  Search projects, tasks, FTS5 notes & memories
@@ -33,7 +37,9 @@ async function fetchJson(pathname, init = undefined) {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new Error(`HTTP ${res.status} from ${pathname}: ${text.slice(0, 200)}`);
+    throw new Error(
+      `HTTP ${res.status} from ${pathname}: ${text.slice(0, 200)}`,
+    );
   }
   if (!res.ok) {
     const msg = json?.error?.message || json?.message || `HTTP ${res.status}`;
@@ -55,7 +61,13 @@ async function main() {
         fetchJson("/api/health"),
         fetchJson("/api/integrations/status"),
       ]);
-      console.log(JSON.stringify({ health, integrations: integrations.overview }, null, 2));
+      console.log(
+        JSON.stringify(
+          { health, integrations: integrations.overview },
+          null,
+          2,
+        ),
+      );
       return;
     }
 
@@ -68,10 +80,22 @@ async function main() {
       return;
     }
 
+    case "context": {
+      const projectId = args[0];
+      if (!projectId) throw new Error("Usage: context <projectId>");
+      const data = await fetchJson(
+        `/api/projects/${encodeURIComponent(projectId)}/context`,
+      );
+      console.log(JSON.stringify(data.context ?? data, null, 2));
+      return;
+    }
+
     case "next": {
       const projectId = args[0];
       if (!projectId) throw new Error("Usage: next <projectId>");
-      const data = await fetchJson(`/api/projects/${encodeURIComponent(projectId)}/tasks/next`);
+      const data = await fetchJson(
+        `/api/projects/${encodeURIComponent(projectId)}/tasks/next`,
+      );
       console.log(JSON.stringify(data.recommendation ?? data, null, 2));
       return;
     }
@@ -79,7 +103,9 @@ async function main() {
     case "impact": {
       const taskId = args[0];
       if (!taskId) throw new Error("Usage: impact <taskId>");
-      const data = await fetchJson(`/api/tasks/${encodeURIComponent(taskId)}/impact`);
+      const data = await fetchJson(
+        `/api/tasks/${encodeURIComponent(taskId)}/impact`,
+      );
       console.log(JSON.stringify(data.impact ?? data, null, 2));
       return;
     }
@@ -89,7 +115,9 @@ async function main() {
       if (!q) throw new Error("Usage: search <query>");
       const data = await fetchJson(`/api/search?q=${encodeURIComponent(q)}`);
       for (const item of data.results ?? []) {
-        console.log(`[${item.kind}] ${item.title} — ${item.subtitle} (${item.href})`);
+        console.log(
+          `[${item.kind}] ${item.title} — ${item.subtitle} (${item.href})`,
+        );
       }
       if (!data.results?.length) console.log("No matches found.");
       return;
@@ -104,21 +132,33 @@ async function main() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ filename }),
       });
-      console.log(JSON.stringify({ backup: created.backup, verification: verified.verification }, null, 2));
+      console.log(
+        JSON.stringify(
+          { backup: created.backup, verification: verified.verification },
+          null,
+          2,
+        ),
+      );
       return;
     }
 
     case "agents-md": {
       const projectId = args[0];
-      if (!projectId) throw new Error("Usage: agents-md <projectId> [--export]");
+      if (!projectId)
+        throw new Error("Usage: agents-md <projectId> [--export]");
       const shouldExport = args.includes("--export");
       if (shouldExport) {
-        const res = await fetchJson(`/api/projects/${encodeURIComponent(projectId)}/agents-md`, {
-          method: "POST",
-        });
+        const res = await fetchJson(
+          `/api/projects/${encodeURIComponent(projectId)}/agents-md`,
+          {
+            method: "POST",
+          },
+        );
         console.log(JSON.stringify(res.exported ?? res, null, 2));
       } else {
-        const res = await fetchJson(`/api/projects/${encodeURIComponent(projectId)}/agents-md`);
+        const res = await fetchJson(
+          `/api/projects/${encodeURIComponent(projectId)}/agents-md`,
+        );
         console.log(res.bundle?.markdown ?? "");
       }
       return;
@@ -128,7 +168,12 @@ async function main() {
       const res = await fetchJson("/api/mcp", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: "cli-1", method: "tools/list", params: {} }),
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "cli-1",
+          method: "tools/list",
+          params: {},
+        }),
       });
       for (const t of res.result?.tools ?? []) {
         console.log(`- ${t.name}: ${t.description}`);
@@ -142,6 +187,9 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("MintaAI CLI Error:", err instanceof Error ? err.message : String(err));
+  console.error(
+    "MintaAI CLI Error:",
+    err instanceof Error ? err.message : String(err),
+  );
   process.exit(1);
 });

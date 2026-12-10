@@ -156,6 +156,18 @@ const MCP_TOOLS = [
       required: ["taskId"],
     },
   },
+  {
+    name: "mintaai_get_project_context",
+    description:
+      "Return a consolidated project context packet (metadata, next recommended task, in-progress tasks, verified memories, and enabled skills) in one call.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+      },
+      required: ["projectId"],
+    },
+  },
 ] as const;
 
 export class AgentRuntimeService {
@@ -673,6 +685,87 @@ export class AgentRuntimeService {
     };
   }
 
+  async getProjectContextPacket(projectId: string): Promise<{
+    project: {
+      id: string;
+      name: string;
+      slug: string;
+      status: string;
+      localWorkspacePath: string | null;
+    };
+    recommendedNextTask: Awaited<ReturnType<TaskService["recommendNextTask"]>>;
+    inProgressTasks: Array<{
+      id: string;
+      code: string;
+      title: string;
+      claimedBy: string | null;
+    }>;
+    verifiedMemories: Array<{
+      id: string;
+      category: string;
+      title: string;
+      content: string;
+    }>;
+    enabledSkills: Array<{ slug: string; name: string; description: string }>;
+    generatedAt: string;
+  }> {
+    const project = await getProjectByIdRepo(this.db, projectId);
+    if (!project) {
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Project "${projectId}" was not found`,
+        404,
+      );
+    }
+
+    const [recommendedNextTask, allTasks, memories, allSkills] =
+      await Promise.all([
+        this.tasks.recommendNextTask(projectId),
+        this.tasks.listTasks(projectId),
+        this.knowledge.listMemories({ projectId }),
+        this.listSkills(projectId),
+      ]);
+
+    return {
+      project: {
+        id: project.id,
+        name: project.name,
+        slug: project.slug,
+        status: project.status,
+        localWorkspacePath: project.localWorkspacePath,
+      },
+      recommendedNextTask,
+      inProgressTasks: allTasks
+        .filter((t) => t.status === "in_progress")
+        .map((t) => ({
+          id: t.id,
+          code: t.code,
+          title: t.title,
+          claimedBy: t.claimedBy,
+        })),
+      verifiedMemories: memories
+        .filter(
+          (m) =>
+            m.verificationStatus === "verified" ||
+            m.verificationStatus === "human_confirmed",
+        )
+        .map((m) => ({
+          id: m.id,
+          category: m.category,
+          title: m.title,
+          content: m.content,
+        })),
+      enabledSkills: allSkills
+        .filter((s) => s.isEnabled)
+        .map((s) => ({
+          slug: s.slug,
+          name: s.name,
+          description: s.description,
+        })),
+      generatedAt: nowUtc(),
+    };
+  }
+
   // --- MCP JSON-RPC 2.0 Dispatcher ---
 
   async handleMcpRequest(rawPayload: unknown): Promise<McpJsonRpcResponse> {
@@ -780,6 +873,8 @@ export class AgentRuntimeService {
         });
       case "mintaai_analyze_impact":
         return this.tasks.analyzeTaskImpact(String(args.taskId ?? ""));
+      case "mintaai_get_project_context":
+        return this.getProjectContextPacket(String(args.projectId ?? ""));
       default:
         throw new CoreServiceError(
           "NOT_FOUND",

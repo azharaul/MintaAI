@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Consolidated Project Context Packet & Task Velocity Strip (`CP-0017`):**
+  - Added `AgentRuntimeService.getProjectContextPacket` and exposed `mintaai_get_project_context` as the 8th live MCP JSON-RPC 2.0 tool (plus `GET /api/projects/[id]/context` and `npx pnpm cli context <projectId>`) for single-call agent startup context hydration.
+  - Added a 4-stat Task Velocity & DAG Bottleneck strip (`Total Tasks`, `In Progress`, `Blocked by DAG`, and `Completion %` progress bar) to `/projects/[id]/tasks`.
+  - Updated `phase5.integration.test.ts` to verify all 8 MCP tools and `mintaai_get_project_context` execution (46/46 tests, 60 routes, 0 warnings).
 - **Post-MVP Headless Local CLI & Release Docs Sync (`CP-0015`):**
   - Added zero-dependency headless local companion CLI (`scripts/mintaai-cli.mjs`, exposed via `npx pnpm cli`) supporting `health`, `projects`, `next`, `impact`, `search`, `backup` (create + verify), `agents-md [--export]`, and `mcp-tools`.
   - Updated `README.md` with full Phase 0–7 + Post-MVP capabilities, 59-route status, 7-tool MCP summary, and CLI usage examples.
