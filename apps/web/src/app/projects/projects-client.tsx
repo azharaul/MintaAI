@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Archive,
+  Check,
+  Copy,
+  Download,
   FolderKanban,
   GitBranch,
   Plus,
@@ -59,6 +62,38 @@ export function ProjectsClient({
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [copiedId, setCopiedId] = React.useState<string | null>(null);
+
+  async function handleCopyId(projectId: string) {
+    try {
+      await navigator.clipboard.writeText(projectId);
+      setCopiedId(projectId);
+      window.setTimeout(() => {
+        setCopiedId((current) => (current === projectId ? null : current));
+      }, 1600);
+    } catch {
+      setError("Clipboard access denied by browser.");
+    }
+  }
+
+  function handleExportCatalog() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      filter,
+      searchQuery: searchQuery.trim() || null,
+      count: filteredProjects.length,
+      projects: filteredProjects,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mintaai-projects-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function refreshProjects() {
     const res = await fetch("/api/projects?includeArchived=true", {
@@ -165,26 +200,39 @@ export function ProjectsClient({
             repositories.
           </p>
         </div>
-        <Button
-          variant={showCreate ? "secondary" : "primary"}
-          size="md"
-          onClick={() => {
-            setShowCreate((prev) => !prev);
-            setError(null);
-          }}
-        >
-          {showCreate ? (
-            <>
-              <X className="h-4 w-4" aria-hidden="true" />
-              Close Form
-            </>
-          ) : (
-            <>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              New Project
-            </>
-          )}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            onClick={handleExportCatalog}
+            disabled={filteredProjects.length === 0}
+            title="Download filtered projects catalog as JSON"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Export JSON
+          </Button>
+          <Button
+            variant={showCreate ? "secondary" : "primary"}
+            size="md"
+            onClick={() => {
+              setShowCreate((prev) => !prev);
+              setError(null);
+            }}
+          >
+            {showCreate ? (
+              <>
+                <X className="h-4 w-4" aria-hidden="true" />
+                Close Form
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                New Project
+              </>
+            )}
+          </Button>
+        </div>
       </div>
 
       {error ? (
@@ -385,6 +433,28 @@ export function ProjectsClient({
                   </Badge>
 
                   <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleCopyId(project.id)}
+                      title={`Copy project ID: ${project.id}`}
+                    >
+                      {copiedId === project.id ? (
+                        <>
+                          <Check
+                            className="h-3.5 w-3.5 text-[var(--status-success)]"
+                            aria-hidden="true"
+                          />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          ID
+                        </>
+                      )}
+                    </Button>
                     <Button
                       variant="ghost"
                       size="sm"

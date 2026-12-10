@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Interactive Operator CLI Reference Panel & Projects Hub Export/Copy (`CP-0057`):**
+  - Replaced the static CLI block in `/settings` with an interactive `OperatorReferencePanel` (`apps/web/src/app/settings/operator-reference-panel.tsx`) featuring 1-click Copy on all 14 Headless Local CLI commands (including `snapshot` & `mcp-call`), Show All toggle, and 1-click Copy on local API endpoints (`/api/mcp`, `/api/health`, `/api/activity/export?format=csv`, `/api/backups/export`).
+  - Upgraded `/projects` (`apps/web/src/app/projects/projects-client.tsx`) with 1-click **Export JSON** for the filtered projects catalog and 1-click **Copy ID** on each project card.
 - **Post-MVP Headless CLI `snapshot` Subcommand & Live MCP `ping` + Snapshot Smoke Checks (`CP-0056`):**
   - Added `snapshot` subcommand to `scripts/mintaai-cli.mjs` (14 CLI commands total) streaming the secret-redacted workspace JSON snapshot from `/api/backups/export` to stdout.
   - Expanded `scripts/smoke-e2e.mjs` (`npx pnpm smoke`) to verify live `GET /api/backups/export` secret-redacted JSON snapshot output and live MCP JSON-RPC 2.0 `ping` liveness.
