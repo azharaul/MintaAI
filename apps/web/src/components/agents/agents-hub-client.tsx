@@ -69,6 +69,56 @@ export function AgentsHubClient({
   const [mcpOutput, setMcpOutput] = useState<string>("");
   const [mcpBusy, setMcpBusy] = useState(false);
 
+  // AGENTS.md Generator & Exporter
+  const [agentsMdProjectId, setAgentsMdProjectId] = useState(
+    projects[0]?.id ?? "",
+  );
+  const [agentsMdPreview, setAgentsMdPreview] = useState<string>("");
+  const [agentsMdBusy, setAgentsMdBusy] = useState(false);
+
+  async function handlePreviewAgentsMd() {
+    if (!agentsMdProjectId) return;
+    setAgentsMdBusy(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const res = await fetch(`/api/projects/${agentsMdProjectId}/agents-md`);
+      const json = await res.json();
+      if (!res.ok) {
+        setErrorMsg(json?.error?.message ?? "Failed to generate AGENTS.md");
+      } else {
+        setAgentsMdPreview(json.bundle?.markdown ?? "");
+        setInfoMsg(
+          `Generated AGENTS.md preview for ${json.bundle?.projectName ?? "project"}.`,
+        );
+      }
+    } finally {
+      setAgentsMdBusy(false);
+    }
+  }
+
+  async function handleExportAgentsMd() {
+    if (!agentsMdProjectId) return;
+    setAgentsMdBusy(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const res = await fetch(`/api/projects/${agentsMdProjectId}/agents-md`, {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErrorMsg(json?.error?.message ?? "Failed to export AGENTS.md");
+      } else {
+        setInfoMsg(
+          `Exported AGENTS.md (${json.exported?.bytes ?? 0} bytes) to ${json.exported?.exportedPath}`,
+        );
+      }
+    } finally {
+      setAgentsMdBusy(false);
+    }
+  }
+
   async function handleCreateSession(e: React.FormEvent) {
     e.preventDefault();
     setBusySession(true);
@@ -314,7 +364,8 @@ export function AgentsHubClient({
                 value={clientType}
                 onChange={(e) =>
                   setClientType(
-                    e.target.value as "zed" | "mcp" | "web" | "cli" | "subagent",
+                    e.target.value as
+                      "zed" | "mcp" | "web" | "cli" | "subagent",
                   )
                 }
                 className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
@@ -531,41 +582,97 @@ export function AgentsHubClient({
       )}
 
       {tab === "mcp" && (
-        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-[var(--color-text)]">
-                Live MCP JSON-RPC 2.0 Endpoint
-              </h2>
-              <p className="font-mono text-xs text-[var(--color-lavender)]">
-                POST http://127.0.0.1:3000/api/mcp
-              </p>
+        <div className="space-y-6">
+          <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-[var(--color-text)]">
+                  Live MCP JSON-RPC 2.0 Endpoint
+                </h2>
+                <p className="font-mono text-xs text-[var(--color-lavender)]">
+                  POST http://127.0.0.1:3000/api/mcp
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={mcpBusy}
+                  onClick={() => handleTestMcp("initialize")}
+                  className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)]"
+                >
+                  Test initialize
+                </button>
+                <button
+                  type="button"
+                  disabled={mcpBusy}
+                  onClick={() => handleTestMcp("tools/list")}
+                  className="rounded-lg bg-[var(--color-mauve)] px-3 py-1.5 text-xs font-medium text-[var(--color-crust)] hover:opacity-90"
+                >
+                  Call tools/list
+                </button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={mcpBusy}
-                onClick={() => handleTestMcp("initialize")}
-                className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)]"
-              >
-                Test initialize
-              </button>
-              <button
-                type="button"
-                disabled={mcpBusy}
-                onClick={() => handleTestMcp("tools/list")}
-                className="rounded-lg bg-[var(--color-mauve)] px-3 py-1.5 text-xs font-medium text-[var(--color-crust)] hover:opacity-90"
-              >
-                Call tools/list
-              </button>
-            </div>
+
+            {mcpOutput && (
+              <pre className="max-h-96 overflow-auto rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-4 font-mono text-xs text-[var(--color-subtext1)]">
+                {mcpOutput}
+              </pre>
+            )}
           </div>
 
-          {mcpOutput && (
-            <pre className="max-h-96 overflow-auto rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-4 font-mono text-xs text-[var(--color-subtext1)]">
-              {mcpOutput}
-            </pre>
-          )}
+          <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-[var(--color-text)]">
+                  Project AGENTS.md Generator
+                </h2>
+                <p className="text-xs text-[var(--color-subtext0)]">
+                  Synthesize verified memories, enabled skills, next task, and
+                  Zed MCP config into a repo-ready AGENTS.md.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={agentsMdProjectId}
+                  onChange={(e) => setAgentsMdProjectId(e.target.value)}
+                  className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-1.5 text-xs text-[var(--color-text)]"
+                >
+                  {projects.length === 0 ? (
+                    <option value="">No projects registered</option>
+                  ) : (
+                    projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+                <button
+                  type="button"
+                  disabled={agentsMdBusy || !agentsMdProjectId}
+                  onClick={handlePreviewAgentsMd}
+                  className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)] disabled:opacity-50"
+                >
+                  Preview AGENTS.md
+                </button>
+                <button
+                  type="button"
+                  disabled={agentsMdBusy || !agentsMdProjectId}
+                  onClick={handleExportAgentsMd}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-mauve)] px-3 py-1.5 text-xs font-medium text-[var(--color-crust)] hover:opacity-90 disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Export to Workspace
+                </button>
+              </div>
+            </div>
+
+            {agentsMdPreview && (
+              <pre className="max-h-96 overflow-auto rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-4 font-mono text-xs text-[var(--color-subtext1)]">
+                {agentsMdPreview}
+              </pre>
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP `AGENTS.md` Generator & Atomic Workspace Exporter (`CP-0012`):**
+  - Added `AgentRuntimeService.generateAgentsMd` and `exportAgentsMdToWorkspace` in `@mintaai/core` synthesizing verified project memories, enabled skills, recommended next task, and Zed MCP config into a repo-ready `AGENTS.md` (with atomic temp+rename write strictly inside the canonical workspace boundary).
+  - Added `GET`/`POST /api/projects/[id]/agents-md` REST endpoints and integrated the `AGENTS.md` Generator & Exporter panel into `/agents` (MCP Bridge tab).
+  - Added `phase7-agents-md.integration.test.ts` (44 total passing Vitest tests, 57 Next.js routes, 0 warnings).
 - **Post-MVP Control-Plane Dashboard & Live Global Search (`CP-0011`):**
   - Added `/api/search` endpoint searching across projects, tasks, Obsidian SQLite FTS5 knowledge notes, and persistent memories.
   - Upgraded `Ctrl+K` Command Palette (`CommandPalette`) with debounced live search across routes, projects, tasks, and knowledge/memory items with grouped keyboard navigation.
