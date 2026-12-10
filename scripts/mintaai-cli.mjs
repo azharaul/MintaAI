@@ -1,0 +1,147 @@
+#!/usr/bin/env node
+/**
+ * MintaAI Local Headless CLI
+ * Zero-dependency companion CLI targeting the local MintaAI control plane
+ * (default: http://127.0.0.1:3000, override via MINTAAI_URL).
+ */
+
+const baseUrl = (process.env.MINTAAI_URL || "http://127.0.0.1:3000").replace(/\/+$/, "");
+
+function printHelp() {
+  console.log(`MintaAI Local CLI (${baseUrl})
+
+Usage:
+  npx pnpm cli <command> [args]
+
+Commands:
+  health                          Check API health and integrations status
+  projects                        List registered local projects
+  next <projectId>                Show deterministic next recommended task
+  impact <taskId>                 Show reverse-DAG change-impact blast radius
+  search <query>                  Search projects, tasks, FTS5 notes & memories
+  backup                          Create WAL-safe SQLite backup and run PRAGMA integrity_check
+  agents-md <projectId> [--export] Preview or atomically export AGENTS.md to project workspace
+  mcp-tools                       List live MCP JSON-RPC 2.0 tools from /api/mcp
+`);
+}
+
+async function fetchJson(pathname, init = undefined) {
+  const url = `${baseUrl}${pathname}`;
+  const res = await fetch(url, init);
+  const text = await res.text();
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error(`HTTP ${res.status} from ${pathname}: ${text.slice(0, 200)}`);
+  }
+  if (!res.ok) {
+    const msg = json?.error?.message || json?.message || `HTTP ${res.status}`;
+    throw new Error(`${pathname} failed: ${msg}`);
+  }
+  return json;
+}
+
+async function main() {
+  const [cmd, ...args] = process.argv.slice(2);
+  if (!cmd || cmd === "-h" || cmd === "--help" || cmd === "help") {
+    printHelp();
+    return;
+  }
+
+  switch (cmd) {
+    case "health": {
+      const [health, integrations] = await Promise.all([
+        fetchJson("/api/health"),
+        fetchJson("/api/integrations/status"),
+      ]);
+      console.log(JSON.stringify({ health, integrations: integrations.overview }, null, 2));
+      return;
+    }
+
+    case "projects": {
+      const data = await fetchJson("/api/projects?includeArchived=1");
+      for (const p of data.projects ?? []) {
+        console.log(`${p.id}\t[${p.status}]\t${p.name} (${p.slug})`);
+      }
+      if (!data.projects?.length) console.log("No projects registered.");
+      return;
+    }
+
+    case "next": {
+      const projectId = args[0];
+      if (!projectId) throw new Error("Usage: next <projectId>");
+      const data = await fetchJson(`/api/projects/${encodeURIComponent(projectId)}/tasks/next`);
+      console.log(JSON.stringify(data.recommendation ?? data, null, 2));
+      return;
+    }
+
+    case "impact": {
+      const taskId = args[0];
+      if (!taskId) throw new Error("Usage: impact <taskId>");
+      const data = await fetchJson(`/api/tasks/${encodeURIComponent(taskId)}/impact`);
+      console.log(JSON.stringify(data.impact ?? data, null, 2));
+      return;
+    }
+
+    case "search": {
+      const q = args.join(" ").trim();
+      if (!q) throw new Error("Usage: search <query>");
+      const data = await fetchJson(`/api/search?q=${encodeURIComponent(q)}`);
+      for (const item of data.results ?? []) {
+        console.log(`[${item.kind}] ${item.title} — ${item.subtitle} (${item.href})`);
+      }
+      if (!data.results?.length) console.log("No matches found.");
+      return;
+    }
+
+    case "backup": {
+      const created = await fetchJson("/api/backups", { method: "POST" });
+      const filename = created.backup?.filename;
+      if (!filename) throw new Error("Backup did not return a filename");
+      const verified = await fetchJson("/api/backups/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ filename }),
+      });
+      console.log(JSON.stringify({ backup: created.backup, verification: verified.verification }, null, 2));
+      return;
+    }
+
+    case "agents-md": {
+      const projectId = args[0];
+      if (!projectId) throw new Error("Usage: agents-md <projectId> [--export]");
+      const shouldExport = args.includes("--export");
+      if (shouldExport) {
+        const res = await fetchJson(`/api/projects/${encodeURIComponent(projectId)}/agents-md`, {
+          method: "POST",
+        });
+        console.log(JSON.stringify(res.exported ?? res, null, 2));
+      } else {
+        const res = await fetchJson(`/api/projects/${encodeURIComponent(projectId)}/agents-md`);
+        console.log(res.bundle?.markdown ?? "");
+      }
+      return;
+    }
+
+    case "mcp-tools": {
+      const res = await fetchJson("/api/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: "cli-1", method: "tools/list", params: {} }),
+      });
+      for (const t of res.result?.tools ?? []) {
+        console.log(`- ${t.name}: ${t.description}`);
+      }
+      return;
+    }
+
+    default:
+      throw new Error(`Unknown command "${cmd}". Run with --help for usage.`);
+  }
+}
+
+main().catch((err) => {
+  console.error("MintaAI CLI Error:", err instanceof Error ? err.message : String(err));
+  process.exit(1);
+});

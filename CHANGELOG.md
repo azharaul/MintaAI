@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Headless Local CLI & Release Docs Sync (`CP-0015`):**
+  - Added zero-dependency headless local companion CLI (`scripts/mintaai-cli.mjs`, exposed via `npx pnpm cli`) supporting `health`, `projects`, `next`, `impact`, `search`, `backup` (create + verify), `agents-md [--export]`, and `mcp-tools`.
+  - Updated `README.md` with full Phase 0–7 + Post-MVP capabilities, 59-route status, 7-tool MCP summary, and CLI usage examples.
 - **Post-MVP Change-Impact UI Panel & MCP `mintaai_analyze_impact` Tool (`CP-0014`):**
   - Exposed `mintaai_analyze_impact` as the 7th live MCP JSON-RPC 2.0 tool in `/api/mcp` (`AgentRuntimeService`) so Zed and external AI agents can inspect task reverse-DAG blast radius and upstream blockers.
   - Added an inline **Change-Impact Analysis** panel and per-task **Impact** inspector button inside `/projects/[id]/tasks` showing severity badges (`high`/`medium`/`low`), upstream blockers, and multi-hop downstream dependents.

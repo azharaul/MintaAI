@@ -2,7 +2,7 @@
 
 > **Build with context.**
 
-**Current Status:** Phases 0–7 Complete & Verified on `develop` (`CP-0001..CP-0009`). Full local-first monorepo with Next.js 16 (53 routes), SQLite WAL + FTS5, OpenAI-compatible AI Planner & Chat, Obsidian Vault sync, DAG Task Management, live MCP JSON-RPC 2.0 server, Agent Skills export, Verification Evidence, Persistent Workflows, and Integrations Diagnostics.
+**Current Status:** Phases 0–7 + Post-MVP Polish Complete & Verified on `develop` (`CP-0001..CP-0015`). Full local-first monorepo with Next.js 16 (59 routes, 0 warnings), SQLite WAL + FTS5, OpenAI-compatible AI Planner & Chat, Obsidian Vault sync, DAG Task Management & Change-Impact Analyzer, live 7-tool MCP JSON-RPC 2.0 server, Project `AGENTS.md` Generator, Agent Skills export, Verification Evidence, Persistent Workflows, Online WAL Backup + Integrity Verification, Live `Ctrl+K` Global Search, and Headless Local CLI (`pnpm cli`).
 
 ## Quick Start
 
@@ -20,6 +20,12 @@ npx pnpm --filter @mintaai/shared test
 npx pnpm --filter @mintaai/database test
 npx pnpm --filter @mintaai/core test
 npx pnpm build
+
+# Headless Local CLI (while server is running on http://127.0.0.1:3000)
+npx pnpm cli --help
+npx pnpm cli health
+npx pnpm cli mcp-tools
+npx pnpm cli backup
 ```
 
 ### Connecting Zed via MCP
