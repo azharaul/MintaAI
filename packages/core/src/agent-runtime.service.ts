@@ -796,6 +796,14 @@ export class AgentRuntimeService {
         };
       }
 
+      if (method === "ping") {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: {},
+        };
+      }
+
       if (method === "tools/list") {
         return {
           jsonrpc: "2.0",

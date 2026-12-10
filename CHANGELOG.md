@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP MCP `ping` Protocol Support & MCP/Integrations Integration Test Suite (`CP-0054`):**
+  - Added standard MCP JSON-RPC 2.0 `ping` liveness handler (`method === "ping"` -> `{}`) in `AgentRuntimeService.handleMcpRequest` (`packages/core/src/agent-runtime.service.ts`).
+  - Added `packages/core/src/__tests__/phase7-mcp-and-integrations.integration.test.ts` verifying `initialize`, `ping`, `-32600` invalid envelope, `-32601` unknown method, `-32000` unknown tool, and `WorkflowService.getIntegrationsOverview()` live status transitions, bringing the monorepo Vitest suite to **53/53 passing**.
 - **Post-MVP Project Detail Header & Repository 1-Click Quick-Copy Actions (`CP-0053`):**
   - Enhanced `ProjectDetailClient` (`apps/web/src/app/projects/[id]/project-detail-client.tsx`) with 1-click **Copy ID**, **Copy CLI Cmd** (`npx pnpm cli context <id>`), and **Copy Path** (when `localWorkspacePath` is set) actions in the project header, plus a 1-click **Copy Path** action on every associated repository card.
 - **Post-MVP HTTP Security Headers Hardening & Live Smoke Assertion (`CP-0052`):**
