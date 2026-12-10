@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP `Ctrl+K` Command Palette Quick Actions (`CP-0059`):**
+  - Added a `Quick Actions` command group in `CommandPalette` (`apps/web/src/components/shell/command-palette.tsx`) supporting direct keyboard execution of **Create New Project**, **Create SQLite WAL Backup** (`POST /api/backups`), **Download Activity Audit CSV**, and **Download Redacted JSON Snapshot**.
 - **Post-MVP `G + Key` Chord Quick-Jump Navigation in AppShell & Shortcuts Modal (`CP-0058`):**
   - Added Linear/Vim-style `g` two-key chord quick-jump navigation in `AppShell` (`apps/web/src/components/shell/app-shell.tsx`) across all 8 workspace sections (`G O` Overview, `G P` Projects, `G L` Planner, `G K` Knowledge, `G A` Agents, `G T` Activity, `G I` Integrations, `G S` Settings) with editable-element guarding and 900ms chord timeout.
   - Surfaced each `G <key>` chord badge directly on Quick Jump Route pills in `ShortcutsModal` (`apps/web/src/components/shell/shortcuts-modal.tsx`).

@@ -7,9 +7,12 @@ import {
   Brain,
   CheckSquare,
   CornerDownLeft,
+  Database,
+  Download,
   FileText,
   FolderKanban,
   Loader2,
+  Plus,
   Search,
   X,
   type LucideIcon,
@@ -35,6 +38,7 @@ interface SearchHit {
 interface PaletteEntry {
   id: string;
   group:
+    | "Quick Actions"
     | "Navigation"
     | "Projects"
     | "Tasks"
@@ -42,7 +46,8 @@ interface PaletteEntry {
     | "Knowledge & Memory";
   title: string;
   subtitle?: string;
-  href: string;
+  href?: string;
+  action?: () => void;
   badge?: string;
   disabled?: boolean;
   icon: LucideIcon;
@@ -61,6 +66,15 @@ const KIND_META: Record<
   note: { group: "Knowledge & Memory", icon: FileText },
   memory: { group: "Knowledge & Memory", icon: Brain },
 };
+
+function triggerDownload(url: string, filename: string) {
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const router = useRouter();
@@ -130,6 +144,71 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
   const entries = React.useMemo<PaletteEntry[]>(() => {
     const q = trimmedQuery.toLowerCase();
+    const allQuickActions: PaletteEntry[] = [
+      {
+        id: "action:new-project",
+        group: "Quick Actions",
+        title: "Create New Project",
+        subtitle: "Register a local project and workspace path",
+        href: "/projects?new=1",
+        badge: "Action",
+        icon: Plus,
+      },
+      {
+        id: "action:wal-backup",
+        group: "Quick Actions",
+        title: "Create SQLite WAL Backup",
+        subtitle: "Trigger online VACUUM INTO snapshot and open Settings",
+        badge: "Backup",
+        icon: Database,
+        action: () => {
+          void fetch("/api/backups", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({}),
+          }).finally(() => {
+            router.push("/settings");
+          });
+        },
+      },
+      {
+        id: "action:export-activity-csv",
+        group: "Quick Actions",
+        title: "Download Activity Audit CSV",
+        subtitle: "OWASP-safe RFC-4180 export of recent activity logs",
+        badge: "CSV",
+        icon: Download,
+        action: () => {
+          triggerDownload(
+            "/api/activity/export?format=csv",
+            "mintaai-activity.csv",
+          );
+        },
+      },
+      {
+        id: "action:export-snapshot-json",
+        group: "Quick Actions",
+        title: "Download Redacted JSON Snapshot",
+        subtitle: "Secret-redacted workspace backup from /api/backups/export",
+        badge: "JSON",
+        icon: Download,
+        action: () => {
+          triggerDownload(
+            "/api/backups/export",
+            "mintaai-workspace-snapshot.json",
+          );
+        },
+      },
+    ];
+    const quickActions = allQuickActions.filter((item) => {
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        (item.subtitle?.toLowerCase().includes(q) ?? false) ||
+        (item.badge?.toLowerCase().includes(q) ?? false)
+      );
+    });
+
     const navEntries: PaletteEntry[] = WORKSPACE_NAV_ITEMS.filter((item) => {
       if (!q) return true;
       return (
@@ -162,8 +241,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       };
     });
 
-    return [...navEntries, ...dynamicEntries];
-  }, [trimmedQuery, remoteHits]);
+    return [...quickActions, ...navEntries, ...dynamicEntries];
+  }, [trimmedQuery, remoteHits, router]);
 
   const safeSelectedIndex =
     entries.length === 0 ? 0 : Math.min(selectedIndex, entries.length - 1);
@@ -174,7 +253,13 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         return;
       }
       onOpenChange(false);
-      router.push(entry.href);
+      if (entry.action) {
+        entry.action();
+        return;
+      }
+      if (entry.href) {
+        router.push(entry.href);
+      }
     },
     [onOpenChange, router],
   );
