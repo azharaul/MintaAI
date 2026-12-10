@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP SQLite FTS5 Query Hardening & Unit Test Suite (`CP-0066`):**
+  - Hardened and exported `buildSafeFtsQuery` in `@mintaai/database` (`packages/database/src/repositories/knowledge.repo.ts`) to strip control bytes (`\u0000-\u001f`, `\u007f`), braces/brackets/backslashes, and FTS5 operators while capping query fan-out at 16 tokens.
+  - Added 5 unit tests in `packages/database/src/__tests__/fts-query.test.ts` bringing the monorepo Vitest suite to **58/58 passing** (`@mintaai/shared` 27/27, `@mintaai/database` 12/12, `@mintaai/core` 19/19).
 - **Post-MVP Evidence & Workflow Ledger Markdown Report Exports (`CP-0065`):**
   - Added 1-click **Export MD** in `/projects/[id]/evidence` (`apps/web/src/components/agents/project-evidence-client.tsx`) generating a PR-ready Verification Evidence Markdown table with KPI summary, status, kind, command, and summary.
   - Added 1-click **Export MD** in `/projects/[id]/workflow` (`apps/web/src/components/workflow/project-workflow-client.tsx`) generating a release-notes-ready Checkpoint table & Workflow Runs Markdown ledger.

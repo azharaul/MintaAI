@@ -3,12 +3,12 @@ id: dev-progress
 title: MintaAI Development Progress
 type: progress
 status: completed
-updated: 2026-12-10T20:20:00Z
+updated: 2026-12-10T20:25:00Z
 ---
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0065`)** — Ready for user review & merge approval to `main`.
+- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0066`)** — Ready for user review & merge approval to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
 - **Active Integration Branch:** `develop` (synced with `origin/develop`).
 
@@ -22,7 +22,7 @@ updated: 2026-12-10T20:20:00Z
 - [x] **Phase 5 (`CP-0007`, `46d5aa1`):** Live MCP JSON-RPC 2.0 server (`/api/mcp`), Agent Sessions, Skills Registry + `.agents/skills/<slug>/SKILL.md` export, Verification Evidence Ledger, Zed Handover Packet generator.
 - [x] **Phase 6 (`CP-0008`, `e8e02f6`):** Persistent Workflow Runs, Git Checkpoint Ledger, Live Integrations Hub (`/integrations`, `/projects/[id]/workflow`).
 - [x] **Phase 7 (`CP-0009..CP-0010`, `4c5a6c0`, `85fe489`):** Online WAL-safe SQLite Backup (`VACUUM INTO`), secret-redacted JSON snapshot export, full security audit, and release docs.
-- [x] **Post-MVP Polish (`CP-0011..CP-0065`):**
+- [x] **Post-MVP Polish (`CP-0011..CP-0066`):**
   - `CP-0011` (`55994ae`): Upgraded Control-Plane Overview KPIs (`/`) & Live `Ctrl+K` Global Search (`/api/search`).
   - `CP-0012` (`7f675f5`): Project `AGENTS.md` Generator & Atomic Workspace Exporter (`/api/projects/[id]/agents-md`).
   - `CP-0013` (`235dc88`): SQLite Backup Integrity Verification (`PRAGMA integrity_check`, `/api/backups/verify`) & DAG Task Change-Impact Analyzer (`/api/tasks/[taskId]/impact`).
@@ -77,7 +77,8 @@ updated: 2026-12-10T20:20:00Z
   - `CP-0062` (`ffdccfa`): Expanded `GET /api/health` counts (`specifications`, `knowledgeNotes`, `evidenceRuns`, `checkpoints`, `skills`) and verified both expanded `/api/health` telemetry and `GET /api/mcp` discovery in `scripts/smoke-e2e.mjs`.
   - `CP-0063` (`e75362f`): Added 1-click **Ping MCP** latency probe (`POST /api/mcp` `ping`) and live SQLite WAL entity telemetry strip in `/integrations` (`IntegrationsClient`).
   - `CP-0064` (`ccec2ba`): Added 1-click **MD** Markdown checklist export (with task codes, priorities, claim owners, and DAG blockers) to `/projects/[id]/tasks` (`ProjectTasksClient`).
-  - `CP-0065`: Added 1-click **Export MD** Markdown report exports to `/projects/[id]/evidence` (`ProjectEvidenceClient`) and `/projects/[id]/workflow` (`ProjectWorkflowClient`).
+  - `CP-0065` (`5885dc6`): Added 1-click **Export MD** Markdown report exports to `/projects/[id]/evidence` (`ProjectEvidenceClient`) and `/projects/[id]/workflow` (`ProjectWorkflowClient`).
+  - `CP-0066`: Hardened & exported `buildSafeFtsQuery` in `@mintaai/database` (control-byte stripping, FTS5 syntax stripping, 16-token fan-out cap) with 5 unit tests (`fts-query.test.ts`, bringing Vitest suite to **58/58 passing**).
 
 ## Next Action
 

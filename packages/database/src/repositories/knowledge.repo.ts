@@ -1,6 +1,6 @@
-import crypto from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
-import type { AppDatabase } from '../client';
+import crypto from "node:crypto";
+import { and, desc, eq } from "drizzle-orm";
+import type { AppDatabase } from "../client";
 import {
   knowledgeNotes,
   memoryItems,
@@ -10,7 +10,7 @@ import {
   type MemoryItemRow,
   type MemoryVerificationStatus,
   type ObsidianVaultMappingRow,
-} from '../schema';
+} from "../schema";
 
 export interface UpsertVaultMappingRecordInput {
   id?: string;
@@ -110,7 +110,7 @@ export async function upsertVaultMapping(
 
   const saved = rows[0];
   if (!saved) {
-    throw new Error('Failed to upsert vault mapping');
+    throw new Error("Failed to upsert vault mapping");
   }
   return saved;
 }
@@ -175,25 +175,25 @@ export async function upsertKnowledgeNoteAndIndex(
 
   const saved = rows[0];
   if (!saved) {
-    throw new Error('Failed to upsert knowledge note');
+    throw new Error("Failed to upsert knowledge note");
   }
 
-  let tagsText = '';
+  let tagsText = "";
   try {
     const parsedTags = JSON.parse(saved.tagsJson);
     if (Array.isArray(parsedTags)) {
-      tagsText = parsedTags.join(' ');
+      tagsText = parsedTags.join(" ");
     }
   } catch {
-    tagsText = '';
+    tagsText = "";
   }
 
   await db.$client.execute({
-    sql: 'DELETE FROM knowledge_notes_fts WHERE note_id = ?;',
+    sql: "DELETE FROM knowledge_notes_fts WHERE note_id = ?;",
     args: [saved.id],
   });
   await db.$client.execute({
-    sql: 'INSERT INTO knowledge_notes_fts (note_id, project_id, title, tags, content_md) VALUES (?, ?, ?, ?, ?);',
+    sql: "INSERT INTO knowledge_notes_fts (note_id, project_id, title, tags, content_md) VALUES (?, ?, ?, ?, ?);",
     args: [saved.id, saved.projectId, saved.title, tagsText, saved.contentMd],
   });
 
@@ -206,19 +206,23 @@ export async function deleteKnowledgeNoteAndIndex(
 ): Promise<void> {
   await db.delete(knowledgeNotes).where(eq(knowledgeNotes.id, noteId));
   await db.$client.execute({
-    sql: 'DELETE FROM knowledge_notes_fts WHERE note_id = ?;',
+    sql: "DELETE FROM knowledge_notes_fts WHERE note_id = ?;",
     args: [noteId],
   });
 }
 
-function buildSafeFtsQuery(rawQuery: string): string | null {
+const MAX_FTS_TOKENS = 16;
+
+export function buildSafeFtsQuery(rawQuery: string): string | null {
   const tokens = rawQuery
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
     .trim()
     .split(/\s+/)
-    .map((t) => t.replace(/["'*():^]/g, ''))
-    .filter((t) => t.length > 0);
+    .map((t) => t.replace(/["'*():^{}\[\]\\]/g, ""))
+    .filter((t) => t.length > 0)
+    .slice(0, MAX_FTS_TOKENS);
   if (tokens.length === 0) return null;
-  return tokens.map((t) => `"${t}"*`).join(' AND ');
+  return tokens.map((t) => `"${t}"*`).join(" AND ");
 }
 
 export async function searchKnowledgeNotesFts(
@@ -277,11 +281,13 @@ export async function searchKnowledgeNotesFts(
     projectId: String(row.project_id),
     relativePath: String(row.relative_path),
     title: String(row.title),
-    tagsJson: String(row.tags_json ?? '[]'),
-    wikilinksJson: String(row.wikilinks_json ?? '[]'),
-    snippet: String(row.snippet ?? ''),
+    tagsJson: String(row.tags_json ?? "[]"),
+    wikilinksJson: String(row.wikilinks_json ?? "[]"),
+    snippet: String(row.snippet ?? ""),
     vaultName: row.vault_name ? String(row.vault_name) : null,
-    projectSubfolder: row.project_subfolder ? String(row.project_subfolder) : null,
+    projectSubfolder: row.project_subfolder
+      ? String(row.project_subfolder)
+      : null,
     updatedAt: String(row.updated_at),
   }));
 }
@@ -343,7 +349,7 @@ export async function createMemoryItem(
 
   const created = rows[0];
   if (!created) {
-    throw new Error('Failed to create memory item');
+    throw new Error("Failed to create memory item");
   }
   return created;
 }
@@ -368,7 +374,8 @@ export async function updateMemoryItem(
       title: input.title ?? existing.title,
       content: input.content ?? existing.content,
       category: input.category ?? existing.category,
-      verificationStatus: input.verificationStatus ?? existing.verificationStatus,
+      verificationStatus:
+        input.verificationStatus ?? existing.verificationStatus,
       updatedAt: now,
     })
     .where(eq(memoryItems.id, id))
