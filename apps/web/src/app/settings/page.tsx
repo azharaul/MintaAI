@@ -67,7 +67,10 @@ export default async function SettingsPage() {
               {`npx pnpm cli health
 npx pnpm cli mcp-tools
 npx pnpm cli backup
-npx pnpm cli context <projectId>`}
+npx pnpm cli context <projectId>
+npx pnpm cli handover <projectId>
+npx pnpm cli evidence <projectId>
+npx pnpm cli checkpoints <projectId>`}
             </pre>
           </div>
         </div>

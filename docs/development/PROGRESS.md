@@ -8,7 +8,7 @@ updated: 2026-12-10T19:10:00Z
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0031`)** — Ready for user review & merge approval to `main`.
+- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0032`)** — Ready for user review & merge approval to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
 - **Active Integration Branch:** `develop` (synced with `origin/develop`).
 
@@ -43,7 +43,8 @@ updated: 2026-12-10T19:10:00Z
   - `CP-0028` (`c9de840`): Specifications live search, status filter pills, 1-click Copy Markdown, and per-spec `.md` download.
   - `CP-0029` (`742dbfb`): Projects Hub live search and 1-click module jump links (`Tasks`, `Specs`, `Vault`, `Memory`, `Evidence`, `Workflow`) on project cards.
   - `CP-0030` (`e4d4583`): Interactive MCP Tool Playground (`tools/call`) for all 8 live MCP tools + 1-click Copy JSON & Copy `AGENTS.md` in `/agents`.
-  - `CP-0031`: Extended Headless Local CLI (`scripts/mintaai-cli.mjs`) with `handover`, `evidence`, and `checkpoints` subcommands.
+  - `CP-0031` (`11d4b65`): Extended Headless Local CLI (`scripts/mintaai-cli.mjs`) with `handover`, `evidence`, and `checkpoints` subcommands.
+  - `CP-0032`: Updated `README.md` implemented stack/metrics & `/settings` Operator CLI Reference card.
 
 ## Next Action
 

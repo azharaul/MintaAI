@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Documentation & Settings CLI Reference Sync (`CP-0032`):**
+  - Updated `README.md` to reflect the implemented technology stack, 61 routes, 8 live MCP tools, 46/46 passing Vitest tests, and `CP-0011..CP-0032` milestones, and expanded `/settings` Operator Shortcuts & Local CLI Reference with `handover`, `evidence`, and `checkpoints`.
 - **Post-MVP Headless CLI Handover, Evidence & Checkpoints Commands (`CP-0031`):**
   - Extended `scripts/mintaai-cli.mjs` (`npx pnpm cli`) with `handover <projectId>`, `evidence <projectId>`, and `checkpoints <projectId>` subcommands for pipe-friendly terminal workflows.
 - **Post-MVP Live MCP Tool Playground & AGENTS.md Copy (`CP-0030`):**

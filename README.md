@@ -89,7 +89,7 @@ MintaAI is designed to work alongside specialized tools rather than replace them
 | **MCP & Agent Skills** | Integration & Workflow Protocol             | Standard transport (MCP) and agent instructions (`AGENTS.md`, Skills) that bridge MintaAI with Zed and other compatible coding agents.                                                             |
 | **Git**                | Source Code Version Control                 | Authoritative history for source code and verified development checkpoints.                                                                                                                        |
 
-## System Architecture (Planned)
+## System Architecture
 
 MintaAI separates control-plane state, human-readable knowledge, and agent execution:
 
@@ -105,22 +105,19 @@ flowchart TD
     IL --> OA["Other Compatible Agents (Codex, Claude Code, Gemini CLI, OpenCode)"]
 ```
 
-## Planned Technology Stack
+## Technology Stack
 
-The following baseline stack is planned for implementation (not yet scaffolded in Phase 0):
-
-| Layer                           | Planned Technology                                              |
-| ------------------------------- | --------------------------------------------------------------- |
-| Frontend & Full-Stack Framework | Next.js, TypeScript                                             |
-| Styling & UI                    | Tailwind CSS, shadcn/ui, Lucide, Catppuccin Mocha theme         |
-| Backend Architecture            | Node.js / Next.js Server (Modular Monolith)                     |
-| Persistence & Search            | SQLite, Drizzle ORM, SQLite FTS5                                |
-| Validation                      | Zod                                                             |
-| AI Integration                  | Vercel AI SDK / custom OpenAI-compatible provider adapters      |
-| Markdown & Knowledge            | `remark` / `unified`, YAML parser, Chokidar                     |
-| UI Interactions & Diagrams      | `dnd-kit` (Kanban), Mermaid                                     |
-| Agent & Tooling Interfaces      | Official MCP TypeScript SDK, Commander.js, safe Git CLI adapter |
-| Testing & Tooling               | Vitest (unit/integration), Playwright (E2E), pnpm               |
+| Layer                           | Implemented Technology                                                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend & Full-Stack Framework | Next.js 16.5.1 (Turbopack), React 19, TypeScript 5                                                                                    |
+| Styling & UI                    | Tailwind CSS v4, Lucide icons, Catppuccin Mocha Hallmark tokens                                                                       |
+| Backend Architecture            | Node.js / Next.js Route Handlers (4-package `pnpm` monorepo)                                                                          |
+| Persistence & Search            | SQLite (WAL mode via `@libsql/client`), Drizzle ORM, SQLite FTS5                                                                      |
+| Validation                      | Zod                                                                                                                                   |
+| AI Integration                  | OpenAI-compatible provider adapters (Ollama, LM Studio, OpenRouter, OpenAI)                                                           |
+| Markdown & Knowledge            | Safe Obsidian vault scanner, YAML frontmatter/wikilink parser                                                                         |
+| Agent & Tooling Interfaces      | Live MCP JSON-RPC 2.0 server (8 tools), `AGENTS.md` exporter, zero-dependency CLI (`npx pnpm cli`), shell-free `execFile` Git adapter |
+| Testing & Tooling               | Vitest (46 unit/integration tests), ESLint, TypeScript, pnpm                                                                          |
 
 ## Development Roadmap
 
@@ -131,9 +128,11 @@ The following baseline stack is planned for implementation (not yet scaffolded i
 - **Phase 2 — AI Planning (`CP-0004`):** OpenAI-compatible AI Providers with secret redaction, 14-type Specification Manager with approval protection, AI Product Planner, and project-aware Chat Workspace (`/planner`).
 - **Phase 3 — Obsidian Integration & Knowledge FTS5 (`CP-0005`):** Safe vault sync (excluding `.obsidian`/`.git`/`.env`), YAML frontmatter/tag/wikilink parser, SQLite FTS5 instant search with `obsidian://` deep links, atomic note writing, and 9-category Persistent Memory (`/knowledge`, `/projects/[id]/memory`).
 - **Phase 4 — Task & Roadmap Management (`CP-0006`):** Milestones, Tasks (7 statuses, 4 priorities, acceptance criteria), DAG dependency cycle rejection (`409`), single-owner claim/release locks, and deterministic next-task recommendation (`/projects/[id]/tasks`).
-- **Phase 5 — Zed, MCP & Skills (`CP-0007`):** Live MCP JSON-RPC 2.0 endpoint (`/api/mcp`, 6 tools), Agent Sessions, Skills Registry with atomic `.agents/skills/<slug>/SKILL.md` export, Verification Evidence Ledger, and Zed Handover Packet generator (`/agents`, `/projects/[id]/evidence`).
+- **Phase 5 — Zed, MCP & Skills (`CP-0007`):** Live MCP JSON-RPC 2.0 endpoint (`/api/mcp`, expanded to 8 tools), Agent Sessions, Skills Registry with atomic `.agents/skills/<slug>/SKILL.md` export, Verification Evidence Ledger, and Zed Handover Packet generator (`/agents`, `/projects/[id]/evidence`).
 - **Phase 6 — Persistent Workflow & Integrations (`CP-0008`):** Workflow runs, Git checkpoint ledger, and Live Integrations Hub (`/projects/[id]/workflow`, `/integrations`).
-- **Phase 7 — Stabilization & Audit (`CP-0009`):** Full 42-test monorepo verification, shell-free security audit, 53-route production build, 18/18 SSR route E2E checks, and updated release documentation.
+- **Phase 7 — Stabilization, Backups & Audit (`CP-0009..CP-0010`):** Online WAL-safe SQLite backups (`VACUUM INTO`), secret-redacted JSON snapshot export, shell-free security audit, and release docs.
+- **Post-MVP Control-Plane Polish (`CP-0011..CP-0032`):** Live `Ctrl+K` Global Search (`/api/search`), `AGENTS.md` atomic exporter, SQLite `PRAGMA integrity_check` backup verification, DAG change-impact analysis (`mintaai_analyze_impact`), consolidated Project Context Packet (`mintaai_get_project_context`), interactive MCP `tools/call` Playground, KPI/filter/export upgrades across Tasks, Specs, Memory, Evidence, Workflow, Activity, and Projects, plus the 12-command Headless Local CLI (`npx pnpm cli`).
+- **Current Verified Baseline:** **61 Next.js 16.5.1 Turbopack routes**, **8 live MCP tools**, **46/46 passing Vitest tests**, **0 ESLint/TypeScript/build warnings**.
 
 ### Future Phases (Post-MVP, Planned Extension Points Only)
 
