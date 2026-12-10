@@ -3,12 +3,12 @@ id: dev-progress
 title: MintaAI Development Progress
 type: progress
 status: completed
-updated: 2026-12-10T19:10:00Z
+updated: 2026-12-10T19:20:00Z
 ---
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0052`)** — Ready for user review & merge approval to `main`.
+- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0053`)** — Ready for user review & merge approval to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
 - **Active Integration Branch:** `develop` (synced with `origin/develop`).
 
@@ -22,7 +22,7 @@ updated: 2026-12-10T19:10:00Z
 - [x] **Phase 5 (`CP-0007`, `46d5aa1`):** Live MCP JSON-RPC 2.0 server (`/api/mcp`), Agent Sessions, Skills Registry + `.agents/skills/<slug>/SKILL.md` export, Verification Evidence Ledger, Zed Handover Packet generator.
 - [x] **Phase 6 (`CP-0008`, `e8e02f6`):** Persistent Workflow Runs, Git Checkpoint Ledger, Live Integrations Hub (`/integrations`, `/projects/[id]/workflow`).
 - [x] **Phase 7 (`CP-0009..CP-0010`, `4c5a6c0`, `85fe489`):** Online WAL-safe SQLite Backup (`VACUUM INTO`), secret-redacted JSON snapshot export, full security audit, and release docs.
-- [x] **Post-MVP Polish (`CP-0011..CP-0052`):**
+- [x] **Post-MVP Polish (`CP-0011..CP-0053`):**
   - `CP-0011` (`55994ae`): Upgraded Control-Plane Overview KPIs (`/`) & Live `Ctrl+K` Global Search (`/api/search`).
   - `CP-0012` (`7f675f5`): Project `AGENTS.md` Generator & Atomic Workspace Exporter (`/api/projects/[id]/agents-md`).
   - `CP-0013` (`235dc88`): SQLite Backup Integrity Verification (`PRAGMA integrity_check`, `/api/backups/verify`) & DAG Task Change-Impact Analyzer (`/api/tasks/[taskId]/impact`).
@@ -64,7 +64,8 @@ updated: 2026-12-10T19:10:00Z
   - `CP-0049` (`0d6c728`): Added Catppuccin Mocha `not-found.tsx` & `error.tsx` recovery views and a live `127.0.0.1 · WAL · 8 MCP` runtime pill in the `Sidebar` footer.
   - `CP-0050` (`54a89d7`): Added Catppuccin Mocha `loading.tsx` route skeleton and completed fresh full-monorepo audit (**51/51** Vitest tests, **0** lint/typecheck/build warnings, **0** shell security hits, **21/21** live HTTP E2E smoke checks).
   - `CP-0051` (`44570fb`): Added 1-click **Copy AGENTS.md**, **Context JSON**, and **Handover MD** quick-copy bar (`ProjectContextQuickCopy`) on `/projects/[id]`.
-  - `CP-0052`: Hardened `apps/web/next.config.ts` with `poweredByHeader: false` + 6 strict HTTP security headers (`nosniff`, `DENY`, `no-referrer`, `Permissions-Policy`, `COOP`, `CORP`) and verified live in `scripts/smoke-e2e.mjs`.
+  - `CP-0052` (`a8e6be4`): Hardened `apps/web/next.config.ts` with `poweredByHeader: false` + 6 strict HTTP security headers (`nosniff`, `DENY`, `no-referrer`, `Permissions-Policy`, `COOP`, `CORP`) and verified live in `scripts/smoke-e2e.mjs`.
+  - `CP-0053`: Enhanced `/projects/[id]` (`ProjectDetailClient`) with 1-click **Copy ID**, **Copy CLI Cmd**, and **Copy Path** buttons in the header plus 1-click **Copy Path** on every associated repository card.
 
 ## Next Action
 

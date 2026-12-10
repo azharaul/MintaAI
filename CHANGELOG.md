@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Project Detail Header & Repository 1-Click Quick-Copy Actions (`CP-0053`):**
+  - Enhanced `ProjectDetailClient` (`apps/web/src/app/projects/[id]/project-detail-client.tsx`) with 1-click **Copy ID**, **Copy CLI Cmd** (`npx pnpm cli context <id>`), and **Copy Path** (when `localWorkspacePath` is set) actions in the project header, plus a 1-click **Copy Path** action on every associated repository card.
 - **Post-MVP HTTP Security Headers Hardening & Live Smoke Assertion (`CP-0052`):**
   - Hardened `apps/web/next.config.ts` with `poweredByHeader: false` and strict HTTP security headers across `/:path*` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`).
   - Added live HTTP security header assertions to `scripts/smoke-e2e.mjs` (`npx pnpm smoke`).

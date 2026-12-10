@@ -4,12 +4,16 @@ import * as React from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  Copy,
+  FolderOpen,
   GitBranch,
   Plus,
   Save,
   Search,
   Star,
+  Terminal,
   Trash2,
 } from "lucide-react";
 import type { ProjectWithRepositories } from "@mintaai/core";
@@ -69,6 +73,19 @@ export function ProjectDetailClient({
   const [associating, setAssociating] = React.useState(false);
 
   const [error, setError] = React.useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
+
+  async function handleCopy(key: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      window.setTimeout(() => {
+        setCopiedKey((current) => (current === key ? null : current));
+      }, 1800);
+    } catch {
+      setError("Clipboard access denied by browser.");
+    }
+  }
 
   async function refreshAll() {
     const [projRes, actRes] = await Promise.all([
@@ -231,6 +248,66 @@ export function ProjectDetailClient({
             </span>
           </div>
         </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => handleCopy("project-id", project.id)}
+            title={`Copy project ID: ${project.id}`}
+          >
+            {copiedKey === "project-id" ? (
+              <Check
+                className="h-3.5 w-3.5 text-[var(--status-success)]"
+                aria-hidden="true"
+              />
+            ) : (
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {copiedKey === "project-id" ? "Copied ID" : "Copy ID"}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              handleCopy("cli-context", `npx pnpm cli context ${project.id}`)
+            }
+            title={`Copy CLI command: npx pnpm cli context ${project.id}`}
+          >
+            {copiedKey === "cli-context" ? (
+              <Check
+                className="h-3.5 w-3.5 text-[var(--status-success)]"
+                aria-hidden="true"
+              />
+            ) : (
+              <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {copiedKey === "cli-context" ? "Copied CLI" : "Copy CLI Cmd"}
+          </Button>
+          {project.localWorkspacePath ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                handleCopy("workspace-path", project.localWorkspacePath ?? "")
+              }
+              title={`Copy workspace path: ${project.localWorkspacePath}`}
+            >
+              {copiedKey === "workspace-path" ? (
+                <Check
+                  className="h-3.5 w-3.5 text-[var(--status-success)]"
+                  aria-hidden="true"
+                />
+              ) : (
+                <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {copiedKey === "workspace-path" ? "Copied Path" : "Copy Path"}
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {error ? <ErrorState title="Action failed" message={error} /> : null}
@@ -242,7 +319,8 @@ export function ProjectDetailClient({
             <CardHeader>
               <CardTitle>Project Details</CardTitle>
               <CardDescription>
-                Update project metadata, lifecycle status, or default workspace path.
+                Update project metadata, lifecycle status, or default workspace
+                path.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -303,7 +381,10 @@ export function ProjectDetailClient({
                   <div>
                     {saveSuccess ? (
                       <span className="inline-flex items-center gap-1.5 text-[length:var(--text-xs)] text-[var(--status-success)]">
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <CheckCircle2
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
                         Saved changes
                       </span>
                     ) : null}
@@ -326,8 +407,8 @@ export function ProjectDetailClient({
             <CardHeader>
               <CardTitle>Associated Repositories</CardTitle>
               <CardDescription>
-                Bind local Git repositories. Paths are canonically resolved and remote credentials
-                are automatically stripped.
+                Bind local Git repositories. Paths are canonically resolved and
+                remote credentials are automatically stripped.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -369,6 +450,27 @@ export function ProjectDetailClient({
                       </div>
 
                       <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            handleCopy(`repo-${repo.id}`, repo.localPath)
+                          }
+                          title={`Copy repository path: ${repo.localPath}`}
+                        >
+                          {copiedKey === `repo-${repo.id}` ? (
+                            <Check
+                              className="h-3.5 w-3.5 text-[var(--status-success)]"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          {copiedKey === `repo-${repo.id}`
+                            ? "Copied"
+                            : "Copy Path"}
+                        </Button>
                         {!repo.isPrimary ? (
                           <Button
                             variant="ghost"
@@ -448,7 +550,9 @@ export function ProjectDetailClient({
                       <Badge
                         variant={gitPreview.isGitRepo ? "success" : "warning"}
                       >
-                        {gitPreview.isGitRepo ? "Git Repo Detected" : "Not a Git Repo"}
+                        {gitPreview.isGitRepo
+                          ? "Git Repo Detected"
+                          : "Not a Git Repo"}
                       </Badge>
                       {gitPreview.currentBranch ? (
                         <Badge variant="info" className="font-mono">
