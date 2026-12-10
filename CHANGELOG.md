@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Project Memory Trust KPIs, Filters & Markdown/JSON Export (`CP-0027`):**
+  - Upgraded `/projects/[id]/memory` (`ProjectMemoryClient`) with a 4-card Memory Trust KPI Strip (`Total Entries`, `Trusted (AGENTS.md)`, `Agent-Reported`, `Unverified`), live search + category/verification filters, **Copy Markdown**, and filtered **Export JSON**.
 - **Post-MVP Workflow & Checkpoint Filtering, SHA Copy & Ledger Export (`CP-0026`):**
   - Upgraded `/projects/[id]/workflow` (`ProjectWorkflowClient`) with a 4-card Workflow & Checkpoint KPI Strip (`Active Runs`, `Completed Runs`, `Checkpoints`, `Verified Checkpoints`), run status filter pills, checkpoint search & verification-status filters, 1-click commit SHA copy, and full Ledger JSON export.
 - **Post-MVP Project Overview Vault & Verification Status Strip (`CP-0024`):**

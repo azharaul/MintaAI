@@ -1,8 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowRight, Cpu, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Cpu,
+  Download,
+  Search,
+  Trash2,
+} from "lucide-react";
 import type {
   MemoryCategory,
   MemoryItem,
@@ -46,6 +54,90 @@ export function ProjectMemoryClient({
   const [provenance, setProvenance] = useState("manual");
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<"all" | MemoryCategory>(
+    "all",
+  );
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | MemoryVerificationStatus
+  >("all");
+  const [copiedMd, setCopiedMd] = useState(false);
+
+  const stats = useMemo(() => {
+    const total = memories.length;
+    const trusted = memories.filter(
+      (m) =>
+        m.verificationStatus === "verified" ||
+        m.verificationStatus === "human_confirmed",
+    ).length;
+    const agentReported = memories.filter(
+      (m) => m.verificationStatus === "agent_reported",
+    ).length;
+    const unverified = memories.filter(
+      (m) => m.verificationStatus === "unverified",
+    ).length;
+    return { total, trusted, agentReported, unverified };
+  }, [memories]);
+
+  const filteredMemories = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    return memories.filter((item) => {
+      if (categoryFilter !== "all" && item.category !== categoryFilter) {
+        return false;
+      }
+      if (statusFilter !== "all" && item.verificationStatus !== statusFilter) {
+        return false;
+      }
+      if (needle.length > 0) {
+        const hay =
+          `${item.title} ${item.content} ${item.category} ${item.provenance}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      return true;
+    });
+  }, [memories, categoryFilter, statusFilter, searchQuery]);
+
+  const hasActiveFilters =
+    categoryFilter !== "all" ||
+    statusFilter !== "all" ||
+    searchQuery.trim().length > 0;
+
+  async function handleCopyMarkdown() {
+    const md = [
+      `# ${projectName} — Persistent Memory (${filteredMemories.length})`,
+      "",
+      ...filteredMemories.map(
+        (m) =>
+          `## [${m.category}] ${m.title}\n- Status: \`${m.verificationStatus}\` · Provenance: \`${m.provenance}\`\n\n${m.content}\n`,
+      ),
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(md);
+      setCopiedMd(true);
+      setTimeout(() => setCopiedMd(false), 1800);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  function handleExportJson() {
+    const payload = {
+      projectId,
+      projectName,
+      exportedAt: new Date().toISOString(),
+      stats,
+      memories: filteredMemories,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `mintaai-memory-${projectId}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -122,13 +214,73 @@ export function ProjectMemoryClient({
             patterns scoped to this project.
           </p>
         </div>
-        <Link
-          href="/knowledge"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-2 text-xs font-medium text-[var(--color-lavender)] hover:bg-[var(--color-surface1)]"
-        >
-          Open Obsidian &amp; FTS5 Hub
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyMarkdown}
+            disabled={filteredMemories.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
+          >
+            {copiedMd ? (
+              <Check className="h-3.5 w-3.5 text-[var(--color-green)]" />
+            ) : (
+              <Copy className="h-3.5 w-3.5 text-[var(--color-mauve)]" />
+            )}
+            {copiedMd ? "Copied MD" : "Copy Markdown"}
+          </button>
+          <button
+            type="button"
+            onClick={handleExportJson}
+            disabled={filteredMemories.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--color-sky)]" />
+            Export JSON ({filteredMemories.length})
+          </button>
+          <Link
+            href="/knowledge"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-2 text-xs font-medium text-[var(--color-lavender)] hover:bg-[var(--color-surface1)]"
+          >
+            Open Obsidian &amp; FTS5 Hub
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Memory Trust KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Total Entries
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-text)]">
+            {stats.total}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Trusted (AGENTS.md)
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-green)]">
+            {stats.trusted}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Agent-Reported
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-peach)]">
+            {stats.agentReported}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Unverified
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-subtext0)]">
+            {stats.unverified}
+          </div>
+        </div>
       </div>
 
       {errorMsg && (
@@ -197,12 +349,83 @@ export function ProjectMemoryClient({
         </form>
 
         <div className="space-y-3 lg:col-span-7">
+          {/* Filter Bar */}
+          <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[180px]">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-overlay1)]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search memory title, content, or provenance..."
+                  className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] py-1.5 pl-8 pr-3 text-xs text-[var(--color-text)] placeholder:text-[var(--color-overlay0)]"
+                />
+              </div>
+              <select
+                aria-label="Filter by memory category"
+                value={categoryFilter}
+                onChange={(e) =>
+                  setCategoryFilter(e.target.value as "all" | MemoryCategory)
+                }
+                className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-2.5 py-1.5 text-xs text-[var(--color-text)]"
+              >
+                <option value="all">All categories</option>
+                {MEMORY_CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["all", ...VERIFICATION_STATUSES] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatusFilter(st)}
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                      statusFilter === st
+                        ? "bg-[var(--color-mauve)] text-[var(--color-crust)]"
+                        : "bg-[var(--color-surface0)] text-[var(--color-subtext0)] hover:bg-[var(--color-surface1)]"
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-[var(--color-overlay1)]">
+                <span>
+                  {filteredMemories.length} / {memories.length}
+                </span>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategoryFilter("all");
+                      setStatusFilter("all");
+                      setSearchQuery("");
+                    }}
+                    className="text-[var(--color-sky)] hover:underline"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
           {memories.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-8 text-center text-sm text-[var(--color-subtext0)]">
               No memory entries recorded for {projectName} yet.
             </div>
+          ) : filteredMemories.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-8 text-center text-sm text-[var(--color-subtext0)]">
+              No memory entries match the current filters.
+            </div>
           ) : (
-            memories.map((item) => (
+            filteredMemories.map((item) => (
               <div
                 key={item.id}
                 className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4"
