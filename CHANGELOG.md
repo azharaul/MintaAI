@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Verification Evidence Health Strip, Filtering & Export (`CP-0023`):**
+  - Upgraded `/projects/[id]/evidence` (`ProjectEvidenceClient`) with a 4-card Verification Health KPI Strip (`Total Runs`, `Passed`, `Failed`, `Pass Rate`), live status/kind/text filtering, distinct `skipped` status badges, one-click filtered JSON export, and a **Copy JSON** button for the Zed MCP Context Server config block.
 - **Post-MVP Knowledge Hub Deep-Link Search (`CP-0022`):**
   - Updated `/knowledge` (`apps/web/src/app/knowledge/page.tsx` & `KnowledgeWorkspaceClient`) to hydrate `?q=<query>` search parameters directly into SSR FTS5 results and auto-focus the Search tab when jumping from `Ctrl+K` Global Search.
 - **Post-MVP Integrations Diagnostics Alignment (`CP-0021`):**

@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CheckCircle2,
   Copy,
+  Download,
   FileCode2,
+  MinusCircle,
+  Search,
   ShieldCheck,
   XCircle,
 } from "lucide-react";
@@ -49,6 +52,36 @@ export function ProjectEvidenceClient({
   const [summary, setSummary] = useState("");
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedZed, setCopiedZed] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | EvidenceStatus>(
+    "all",
+  );
+  const [kindFilter, setKindFilter] = useState<"all" | EvidenceKind>("all");
+  const [query, setQuery] = useState("");
+
+  const stats = useMemo(() => {
+    const total = evidence.length;
+    const passed = evidence.filter((ev) => ev.status === "passed").length;
+    const failed = evidence.filter((ev) => ev.status === "failed").length;
+    const skipped = evidence.filter((ev) => ev.status === "skipped").length;
+    const evaluated = passed + failed;
+    const passRate = evaluated > 0 ? Math.round((passed / evaluated) * 100) : 0;
+    return { total, passed, failed, skipped, passRate };
+  }, [evidence]);
+
+  const filteredEvidence = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return evidence.filter((ev) => {
+      if (statusFilter !== "all" && ev.status !== statusFilter) return false;
+      if (kindFilter !== "all" && ev.kind !== kindFilter) return false;
+      if (needle.length > 0) {
+        const haystack =
+          `${ev.summary} ${ev.command ?? ""} ${ev.recordedBy} ${ev.kind}`.toLowerCase();
+        if (!haystack.includes(needle)) return false;
+      }
+      return true;
+    });
+  }, [evidence, statusFilter, kindFilter, query]);
 
   async function handleRecord(e: React.FormEvent) {
     e.preventDefault();
@@ -92,16 +125,100 @@ export function ProjectEvidenceClient({
     }
   }
 
+  async function handleCopyZedConfig() {
+    try {
+      await navigator.clipboard.writeText(initialZedConfigJson);
+      setCopiedZed(true);
+      setTimeout(() => setCopiedZed(false), 1800);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  function handleExportJson() {
+    const payload = {
+      projectId,
+      projectName,
+      exportedAt: new Date().toISOString(),
+      stats,
+      filters: {
+        status: statusFilter,
+        kind: kindFilter,
+        query: query.trim() || null,
+      },
+      evidence: filteredEvidence,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `mintaai-evidence-${projectId}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const hasActiveFilters =
+    statusFilter !== "all" || kindFilter !== "all" || query.trim().length > 0;
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-          {projectName} — Verification Evidence &amp; Zed Handover
-        </h1>
-        <p className="mt-1 text-sm text-[var(--color-subtext0)]">
-          Audit ledger of real verification runs and copy-ready Zed session
-          handover packets.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
+            {projectName} — Verification Evidence &amp; Zed Handover
+          </h1>
+          <p className="mt-1 text-sm text-[var(--color-subtext0)]">
+            Audit ledger of real verification runs and copy-ready Zed session
+            handover packets.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleExportJson}
+          disabled={filteredEvidence.length === 0}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
+        >
+          <Download className="h-3.5 w-3.5 text-[var(--color-sky)]" />
+          Export JSON ({filteredEvidence.length})
+        </button>
+      </div>
+
+      {/* Verification Health KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Total Runs
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-text)]">
+            {stats.total}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Passed
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-green)]">
+            {stats.passed}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Failed
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-red)]">
+            {stats.failed}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Pass Rate
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-sky)]">
+            {stats.passed + stats.failed > 0 ? `${stats.passRate}%` : "—"}
+          </div>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
@@ -167,26 +284,112 @@ export function ProjectEvidenceClient({
             </button>
           </form>
 
+          {/* Filter Bar */}
+          <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[180px]">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-overlay1)]" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Filter by summary, command, or actor..."
+                  className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] py-1.5 pl-8 pr-3 text-xs text-[var(--color-text)] placeholder:text-[var(--color-overlay0)]"
+                />
+              </div>
+              <select
+                aria-label="Filter by evidence kind"
+                value={kindFilter}
+                onChange={(e) =>
+                  setKindFilter(e.target.value as "all" | EvidenceKind)
+                }
+                className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-2.5 py-1.5 text-xs text-[var(--color-text)]"
+              >
+                <option value="all">All kinds</option>
+                {EVIDENCE_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {k}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["all", "passed", "failed", "skipped"] as const).map(
+                  (pill) => (
+                    <button
+                      key={pill}
+                      type="button"
+                      onClick={() => setStatusFilter(pill)}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-medium capitalize transition-colors ${
+                        statusFilter === pill
+                          ? "bg-[var(--color-lavender)] text-[var(--color-crust)]"
+                          : "bg-[var(--color-surface0)] text-[var(--color-subtext0)] hover:bg-[var(--color-surface1)]"
+                      }`}
+                    >
+                      {pill}
+                    </button>
+                  ),
+                )}
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-[var(--color-overlay1)]">
+                <span>
+                  Showing {filteredEvidence.length} of {evidence.length}
+                </span>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter("all");
+                      setKindFilter("all");
+                      setQuery("");
+                    }}
+                    className="text-[var(--color-sky)] hover:underline"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-2.5">
             {evidence.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-8 text-center text-sm text-[var(--color-subtext0)]">
                 No verification evidence recorded for {projectName} yet.
               </div>
+            ) : filteredEvidence.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-8 text-center text-sm text-[var(--color-subtext0)]">
+                No verification runs match the current filters.
+              </div>
             ) : (
-              evidence.map((ev) => (
+              filteredEvidence.map((ev) => (
                 <div
                   key={ev.id}
                   className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4 flex items-start justify-between gap-3"
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {ev.status === "passed" ? (
                         <CheckCircle2 className="h-4 w-4 text-[var(--color-green)]" />
+                      ) : ev.status === "skipped" ? (
+                        <MinusCircle className="h-4 w-4 text-[var(--color-yellow)]" />
                       ) : (
                         <XCircle className="h-4 w-4 text-[var(--color-red)]" />
                       )}
                       <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5 text-[11px] font-medium uppercase text-[var(--color-lavender)]">
                         {ev.kind}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                          ev.status === "passed"
+                            ? "bg-[var(--color-green)]/15 text-[var(--color-green)]"
+                            : ev.status === "skipped"
+                              ? "bg-[var(--color-yellow)]/15 text-[var(--color-yellow)]"
+                              : "bg-[var(--color-red)]/15 text-[var(--color-red)]"
+                        }`}
+                      >
+                        {ev.status}
                       </span>
                       <span className="text-xs text-[var(--color-overlay1)]">
                         by {ev.recordedBy}
@@ -201,7 +404,7 @@ export function ProjectEvidenceClient({
                       </p>
                     )}
                   </div>
-                  <span className="text-[11px] text-[var(--color-overlay1)]">
+                  <span className="shrink-0 text-[11px] text-[var(--color-overlay1)]">
                     {new Date(ev.createdAt).toLocaleString()}
                   </span>
                 </div>
@@ -235,9 +438,19 @@ export function ProjectEvidenceClient({
           </div>
 
           <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-subtext0)]">
-              Zed MCP Context Server Config
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-subtext0)]">
+                Zed MCP Context Server Config
+              </h3>
+              <button
+                type="button"
+                onClick={handleCopyZedConfig}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2.5 py-1 text-xs text-[var(--color-text)] hover:bg-[var(--color-surface1)]"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {copiedZed ? "Copied!" : "Copy JSON"}
+              </button>
+            </div>
             <pre className="overflow-auto rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-3 font-mono text-xs text-[var(--color-lavender)]">
               {initialZedConfigJson}
             </pre>
