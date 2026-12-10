@@ -2,10 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowRight,
+  BookOpen,
   Brain,
   CheckSquare,
   FileCode2,
   GitCommitHorizontal,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { getServices } from "@/lib/server/services";
@@ -19,21 +21,39 @@ export default async function ProjectDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { projects, activity, agents, workflows } = await getServices();
+  const { projects, activity, agents, workflows, knowledge } =
+    await getServices();
   const project = await projects.getProjectWithRepositories(id);
 
   if (!project) {
     notFound();
   }
 
-  const [recentActivity, contextPacket, checkpoints] = await Promise.all([
+  const [
+    recentActivity,
+    contextPacket,
+    checkpoints,
+    vaultMapping,
+    vaultNotes,
+    evidenceList,
+  ] = await Promise.all([
     activity.listRecent({ projectId: project.id, limit: 20 }),
     agents.getProjectContextPacket(project.id),
     workflows.listCheckpoints(project.id),
+    knowledge.getVaultMapping(project.id),
+    knowledge.listNotes(project.id),
+    agents.listEvidence(project.id),
   ]);
 
   const latestCheckpoint = checkpoints[0] ?? null;
   const nextTask = contextPacket.recommendedNextTask.task;
+  const passedEvidence = evidenceList.filter(
+    (e) => e.status === "passed",
+  ).length;
+  const failedEvidence = evidenceList.filter(
+    (e) => e.status === "failed",
+  ).length;
+  const latestEvidence = evidenceList[0] ?? null;
 
   return (
     <div className="space-y-6">
@@ -129,6 +149,88 @@ export default async function ProjectDetailPage({
               Context Packet
             </a>
           </div>
+        </div>
+      </section>
+
+      {/* Obsidian Vault Sync & Verification Status Strip */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center gap-4">
+          <Link
+            href={`/projects/${project.id}/vault`}
+            className="inline-flex items-center gap-2 text-[var(--color-subtext1)] hover:text-[var(--color-text)]"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-[var(--color-mauve)]" />
+            <span className="font-medium text-[var(--color-text)]">
+              Obsidian Vault:
+            </span>
+            {vaultMapping ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="rounded bg-[var(--color-green)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-green)]">
+                  Linked
+                </span>
+                <span>
+                  {vaultNotes.length} note{vaultNotes.length === 1 ? "" : "s"}
+                  {vaultMapping.lastSyncedAt
+                    ? ` · synced ${new Date(vaultMapping.lastSyncedAt).toLocaleDateString()}`
+                    : ""}
+                </span>
+              </span>
+            ) : (
+              <span className="rounded bg-[var(--color-surface0)] px-1.5 py-0.5 text-[10px] text-[var(--color-overlay1)]">
+                Not linked
+              </span>
+            )}
+          </Link>
+
+          <Link
+            href={`/projects/${project.id}/evidence`}
+            className="inline-flex items-center gap-2 text-[var(--color-subtext1)] hover:text-[var(--color-text)]"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-green)]" />
+            <span className="font-medium text-[var(--color-text)]">
+              Verification:
+            </span>
+            {evidenceList.length > 0 ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="text-[var(--color-green)]">
+                  {passedEvidence} passed
+                </span>
+                {failedEvidence > 0 && (
+                  <span className="text-[var(--color-red)]">
+                    · {failedEvidence} failed
+                  </span>
+                )}
+                {latestEvidence && (
+                  <span className="text-[var(--color-overlay1)]">
+                    (latest: {latestEvidence.kind})
+                  </span>
+                )}
+              </span>
+            ) : (
+              <span className="text-[var(--color-overlay1)]">No runs yet</span>
+            )}
+          </Link>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          {(
+            [
+              ["Specs", "specs"],
+              ["Tasks", "tasks"],
+              ["Vault", "vault"],
+              ["Memory", "memory"],
+              ["Evidence", "evidence"],
+              ["Workflow", "workflow"],
+            ] as const
+          ).map(([label, section]) => (
+            <Link
+              key={section}
+              href={`/projects/${project.id}/${section}`}
+              className="rounded-md border border-[var(--color-surface1)] bg-[var(--color-base)] px-2 py-1 font-medium text-[var(--color-subtext1)] transition-colors hover:border-[var(--color-lavender)]/50 hover:text-[var(--color-text)]"
+            >
+              {label}
+            </Link>
+          ))}
         </div>
       </section>
 

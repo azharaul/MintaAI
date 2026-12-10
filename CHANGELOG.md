@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Project Overview Vault & Verification Status Strip (`CP-0024`):**
+  - Added a live SSR **Obsidian Vault & Verification Status Strip** on `/projects/[id]` (`apps/web/src/app/projects/[id]/page.tsx`) showing vault linkage, indexed note count, last sync date, verification pass/fail tally, and 1-click jump links to Specs, Tasks, Vault, Memory, Evidence, and Workflow.
 - **Post-MVP Verification Evidence Health Strip, Filtering & Export (`CP-0023`):**
   - Upgraded `/projects/[id]/evidence` (`ProjectEvidenceClient`) with a 4-card Verification Health KPI Strip (`Total Runs`, `Passed`, `Failed`, `Pass Rate`), live status/kind/text filtering, distinct `skipped` status badges, one-click filtered JSON export, and a **Copy JSON** button for the Zed MCP Context Server config block.
 - **Post-MVP Knowledge Hub Deep-Link Search (`CP-0022`):**
