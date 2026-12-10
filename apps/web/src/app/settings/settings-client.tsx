@@ -6,6 +6,7 @@ import {
   Cpu,
   Plus,
   PlugZap,
+  Power,
   Save,
   ShieldCheck,
   Star,
@@ -28,6 +29,50 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/ui/state-views";
+
+const PROVIDER_PRESETS: Array<{
+  label: string;
+  name: string;
+  kind: AiProviderKind;
+  baseUrl: string;
+  defaultModel: string;
+}> = [
+  {
+    label: "Ollama (Local)",
+    name: "Local Ollama",
+    kind: "ollama",
+    baseUrl: "http://127.0.0.1:11434/v1",
+    defaultModel: "qwen2.5-coder:7b",
+  },
+  {
+    label: "LM Studio (Local)",
+    name: "Local LM Studio",
+    kind: "lm_studio",
+    baseUrl: "http://127.0.0.1:1234/v1",
+    defaultModel: "local-model",
+  },
+  {
+    label: "OpenRouter",
+    name: "OpenRouter",
+    kind: "openrouter",
+    baseUrl: "https://openrouter.ai/api/v1",
+    defaultModel: "anthropic/claude-3.7-sonnet",
+  },
+  {
+    label: "OpenAI",
+    name: "OpenAI",
+    kind: "openai",
+    baseUrl: "https://api.openai.com/v1",
+    defaultModel: "gpt-4.1-mini",
+  },
+  {
+    label: "Gemini (Compat)",
+    name: "Google Gemini",
+    kind: "gemini",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    defaultModel: "gemini-2.5-pro",
+  },
+];
 
 function findSettingValue(
   settings: ParsedSetting[],
@@ -202,6 +247,21 @@ export function SettingsClient({
     await refreshProviders();
   }
 
+  async function handleToggleProviderEnabled(provider: AiProviderPublic) {
+    setError(null);
+    const res = await fetch(`/api/providers/${provider.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isEnabled: !provider.isEnabled }),
+    });
+    if (!res.ok) {
+      const data = await res.json();
+      setError(data.message ?? "Failed to toggle provider state");
+      return;
+    }
+    await refreshProviders();
+  }
+
   async function handleDeleteProvider(id: string) {
     setError(null);
     const res = await fetch(`/api/providers/${id}`, { method: "DELETE" });
@@ -270,6 +330,9 @@ export function SettingsClient({
                         {p.isDefault ? (
                           <Badge variant="primary">Default</Badge>
                         ) : null}
+                        {!p.isEnabled ? (
+                          <Badge variant="warning">Disabled</Badge>
+                        ) : null}
                         <Badge
                           variant={
                             p.lastTestStatus === "ok"
@@ -292,6 +355,20 @@ export function SettingsClient({
                         >
                           <PlugZap className="h-3.5 w-3.5" aria-hidden="true" />
                           Test
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleToggleProviderEnabled(p)}
+                          title={
+                            p.isEnabled
+                              ? "Disable this provider without deleting it"
+                              : "Re-enable this provider"
+                          }
+                        >
+                          <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                          {p.isEnabled ? "Disable" : "Enable"}
                         </Button>
                         {!p.isDefault ? (
                           <Button
@@ -344,8 +421,30 @@ export function SettingsClient({
             onSubmit={handleCreateProvider}
             className="grid grid-cols-1 gap-3 rounded-[var(--radius-md)] border border-[var(--surface-0)] bg-[var(--bg-base)] p-3.5 sm:grid-cols-2"
           >
-            <div className="sm:col-span-2 text-[length:var(--text-xs)] font-semibold text-[var(--text-primary)]">
-              Add AI Provider
+            <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[length:var(--text-xs)] font-semibold text-[var(--text-primary)]">
+                Add AI Provider
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] text-[var(--text-subtext)]">
+                  Presets:
+                </span>
+                {PROVIDER_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setProvName(preset.name);
+                      setProvKind(preset.kind);
+                      setProvBaseUrl(preset.baseUrl);
+                      setProvModel(preset.defaultModel);
+                    }}
+                    className="rounded border border-[var(--surface-1)] bg-[var(--bg-mantle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-subtext)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <Input
               required

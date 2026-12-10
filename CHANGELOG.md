@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP AI Provider Quick Presets & Non-Destructive Enable/Disable Toggle (`CP-0061`):**
+  - Added 1-click AI Provider Quick Presets (**Ollama Local**, **LM Studio Local**, **OpenRouter**, **OpenAI**, **Gemini Compat**) in `/settings` (`apps/web/src/app/settings/settings-client.tsx`) pre-filling provider kind, endpoint base URL, and suggested default model without hardcoding secrets.
+  - Added non-destructive **Enable / Disable** toggle (`PATCH /api/providers/[id]` with `isEnabled`) and `Disabled` status badge on each configured AI provider card.
 - **Post-MVP Milestone Full-Monorepo Security & Test Audit (`CP-0060`):**
   - Executed fresh full-monorepo verification across all 4 packages: **53/53 Vitest tests** (`@mintaai/shared` 27/27, `@mintaai/database` 7/7, `@mintaai/core` 19/19), **0** unsafe shell-invocation matches (`execSync`, `shell: true`, `child_process.exec`) in `apps/` and `packages/`, **0** ESLint/TypeScript/build warnings across **61 Next.js routes**, and **21/21** live HTTP E2E smoke checks.
   - Synced `README.md`, `docs/development/PROGRESS.md`, and `docs/development/HANDOVER.md` with the verified `CP-0060` baseline.
