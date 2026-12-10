@@ -5,12 +5,12 @@ import {
   BookOpen,
   Brain,
   CheckSquare,
-  FileCode2,
   GitCommitHorizontal,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { getServices } from "@/lib/server/services";
+import { ProjectContextQuickCopy } from "./project-context-quick-copy";
 import { ProjectDetailClient } from "./project-detail-client";
 
 export const dynamic = "force-dynamic";
@@ -130,25 +130,7 @@ export default async function ProjectDetailPage({
               active skill{contextPacket.enabledSkills.length === 1 ? "" : "s"}
             </span>
           </div>
-          <div className="mt-1.5 flex items-center gap-3 text-[11px]">
-            <a
-              href={`/api/projects/${project.id}/agents-md`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-[var(--color-lavender)] hover:underline"
-            >
-              <FileCode2 className="h-3 w-3" />
-              AGENTS.md JSON
-            </a>
-            <a
-              href={`/api/projects/${project.id}/context`}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-[var(--color-teal)] hover:underline"
-            >
-              Context Packet
-            </a>
-          </div>
+          <ProjectContextQuickCopy projectId={project.id} />
         </div>
       </section>
 

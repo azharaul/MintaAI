@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Project Detail 1-Click Context Quick-Copy Bar (`CP-0051`):**
+  - Added `ProjectContextQuickCopy` (`apps/web/src/app/projects/[id]/project-context-quick-copy.tsx`) inside `/projects/[id]` (`Agent Context & Skills` card) for 1-click clipboard copy of **AGENTS.md**, **Context JSON**, and **Zed Handover MD** directly from the project overview.
 - **Post-MVP App Router Skeleton Loader & Milestone Full Verification Audit (`CP-0050`):**
   - Added Catppuccin Mocha `apps/web/src/app/loading.tsx` App Router skeleton shimmer for smooth route transitions.
   - Completed fresh full-monorepo verification audit (**51/51** Vitest tests, **0** lint/typecheck/build warnings, **0** shell-invocation security hits in `apps/` & `packages/`, **21/21** live HTTP E2E SSR routes + enriched REST APIs + live `/api/backups` & verify + 8-tool MCP + Headless CLI).
