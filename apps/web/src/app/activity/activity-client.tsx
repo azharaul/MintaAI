@@ -26,6 +26,22 @@ export function ActivityClient({
     [projects],
   );
 
+  const actorCounts = React.useMemo(() => {
+    let user = 0;
+    let agent = 0;
+    let system = 0;
+    for (const item of activities) {
+      if (item.actorType === "user") user += 1;
+      else if (item.actorType === "agent") agent += 1;
+      else if (item.actorType === "system") system += 1;
+    }
+    return { total: activities.length, user, agent, system };
+  }, [activities]);
+
+  const hasActiveFilters = Boolean(
+    selectedProjectId || selectedActor || searchText.trim(),
+  );
+
   const visibleActivities = React.useMemo(() => {
     const q = searchText.trim().toLowerCase();
     return activities.filter((item) => {
@@ -146,6 +162,84 @@ export function ActivityClient({
           </Button>
         </div>
       </div>
+
+      {/* 4-Card Audit Telemetry KPI Strip (click to filter by actor) */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {(
+          [
+            {
+              id: "",
+              label: "Total Events",
+              value: actorCounts.total,
+              tone: "text-[var(--text-primary)]",
+            },
+            {
+              id: "user",
+              label: "User Actions",
+              value: actorCounts.user,
+              tone: "text-[var(--accent-primary)]",
+            },
+            {
+              id: "agent",
+              label: "Agent Actions",
+              value: actorCounts.agent,
+              tone: "text-[var(--accent-secondary)]",
+            },
+            {
+              id: "system",
+              label: "System Events",
+              value: actorCounts.system,
+              tone: "text-[var(--text-subtext)]",
+            },
+          ] as const
+        ).map((kpi) => {
+          const active = selectedActor === kpi.id;
+          return (
+            <button
+              key={kpi.label}
+              type="button"
+              onClick={() => setSelectedActor(kpi.id)}
+              className={`rounded-[var(--radius-lg)] border p-4 text-left transition-colors ${
+                active
+                  ? "border-[var(--accent-primary)] bg-[var(--surface-0)]"
+                  : "border-[var(--surface-1)] bg-[var(--bg-mantle)] hover:border-[var(--surface-2)]"
+              }`}
+            >
+              <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                {kpi.label}
+              </p>
+              <p
+                className={`mt-1.5 text-2xl font-semibold tabular-nums ${kpi.tone}`}
+              >
+                {kpi.value}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+
+      {hasActiveFilters ? (
+        <div className="flex items-center justify-between gap-2 text-[length:var(--text-xs)] text-[var(--text-subtext)]">
+          <span>
+            Showing {visibleActivities.length} of {activities.length} loaded
+            events
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchText("");
+              setSelectedActor("");
+              if (selectedProjectId) {
+                setSelectedProjectId("");
+                void refresh("");
+              }
+            }}
+            className="font-medium text-[var(--accent-primary)] hover:underline"
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : null}
 
       {visibleActivities.length === 0 ? (
         <EmptyState

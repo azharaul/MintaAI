@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Activity Audit Telemetry KPI Strip & 1-Click Clear Filters (`CP-0044`):**
+  - Upgraded `/activity` (`ActivityClient`) with an interactive 4-card Audit Telemetry KPI Strip (`Total Events`, `User Actions`, `Agent Actions`, `System Events`) where clicking any card filters the timeline by actor, plus a live filtered count bar with 1-click **Clear filters**.
 - **Post-MVP CSV Formula-Injection Hardening & CLI `mcp-call` Subcommand (`CP-0043`):**
   - Hardened `/api/activity/export` (`csvCell`) against spreadsheet formula injection (OWASP CSV Injection mitigation prefixing leading `=`, `+`, `-`, `@`, `\t`, `\r` with `'`) before RFC-4180 quoting.
   - Extended Headless Local CLI (`scripts/mintaai-cli.mjs`) with `mcp-call <toolName> [jsonArgs]` (13 total CLI commands) and added live CLI `mcp-call mintaai_get_project_context` verification to `scripts/smoke-e2e.mjs`.
