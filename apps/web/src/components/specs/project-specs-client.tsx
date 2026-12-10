@@ -4,9 +4,13 @@ import * as React from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  Copy,
+  Download,
   FileText,
   Plus,
+  Search,
   Trash2,
   X,
 } from "lucide-react";
@@ -62,6 +66,48 @@ export function ProjectSpecsClient({
   const [creating, setCreating] = React.useState(false);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState<"all" | SpecDocStatus>(
+    "all",
+  );
+  const [copiedId, setCopiedId] = React.useState<string | null>(null);
+
+  const filteredSpecs = React.useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    return specs.filter((spec) => {
+      if (statusFilter !== "all" && spec.status !== statusFilter) return false;
+      if (needle.length > 0) {
+        const hay =
+          `${spec.title} ${spec.contentMd} ${spec.filePath ?? ""}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      return true;
+    });
+  }, [specs, statusFilter, searchQuery]);
+
+  async function handleCopyMarkdown(spec: SpecificationDocument) {
+    try {
+      await navigator.clipboard.writeText(spec.contentMd);
+      setCopiedId(spec.id);
+      setTimeout(() => setCopiedId(null), 1600);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  function handleDownloadMarkdown(spec: SpecificationDocument) {
+    const safeSlug = spec.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const blob = new Blob([spec.contentMd], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${safeSlug || spec.docType}-v${spec.version}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function refresh() {
     const res = await fetch(
@@ -188,7 +234,9 @@ export function ProjectSpecsClient({
         </Button>
       </div>
 
-      {error ? <ErrorState title="Specification error" message={error} /> : null}
+      {error ? (
+        <ErrorState title="Specification error" message={error} />
+      ) : null}
 
       {showCreate ? (
         <Card>
@@ -238,57 +286,126 @@ export function ProjectSpecsClient({
         />
       ) : (
         <div className="flex flex-col gap-4">
-          {specs.map((spec) => (
-            <Card key={spec.id}>
-              <CardHeader>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2 min-w-0">
-                    <CardTitle>{spec.title}</CardTitle>
-                    <Badge variant="outline" className="font-mono">
-                      v{spec.version}
-                    </Badge>
-                    <Badge variant={specStatusVariant(spec.status)}>
-                      {spec.status}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {spec.status !== "approved" ? (
+          {/* Search & Status Filter Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] p-3">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-overlay)]"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={`Filter ${sectionTitle.toLowerCase()} by title or content...`}
+                className="w-full rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] py-1.5 pl-8 pr-3 text-[length:var(--text-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-overlay)]"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                ["all", "approved", "in_review", "draft", "superseded"] as const
+              ).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`rounded-md px-2 py-1 text-[11px] font-medium capitalize transition-colors ${
+                    statusFilter === st
+                      ? "bg-[var(--accent-primary)] text-[var(--bg-crust)]"
+                      : "bg-[var(--surface-0)] text-[var(--text-subtext)] hover:bg-[var(--surface-1)]"
+                  }`}
+                >
+                  {st.replace("_", " ")}
+                </button>
+              ))}
+              <span className="ml-1 text-[11px] text-[var(--text-overlay)]">
+                {filteredSpecs.length}/{specs.length}
+              </span>
+            </div>
+          </div>
+
+          {filteredSpecs.length === 0 ? (
+            <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--surface-1)] p-8 text-center text-[length:var(--text-sm)] text-[var(--text-subtext)]">
+              No specifications match the current search or status filter.
+            </div>
+          ) : (
+            filteredSpecs.map((spec) => (
+              <Card key={spec.id}>
+                <CardHeader>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <CardTitle>{spec.title}</CardTitle>
+                      <Badge variant="outline" className="font-mono">
+                        v{spec.version}
+                      </Badge>
+                      <Badge variant={specStatusVariant(spec.status)}>
+                        {spec.status}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-1.5">
                       <Button
-                        variant="primary"
+                        variant="ghost"
                         size="sm"
-                        isLoading={busyId === spec.id}
-                        onClick={() => handleApprove(spec.id)}
+                        onClick={() => handleCopyMarkdown(spec)}
+                        title="Copy Markdown"
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Approve
+                        {copiedId === spec.id ? (
+                          <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedId === spec.id ? "Copied" : "Copy MD"}
                       </Button>
-                    ) : null}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Delete ${spec.title}`}
-                      onClick={() => handleDelete(spec.id)}
-                    >
-                      <Trash2
-                        className="h-3.5 w-3.5 text-[var(--status-danger)]"
-                        aria-hidden="true"
-                      />
-                    </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Download ${spec.title} as Markdown`}
+                        title="Download .md"
+                        onClick={() => handleDownloadMarkdown(spec)}
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                      {spec.status !== "approved" ? (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          isLoading={busyId === spec.id}
+                          onClick={() => handleApprove(spec.id)}
+                        >
+                          <CheckCircle2
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                          Approve
+                        </Button>
+                      ) : null}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Delete ${spec.title}`}
+                        onClick={() => handleDelete(spec.id)}
+                      >
+                        <Trash2
+                          className="h-3.5 w-3.5 text-[var(--status-danger)]"
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-                {spec.filePath ? (
-                  <CardDescription className="font-mono text-[length:var(--text-xs)]">
-                    Exported: {spec.filePath}
-                  </CardDescription>
-                ) : null}
-              </CardHeader>
-              <CardContent>
-                <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-[var(--radius-md)] border border-[var(--surface-0)] bg-[var(--bg-base)] p-3.5 font-mono text-[length:var(--text-xs)] text-[var(--text-primary)]">
-                  {spec.contentMd}
-                </pre>
-              </CardContent>
-            </Card>
-          ))}
+                  {spec.filePath ? (
+                    <CardDescription className="font-mono text-[length:var(--text-xs)]">
+                      Exported: {spec.filePath}
+                    </CardDescription>
+                  ) : null}
+                </CardHeader>
+                <CardContent>
+                  <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-[var(--radius-md)] border border-[var(--surface-0)] bg-[var(--bg-base)] p-3.5 font-mono text-[length:var(--text-xs)] text-[var(--text-primary)]">
+                    {spec.contentMd}
+                  </pre>
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
       )}
     </div>

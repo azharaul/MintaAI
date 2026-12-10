@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Specifications Search, Status Filters & Markdown Copy/Download (`CP-0028`):**
+  - Upgraded `/projects/[id]/specs` (`ProjectSpecsClient`) with live title/content search, status filter pills (`approved`, `in_review`, `draft`, `superseded`), 1-click **Copy MD**, and per-spec `.md` file download.
 - **Post-MVP Project Memory Trust KPIs, Filters & Markdown/JSON Export (`CP-0027`):**
   - Upgraded `/projects/[id]/memory` (`ProjectMemoryClient`) with a 4-card Memory Trust KPI Strip (`Total Entries`, `Trusted (AGENTS.md)`, `Agent-Reported`, `Unverified`), live search + category/verification filters, **Copy Markdown**, and filtered **Export JSON**.
 - **Post-MVP Workflow & Checkpoint Filtering, SHA Copy & Ledger Export (`CP-0026`):**

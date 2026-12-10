@@ -8,7 +8,7 @@ updated: 2026-12-10T19:10:00Z
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0025`)** — Ready for user review & merge approval to `main`.
+- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0028`)** — Ready for user review & merge approval to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
 - **Active Integration Branch:** `develop` (synced with `origin/develop`).
 
@@ -22,7 +22,7 @@ updated: 2026-12-10T19:10:00Z
 - [x] **Phase 5 (`CP-0007`, `46d5aa1`):** Live MCP JSON-RPC 2.0 server (`/api/mcp`), Agent Sessions, Skills Registry + `.agents/skills/<slug>/SKILL.md` export, Verification Evidence Ledger, Zed Handover Packet generator.
 - [x] **Phase 6 (`CP-0008`, `e8e02f6`):** Persistent Workflow Runs, Git Checkpoint Ledger, Live Integrations Hub (`/integrations`, `/projects/[id]/workflow`).
 - [x] **Phase 7 (`CP-0009..CP-0010`, `4c5a6c0`, `85fe489`):** Online WAL-safe SQLite Backup (`VACUUM INTO`), secret-redacted JSON snapshot export, full security audit, and release docs.
-- [x] **Post-MVP Polish (`CP-0011..CP-0025`):**
+- [x] **Post-MVP Polish (`CP-0011..CP-0028`):**
   - `CP-0011` (`55994ae`): Upgraded Control-Plane Overview KPIs (`/`) & Live `Ctrl+K` Global Search (`/api/search`).
   - `CP-0012` (`7f675f5`): Project `AGENTS.md` Generator & Atomic Workspace Exporter (`/api/projects/[id]/agents-md`).
   - `CP-0013` (`235dc88`): SQLite Backup Integrity Verification (`PRAGMA integrity_check`, `/api/backups/verify`) & DAG Task Change-Impact Analyzer (`/api/tasks/[taskId]/impact`).
@@ -37,7 +37,10 @@ updated: 2026-12-10T19:10:00Z
   - `CP-0022` (`6910da3`): Knowledge Hub SSR `?q=<query>` deep-link hydration and auto-focus Search tab from `Ctrl+K` Global Search.
   - `CP-0023` (`25b5c38`): Verification Evidence 4-card Health KPI Strip, status/kind/text filters, JSON export, and Zed MCP config copy button.
   - `CP-0024` (`408ecb6`): Project Detail SSR Obsidian Vault sync & Verification Ledger status strip with 1-click section jump links.
-  - `CP-0025`: Fresh 46/46 monorepo Vitest verification & tracking docs sync.
+  - `CP-0025` (`d73786e`): Fresh 46/46 monorepo Vitest verification & tracking docs sync.
+  - `CP-0026` (`9f30d49`): Workflow & Checkpoint 4-card KPI strip, run/checkpoint filters, 1-click SHA copy, and Ledger JSON export.
+  - `CP-0027` (`f339830`): Project Memory 4-card Trust KPI strip, category/verification filters, Copy Markdown, and Export JSON.
+  - `CP-0028`: Specifications live search, status filter pills, 1-click Copy Markdown, and per-spec `.md` download.
 
 ## Next Action
 
