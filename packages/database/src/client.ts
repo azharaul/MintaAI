@@ -120,6 +120,58 @@ const SCHEMA_DDL_STATEMENTS: readonly string[] = [
     created_at TEXT NOT NULL
   );`,
   `CREATE INDEX IF NOT EXISTS idx_chat_messages_thread_created ON chat_messages (thread_id, created_at ASC);`,
+
+  `CREATE TABLE IF NOT EXISTS obsidian_vault_mappings (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL UNIQUE REFERENCES projects(id) ON DELETE CASCADE,
+    vault_name TEXT NOT NULL,
+    vault_root_path TEXT NOT NULL,
+    project_subfolder TEXT NOT NULL DEFAULT '',
+    auto_index INTEGER NOT NULL DEFAULT 1 CHECK (auto_index IN (0, 1)),
+    last_synced_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_vault_mappings_project_id ON obsidian_vault_mappings (project_id);`,
+
+  `CREATE TABLE IF NOT EXISTS knowledge_notes (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    vault_mapping_id TEXT NOT NULL REFERENCES obsidian_vault_mappings(id) ON DELETE CASCADE,
+    relative_path TEXT NOT NULL,
+    title TEXT NOT NULL,
+    frontmatter_json TEXT,
+    tags_json TEXT NOT NULL DEFAULT '[]',
+    wikilinks_json TEXT NOT NULL DEFAULT '[]',
+    content_md TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (project_id, relative_path)
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_knowledge_notes_project_id ON knowledge_notes (project_id);`,
+
+  `CREATE VIRTUAL TABLE IF NOT EXISTS knowledge_notes_fts USING fts5(
+    note_id UNINDEXED,
+    project_id UNINDEXED,
+    title,
+    tags,
+    content_md
+  );`,
+
+  `CREATE TABLE IF NOT EXISTS memory_items (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+    category TEXT NOT NULL,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    provenance TEXT NOT NULL DEFAULT 'user:manual',
+    verification_status TEXT NOT NULL DEFAULT 'unverified',
+    source_note_path TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_memory_items_project_category ON memory_items (project_id, category);`,
+  `CREATE INDEX IF NOT EXISTS idx_memory_items_updated_at ON memory_items (updated_at DESC);`,
 ];
 
 export function resolveDatabaseUrl(dbPath?: string): string {

@@ -135,3 +135,27 @@ decisions:
 blockers: []
 next_task: Phase 3 — Obsidian Integration & Knowledge FTS5
 ```
+
+```yaml
+checkpoint_id: CP-0005
+phase: phase-3
+task_id: P3-001..P3-006
+agent: lead-agent
+branch: develop
+baseline_commit: 6c3467a
+status: verified
+verification:
+  lint: passed
+  typecheck: passed
+  unit_tests: passed (18/18 @mintaai/shared)
+  integration_tests: passed (7/7 @mintaai/database, 9/9 @mintaai/core)
+  e2e_tests: passed (live Phase 3 HTTP smoke test: vault configure/sync excluding .obsidian/.env, FTS5 search + obsidian:// URI, atomic note create, memory CRUD, SSR 200 on /knowledge & /projects/[id]/memory)
+  build: passed (Next.js 16.5.1 Turbopack, 34 routes, 0 warnings)
+summary:
+  - Implemented Module E (Obsidian Integration & Knowledge Hub) with canonical path-validated vault mapping, sensitive-path-excluding sync, YAML frontmatter/tag/wikilink parser, SQLite FTS5 index, and atomic temp+rename note writing
+  - Implemented Module F (Persistent Memory) with 9 structured categories, provenance tracking, verification status lifecycle, and project-scoped UI
+decisions:
+  - Markdown files in the Obsidian vault remain the source of truth; SQLite knowledge_notes + knowledge_notes_fts is a derived rebuildable index
+blockers: []
+next_task: Phase 4 — Task & Roadmap Management (Module D)
+```

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Phase 3 Obsidian Integration & Knowledge FTS5 (`P3-001..P3-006`, `CP-0005`):**
+  - Obsidian Vault Integration & FTS5 Index (Module E): vault mapping, safe sync strictly skipping `.obsidian`/`.git`/`.env`/sensitive paths, YAML frontmatter/tag/wikilink parser, SQLite FTS5 instant search with `obsidian://` deep links, and atomic temp+rename Markdown note creation.
+  - Persistent Memory Ledger (Module F): 9 structured memory categories with provenance and verification status (`unverified`, `agent_reported`, `verified`, `human_confirmed`), REST API (`/api/memory/**`), Knowledge Hub (`/knowledge`), and project-scoped `/projects/[id]/memory`.
 - **Phase 2 AI Planning (`P2-001..P2-006`, `CP-0004`):**
   - AI Provider Management (Module N): OpenAI-compatible adapter, provider CRUD in Settings, connection testing (`/v1/models`), and strict API key masking/redaction.
   - Specification Manager (Module C): 14 structured document types, versioning, approval workflow protecting approved specs from silent overwrite, safe local Markdown export, and project-scoped UI (`/projects/[id]/requirements`, `/architecture`, `/ui-ux`, `/roadmap`, `/decisions`).

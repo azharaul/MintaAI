@@ -56,8 +56,7 @@ export const WORKSPACE_NAV_ITEMS: NavItem[] = [
     label: "Knowledge",
     href: "/knowledge",
     icon: BookOpen,
-    plannedPhase: "Planned in Phase 4",
-    description: "Shared specs, memory index, and project references",
+    description: "Obsidian vault sync, FTS5 note search, and persistent memory",
   },
   {
     id: "agents",
@@ -148,7 +147,6 @@ export const PROJECT_SUB_NAV_ITEMS: ProjectSubNavItem[] = [
     label: "Memory",
     segment: "/memory",
     icon: Cpu,
-    plannedPhase: "Planned in Phase 4",
   },
   {
     id: "evidence",

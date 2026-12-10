@@ -8,3 +8,4 @@ export * from "./provider.service";
 export * from "./specification.service";
 export * from "./chat.service";
 export * from "./planner.service";
+export * from "./knowledge.service";

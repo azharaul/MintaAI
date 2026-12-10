@@ -45,6 +45,18 @@ export type ChatMode =
   | "requirements"
   | "review";
 export type ChatMessageRole = "system" | "user" | "assistant";
+export type MemoryCategory =
+  | "architecture_decision"
+  | "convention"
+  | "constraint"
+  | "troubleshooting"
+  | "domain_fact"
+  | "workflow_note"
+  | "preference"
+  | "lesson_learned"
+  | "handover";
+export type MemoryVerificationStatus =
+  "unverified" | "agent_reported" | "verified" | "human_confirmed";
 
 export const projects = sqliteTable(
   "projects",
@@ -277,3 +289,87 @@ export type NewChatThreadRow = typeof chatThreads.$inferInsert;
 
 export type ChatMessageRow = typeof chatMessages.$inferSelect;
 export type NewChatMessageRow = typeof chatMessages.$inferInsert;
+
+export const obsidianVaultMappings = sqliteTable(
+  "obsidian_vault_mappings",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .unique()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    vaultName: text("vault_name").notNull(),
+    vaultRootPath: text("vault_root_path").notNull(),
+    projectSubfolder: text("project_subfolder").notNull().default(""),
+    autoIndex: integer("auto_index", { mode: "boolean" })
+      .notNull()
+      .default(true),
+    lastSyncedAt: text("last_synced_at"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_vault_mappings_project_id").on(table.projectId),
+    check("chk_vault_mappings_auto_index", sql`${table.autoIndex} IN (0, 1)`),
+  ],
+);
+
+export const knowledgeNotes = sqliteTable(
+  "knowledge_notes",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    vaultMappingId: text("vault_mapping_id")
+      .notNull()
+      .references(() => obsidianVaultMappings.id, { onDelete: "cascade" }),
+    relativePath: text("relative_path").notNull(),
+    title: text("title").notNull(),
+    frontmatterJson: text("frontmatter_json"),
+    tagsJson: text("tags_json").notNull().default("[]"),
+    wikilinksJson: text("wikilinks_json").notNull().default("[]"),
+    contentMd: text("content_md").notNull(),
+    contentHash: text("content_hash").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("uq_knowledge_notes_project_path").on(
+      table.projectId,
+      table.relativePath,
+    ),
+    index("idx_knowledge_notes_project_id").on(table.projectId),
+  ],
+);
+
+export const memoryItems = sqliteTable(
+  "memory_items",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id").references(() => projects.id, {
+      onDelete: "cascade",
+    }),
+    category: text("category").$type<MemoryCategory>().notNull(),
+    title: text("title").notNull(),
+    content: text("content").notNull(),
+    provenance: text("provenance").notNull().default("user:manual"),
+    verificationStatus: text("verification_status")
+      .$type<MemoryVerificationStatus>()
+      .notNull()
+      .default("unverified"),
+    sourceNotePath: text("source_note_path"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_memory_items_project_category").on(
+      table.projectId,
+      table.category,
+    ),
+    index("idx_memory_items_updated_at").on(desc(table.updatedAt)),
+  ],
+);
+
+export type ObsidianVaultMappingRow = typeof obsidianVaultMappings.$inferSelect;
+export type KnowledgeNoteRow = typeof knowledgeNotes.$inferSelect;
+export type MemoryItemRow = typeof memoryItems.$inferSelect;

@@ -1,16 +1,28 @@
-import { PlannedFeatureView } from "@/components/planned/planned-feature-view";
+import { KnowledgeWorkspaceClient } from "@/components/knowledge/knowledge-workspace-client";
+import { getServices } from "@/lib/server/services";
 
-export default function KnowledgePage() {
+export const dynamic = "force-dynamic";
+
+export default async function KnowledgePage() {
+  const { projects, knowledge } = await getServices();
+  const projectList = await projects.listProjects();
+  const firstProjectId = projectList[0]?.id ?? "";
+
+  const [initialMapping, initialNotes, initialMemories] = firstProjectId
+    ? await Promise.all([
+        knowledge.getVaultMapping(firstProjectId),
+        knowledge.listNotes(firstProjectId),
+        knowledge.listMemories({ projectId: firstProjectId }),
+      ])
+    : [null, [], await knowledge.listMemories()];
+
   return (
-    <PlannedFeatureView
-      title="Knowledge & Memory"
-      phase="Planned in Phase 4"
-      description="Obsidian-compatible Markdown knowledge base and SQLite FTS5 local search index."
-      capabilities={[
-        "Two-way Markdown reading and structured frontmatter parsing",
-        "Derived full-text search index over project specs, ADRs, and notes",
-        "Strict sensitive-path exclusion (.env, .git, .obsidian, private keys)",
-      ]}
+    <KnowledgeWorkspaceClient
+      projects={projectList}
+      initialProjectId={firstProjectId}
+      initialMapping={initialMapping}
+      initialNotes={initialNotes}
+      initialMemories={initialMemories}
     />
   );
 }
