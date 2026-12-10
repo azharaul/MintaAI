@@ -2,7 +2,7 @@
 
 > **Build with context.**
 
-**Current Status:** Phases 0–7 + Post-MVP Polish Complete & Verified on `develop` (`CP-0001..CP-0020`). Full local-first monorepo with Next.js 16 (61 routes, 0 warnings), SQLite WAL + FTS5, OpenAI-compatible AI Planner & Chat, Obsidian Vault sync, DAG Task Management & Change-Impact Analyzer, live 8-tool MCP JSON-RPC 2.0 server, Project `AGENTS.md` Generator, Agent Skills export, Verification Evidence, Persistent Workflows, Online WAL Backup + Integrity Verification, Activity CSV/JSON Export, Live `Ctrl+K` Global Search, and Headless Local CLI (`pnpm cli`).
+**Current Status:** Phases 0–7 + Post-MVP Polish Complete & Verified on `develop` (`CP-0001..CP-0042`). Full local-first monorepo with Next.js 16.5.1 (61 routes, 0 warnings), SQLite WAL + FTS5, OpenAI-compatible AI Planner & Chat, Obsidian Vault sync, DAG Task Management & Change-Impact Analyzer, live 8-tool MCP JSON-RPC 2.0 server, Project `AGENTS.md` Generator, Agent Skills export, Verification Evidence, Persistent Workflows, Online WAL Backup + Integrity Verification, Activity CSV/JSON Export, Live `Ctrl+K` Global Search, `?` Keyboard Shortcuts Modal, Interactive Integrations Health Dashboard, GitHub Actions CI, Live 21-Route E2E Smoke Suite (`pnpm smoke`), and Headless Local CLI (`pnpm cli`).
 
 ## Quick Start
 
@@ -20,6 +20,7 @@ npx pnpm --filter @mintaai/shared test
 npx pnpm --filter @mintaai/database test
 npx pnpm --filter @mintaai/core test
 npx pnpm build
+npx pnpm smoke
 
 # Headless Local CLI (while server is running on http://127.0.0.1:3000)
 npx pnpm cli --help
@@ -117,7 +118,7 @@ flowchart TD
 | AI Integration                  | OpenAI-compatible provider adapters (Ollama, LM Studio, OpenRouter, OpenAI)                                                           |
 | Markdown & Knowledge            | Safe Obsidian vault scanner, YAML frontmatter/wikilink parser                                                                         |
 | Agent & Tooling Interfaces      | Live MCP JSON-RPC 2.0 server (8 tools), `AGENTS.md` exporter, zero-dependency CLI (`npx pnpm cli`), shell-free `execFile` Git adapter |
-| Testing & Tooling               | Vitest (46 unit/integration tests), ESLint, TypeScript, pnpm                                                                          |
+| Testing & Tooling               | Vitest (47 unit/integration tests), ESLint, TypeScript, pnpm, GitHub Actions CI, Live HTTP E2E Smoke Suite (`pnpm smoke`)             |
 
 ## Development Roadmap
 
@@ -131,8 +132,8 @@ flowchart TD
 - **Phase 5 — Zed, MCP & Skills (`CP-0007`):** Live MCP JSON-RPC 2.0 endpoint (`/api/mcp`, expanded to 8 tools), Agent Sessions, Skills Registry with atomic `.agents/skills/<slug>/SKILL.md` export, Verification Evidence Ledger, and Zed Handover Packet generator (`/agents`, `/projects/[id]/evidence`).
 - **Phase 6 — Persistent Workflow & Integrations (`CP-0008`):** Workflow runs, Git checkpoint ledger, and Live Integrations Hub (`/projects/[id]/workflow`, `/integrations`).
 - **Phase 7 — Stabilization, Backups & Audit (`CP-0009..CP-0010`):** Online WAL-safe SQLite backups (`VACUUM INTO`), secret-redacted JSON snapshot export, shell-free security audit, and release docs.
-- **Post-MVP Control-Plane Polish (`CP-0011..CP-0032`):** Live `Ctrl+K` Global Search (`/api/search`), `AGENTS.md` atomic exporter, SQLite `PRAGMA integrity_check` backup verification, DAG change-impact analysis (`mintaai_analyze_impact`), consolidated Project Context Packet (`mintaai_get_project_context`), interactive MCP `tools/call` Playground, KPI/filter/export upgrades across Tasks, Specs, Memory, Evidence, Workflow, Activity, and Projects, plus the 12-command Headless Local CLI (`npx pnpm cli`).
-- **Current Verified Baseline:** **61 Next.js 16.5.1 Turbopack routes**, **8 live MCP tools**, **46/46 passing Vitest tests**, **0 ESLint/TypeScript/build warnings**.
+- **Post-MVP Control-Plane Polish (`CP-0011..CP-0042`):** Live `Ctrl+K` Global Search (`/api/search`), `?` Keyboard Shortcuts & Quick Jump modal, `AGENTS.md` atomic exporter, SQLite `PRAGMA integrity_check` backup verification, DAG change-impact analysis (`mintaai_analyze_impact`), consolidated Project Context Packet (`mintaai_get_project_context`), interactive MCP `tools/call` Playground, interactive `/integrations` Health Dashboard with live refresh & Zed MCP copy, KPI/filter/export upgrades across Tasks, Specs, Planner, Memory, Evidence, Workflow, Activity, Agents, and Projects, GitHub Actions CI (`.github/workflows/ci.yml`), automated 21-route live HTTP E2E smoke suite (`npx pnpm smoke`), and the 12-command Headless Local CLI (`npx pnpm cli`).
+- **Current Verified Baseline:** **61 Next.js 16.5.1 Turbopack routes**, **8 live MCP tools**, **47/47 passing Vitest tests**, **21/21 live HTTP E2E smoke checks**, **0 ESLint/TypeScript/build warnings**.
 
 ### Future Phases (Post-MVP, Planned Extension Points Only)
 

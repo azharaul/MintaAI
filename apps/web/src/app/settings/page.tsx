@@ -42,6 +42,22 @@ export default async function SettingsPage() {
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[var(--color-subtext0)]">
+                Toggle Sidebar Collapse
+              </span>
+              <kbd className="rounded border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2 py-0.5 font-mono text-[var(--color-lavender)]">
+                Ctrl + B
+              </kbd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[var(--color-subtext0)]">
+                Keyboard Shortcuts &amp; Quick Jump
+              </span>
+              <kbd className="rounded border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2 py-0.5 font-mono text-[var(--color-lavender)]">
+                ?
+              </kbd>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[var(--color-subtext0)]">
                 Live MCP JSON-RPC 2.0 (8 tools)
               </span>
               <code className="font-mono text-[var(--color-teal)]">

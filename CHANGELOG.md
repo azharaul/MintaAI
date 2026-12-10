@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Settings Shortcuts Reference & README Sync (`CP-0042`):**
+  - Added `Ctrl + B` (Toggle Sidebar Collapse) and `?` (Keyboard Shortcuts & Quick Jump) to `/settings` Operator Shortcuts & Local CLI Reference, and synced `README.md` with the latest verified baseline (**47/47 Vitest tests**, **21/21 live smoke checks**, GitHub Actions CI, `CP-0001..CP-0042`).
 - **Post-MVP Global `?` Keyboard Shortcuts Help Modal & Quick Jump Routes (`CP-0041`):**
   - Added `ShortcutsModal` (`apps/web/src/components/shell/shortcuts-modal.tsx`) and wired `?` keyboard toggle + top-bar keyboard icon trigger inside `AppShell` (`apps/web/src/components/shell/app-shell.tsx`), surfacing all operator shortcuts (`Ctrl+K`, `Ctrl+B`, `?`, `Esc`) and 1-click Quick Jump Routes.
 - **Post-MVP Interactive Integrations Health Dashboard, Live Refresh & Zed MCP Copy (`CP-0040`):**
