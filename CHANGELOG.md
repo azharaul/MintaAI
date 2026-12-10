@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Operator Reference Card & Release Audit Sync (`CP-0020`):**
+  - Added an **Operator Shortcuts & Local CLI Reference** card to `/settings` (`apps/web/src/app/settings/page.tsx`) documenting `Ctrl+K` Global Search, the 8-tool `/api/mcp` endpoint, `/api/activity/export`, and `npx pnpm cli` commands.
+  - Completed fresh shell-free security audit (0 unsafe `execSync`/`shell: true`/`child_process.exec` matches) and synced `README.md`, `docs/development/PROGRESS.md`, and `docs/development/HANDOVER.md` to exact `CP-0020` state (61 routes, 8 MCP tools, 46/46 Vitest tests, 0 warnings).
 - **Post-MVP Activity Audit Filtering & CSV/JSON Export (`CP-0019`):**
   - Added `GET /api/activity/export?format=csv|json&projectId=...` exporting up to 500 recent audit log rows as RFC-4180 escaped CSV or formatted JSON attachments.
   - Upgraded `/activity` (`apps/web/src/app/activity/activity-client.tsx`) with live action/summary text search, actor filtering (`user`, `agent`, `system`), and one-click CSV/JSON export links.

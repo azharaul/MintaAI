@@ -2,7 +2,7 @@
 
 > **Build with context.**
 
-**Current Status:** Phases 0–7 + Post-MVP Polish Complete & Verified on `develop` (`CP-0001..CP-0015`). Full local-first monorepo with Next.js 16 (59 routes, 0 warnings), SQLite WAL + FTS5, OpenAI-compatible AI Planner & Chat, Obsidian Vault sync, DAG Task Management & Change-Impact Analyzer, live 7-tool MCP JSON-RPC 2.0 server, Project `AGENTS.md` Generator, Agent Skills export, Verification Evidence, Persistent Workflows, Online WAL Backup + Integrity Verification, Live `Ctrl+K` Global Search, and Headless Local CLI (`pnpm cli`).
+**Current Status:** Phases 0–7 + Post-MVP Polish Complete & Verified on `develop` (`CP-0001..CP-0020`). Full local-first monorepo with Next.js 16 (61 routes, 0 warnings), SQLite WAL + FTS5, OpenAI-compatible AI Planner & Chat, Obsidian Vault sync, DAG Task Management & Change-Impact Analyzer, live 8-tool MCP JSON-RPC 2.0 server, Project `AGENTS.md` Generator, Agent Skills export, Verification Evidence, Persistent Workflows, Online WAL Backup + Integrity Verification, Activity CSV/JSON Export, Live `Ctrl+K` Global Search, and Headless Local CLI (`pnpm cli`).
 
 ## Quick Start
 

@@ -11,13 +11,13 @@ updated: 2026-12-10T18:45:00Z
 ## Latest Verified State
 
 - **Branch:** `develop` (synced with `origin/develop`)
-- **Latest Checkpoint:** `CP-0016` — **All MVP Phases (0–7) + Post-MVP Polish 100% Complete & Verified**.
+- **Latest Checkpoint:** `CP-0020` — **All MVP Phases (0–7) + Post-MVP Polish 100% Complete & Verified**.
 - **Verification Summary:**
   - `npx pnpm lint`: 0 errors across all 4 packages
   - `npx pnpm typecheck`: 0 errors across all 4 packages
   - Vitest: **46/46 passing** (`@mintaai/shared` 23/23, `@mintaai/database` 7/7, `@mintaai/core` 16/16)
-  - `npx pnpm build`: **59 Next.js 16.5.1 Turbopack routes**, 0 warnings
-  - Live MCP Tools: **7 tools** (`mintaai_list_projects`, `mintaai_get_next_task`, `mintaai_claim_task`, `mintaai_search_knowledge`, `mintaai_record_memory`, `mintaai_record_evidence`, `mintaai_analyze_impact`)
+  - `npx pnpm build`: **61 Next.js 16.5.1 Turbopack routes**, 0 warnings
+  - Live MCP Tools: **8 tools** (`mintaai_list_projects`, `mintaai_get_next_task`, `mintaai_claim_task`, `mintaai_search_knowledge`, `mintaai_record_memory`, `mintaai_record_evidence`, `mintaai_analyze_impact`, `mintaai_get_project_context`)
   - Live E2E Smoke: **18/18 top-level & project SSR routes** + Overview KPIs + `/api/search` + CLI verified
   - Security Audit: 0 `execSync` / `shell: true` / `child_process.exec` calls in runtime code; canonical path boundary and secret redaction enforced.
 

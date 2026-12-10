@@ -8,7 +8,7 @@ updated: 2026-12-10T18:45:00Z
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0016`)** — Ready for user review & merge approval to `main`.
+- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0020`)** — Ready for user review & merge approval to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
 - **Active Integration Branch:** `develop` (synced with `origin/develop`).
 
@@ -28,7 +28,11 @@ updated: 2026-12-10T18:45:00Z
   - `CP-0013` (`235dc88`): SQLite Backup Integrity Verification (`PRAGMA integrity_check`, `/api/backups/verify`) & DAG Task Change-Impact Analyzer (`/api/tasks/[taskId]/impact`).
   - `CP-0014` (`147ab02`): 7th live MCP tool (`mintaai_analyze_impact`) & Task Change-Impact UI panel in `/projects/[id]/tasks`.
   - `CP-0015` (`40ca46e`): Zero-dependency Headless Local CLI (`scripts/mintaai-cli.mjs`, `npx pnpm cli`) & README sync.
-  - `CP-0016`: Full 46/46 monorepo Vitest suite verification (including updated 7-tool MCP assertion) & tracking docs sync.
+  - `CP-0016` (`82a1d39`): Full 46/46 monorepo Vitest suite verification & tracking docs sync.
+  - `CP-0017` (`9cf7e87`): 8th live MCP tool (`mintaai_get_project_context`), `/api/projects/[id]/context`, and 4-stat Task Velocity strip.
+  - `CP-0018` (`e5e1ef8`): Live 4-card Control-Plane Summary Strip on `/projects/[id]` + full live HTTP E2E verification.
+  - `CP-0019` (`af24d2a`): Activity audit trail text/actor filtering & RFC-4180 CSV/JSON export (`/api/activity/export`).
+  - `CP-0020`: Operator Shortcuts & Local CLI Reference card in `/settings`, fresh shell-free security audit, and release docs sync.
 
 ## Next Action
 
