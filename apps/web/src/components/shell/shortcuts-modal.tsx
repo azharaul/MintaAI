@@ -33,19 +33,20 @@ const KEYBOARD_SHORTCUTS = [
     keys: ["Esc"],
     altKeys: null,
     label: "Dismiss Active Overlay",
-    description: "Close the command palette, shortcuts modal, or mobile drawer.",
+    description:
+      "Close the command palette, shortcuts modal, or mobile drawer.",
   },
 ];
 
 const QUICK_ROUTES = [
-  { href: "/", label: "Overview" },
-  { href: "/projects", label: "Projects" },
-  { href: "/planner", label: "Planner & Chat" },
-  { href: "/knowledge", label: "Knowledge Hub" },
-  { href: "/agents", label: "Agents & MCP" },
-  { href: "/activity", label: "Activity Log" },
-  { href: "/integrations", label: "Integrations" },
-  { href: "/settings", label: "Settings" },
+  { href: "/", label: "Overview", chord: "G O" },
+  { href: "/projects", label: "Projects", chord: "G P" },
+  { href: "/planner", label: "Planner & Chat", chord: "G L" },
+  { href: "/knowledge", label: "Knowledge Hub", chord: "G K" },
+  { href: "/agents", label: "Agents & MCP", chord: "G A" },
+  { href: "/activity", label: "Activity Log", chord: "G T" },
+  { href: "/integrations", label: "Integrations", chord: "G I" },
+  { href: "/settings", label: "Settings", chord: "G S" },
 ];
 
 export function ShortcutsModal({ open, onOpenChange }: ShortcutsModalProps) {
@@ -126,7 +127,7 @@ export function ShortcutsModal({ open, onOpenChange }: ShortcutsModalProps) {
 
           <div className="space-y-2">
             <p className="text-[length:var(--text-xs)] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              Quick Jump Routes
+              Quick Jump Routes (Press G then Key)
             </p>
             <div className="flex flex-wrap gap-1.5">
               {QUICK_ROUTES.map((route) => (
@@ -134,9 +135,12 @@ export function ShortcutsModal({ open, onOpenChange }: ShortcutsModalProps) {
                   key={route.href}
                   href={route.href}
                   onClick={() => onOpenChange(false)}
-                  className="rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-2.5 py-1 text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-2.5 py-1 text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
                 >
-                  {route.label}
+                  <span>{route.label}</span>
+                  <kbd className="rounded bg-[var(--bg-mantle)] px-1 py-0.5 font-mono text-[10px] text-[var(--accent-secondary)]">
+                    {route.chord}
+                  </kbd>
                 </Link>
               ))}
             </div>

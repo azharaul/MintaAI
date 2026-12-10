@@ -2,13 +2,24 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronRight, Keyboard, Menu, Search } from "lucide-react";
 import { Sidebar } from "./sidebar";
 import { CommandPalette } from "./command-palette";
 import { ShortcutsModal } from "./shortcuts-modal";
 
 const SIDEBAR_STORAGE_KEY = "mintaai.sidebar.collapsed";
+
+const GO_TO_ROUTES: Record<string, string> = {
+  o: "/",
+  p: "/projects",
+  l: "/planner",
+  k: "/knowledge",
+  a: "/agents",
+  t: "/activity",
+  i: "/integrations",
+  s: "/settings",
+};
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -51,10 +62,13 @@ function buildBreadcrumbs(pathname: string): BreadcrumbSegment[] {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
+  const router = useRouter();
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
+  const gChordTimerRef = React.useRef<number | null>(null);
+  const awaitingGoToRef = React.useRef(false);
 
   React.useEffect(() => {
     const id = window.requestAnimationFrame(() => {
@@ -113,12 +127,51 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (isModifier && event.key.toLowerCase() === "b") {
         event.preventDefault();
         handleToggleCollapse();
+        return;
+      }
+
+      if (isModifier || event.altKey || event.shiftKey) {
+        return;
+      }
+
+      const lowerKey = event.key.toLowerCase();
+      if (awaitingGoToRef.current) {
+        awaitingGoToRef.current = false;
+        if (gChordTimerRef.current !== null) {
+          window.clearTimeout(gChordTimerRef.current);
+          gChordTimerRef.current = null;
+        }
+        const destination = GO_TO_ROUTES[lowerKey];
+        if (destination) {
+          event.preventDefault();
+          setPaletteOpen(false);
+          setShortcutsOpen(false);
+          setMobileOpen(false);
+          router.push(destination);
+        }
+        return;
+      }
+
+      if (lowerKey === "g") {
+        awaitingGoToRef.current = true;
+        if (gChordTimerRef.current !== null) {
+          window.clearTimeout(gChordTimerRef.current);
+        }
+        gChordTimerRef.current = window.setTimeout(() => {
+          awaitingGoToRef.current = false;
+          gChordTimerRef.current = null;
+        }, 900);
       }
     };
 
     window.addEventListener("keydown", handleGlobalKeyDown);
-    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [handleToggleCollapse]);
+    return () => {
+      window.removeEventListener("keydown", handleGlobalKeyDown);
+      if (gChordTimerRef.current !== null) {
+        window.clearTimeout(gChordTimerRef.current);
+      }
+    };
+  }, [handleToggleCollapse, router]);
 
   const breadcrumbs = React.useMemo(
     () => buildBreadcrumbs(pathname),

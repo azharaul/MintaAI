@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP `G + Key` Chord Quick-Jump Navigation in AppShell & Shortcuts Modal (`CP-0058`):**
+  - Added Linear/Vim-style `g` two-key chord quick-jump navigation in `AppShell` (`apps/web/src/components/shell/app-shell.tsx`) across all 8 workspace sections (`G O` Overview, `G P` Projects, `G L` Planner, `G K` Knowledge, `G A` Agents, `G T` Activity, `G I` Integrations, `G S` Settings) with editable-element guarding and 900ms chord timeout.
+  - Surfaced each `G <key>` chord badge directly on Quick Jump Route pills in `ShortcutsModal` (`apps/web/src/components/shell/shortcuts-modal.tsx`).
 - **Post-MVP Interactive Operator CLI Reference Panel & Projects Hub Export/Copy (`CP-0057`):**
   - Replaced the static CLI block in `/settings` with an interactive `OperatorReferencePanel` (`apps/web/src/app/settings/operator-reference-panel.tsx`) featuring 1-click Copy on all 14 Headless Local CLI commands (including `snapshot` & `mcp-call`), Show All toggle, and 1-click Copy on local API endpoints (`/api/mcp`, `/api/health`, `/api/activity/export?format=csv`, `/api/backups/export`).
   - Upgraded `/projects` (`apps/web/src/app/projects/projects-client.tsx`) with 1-click **Export JSON** for the filtered projects catalog and 1-click **Copy ID** on each project card.
