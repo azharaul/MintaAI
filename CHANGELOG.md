@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Evidence & Workflow Ledger Markdown Report Exports (`CP-0065`):**
+  - Added 1-click **Export MD** in `/projects/[id]/evidence` (`apps/web/src/components/agents/project-evidence-client.tsx`) generating a PR-ready Verification Evidence Markdown table with KPI summary, status, kind, command, and summary.
+  - Added 1-click **Export MD** in `/projects/[id]/workflow` (`apps/web/src/components/workflow/project-workflow-client.tsx`) generating a release-notes-ready Checkpoint table & Workflow Runs Markdown ledger.
 - **Post-MVP Tasks & Roadmap Markdown Checklist Export (`CP-0064`):**
   - Added 1-click **MD** export button in `/projects/[id]/tasks` (`apps/web/src/components/tasks/project-tasks-client.tsx`) downloading the filtered task graph as a clean Markdown checklist (`- [x]` / `- [ ]`) with task codes, priority/status tags, claim owners, and DAG blocker codes.
 - **Post-MVP Live MCP Ping Latency Probe & SQLite Entity Telemetry Strip in `/integrations` (`CP-0063`):**

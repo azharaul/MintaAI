@@ -125,6 +125,49 @@ export function ProjectWorkflowClient({
     URL.revokeObjectURL(url);
   }
 
+  function handleExportLedgerMarkdown() {
+    const today = new Date().toISOString().slice(0, 10);
+    const lines = [
+      `# ${projectName} — Workflow & Checkpoint Ledger (${today})`,
+      "",
+      `- **Active Runs:** ${stats.activeRuns} · **Total Checkpoints:** ${stats.totalCheckpoints} · **Verified Checkpoints:** ${stats.verifiedCheckpoints}`,
+      "",
+      "## Checkpoints",
+      "",
+      ...(checkpoints.length === 0
+        ? ["_No checkpoints recorded yet._"]
+        : [
+            "| Code | Phase | Status | Ref | Summary |",
+            "| --- | --- | --- | --- | --- |",
+            ...checkpoints.map((cp) => {
+              const ref = cp.commitSha
+                ? `\`${cp.branch ? `${cp.branch}@${cp.commitSha}` : cp.commitSha}\``
+                : "—";
+              return `| \`${cp.code}\` | ${cp.phase} | ${cp.verificationStatus} | ${ref} | ${cp.summary.replace(/\|/g, "\\|")} |`;
+            }),
+          ]),
+      "",
+      "## Workflow Runs",
+      "",
+      ...(runs.length === 0
+        ? ["_No workflow runs recorded yet._"]
+        : runs.map(
+            (r) =>
+              `- **[${r.status.toUpperCase()}]** ${r.title} (\`${r.phase}\`)${r.currentStep ? ` — ${r.currentStep}` : ""}`,
+          )),
+      "",
+    ];
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `mintaai-workflow-ledger-${projectId}-${today}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function handleStartRun(e: React.FormEvent) {
     e.preventDefault();
     if (!runTitle.trim()) return;
@@ -202,15 +245,27 @@ export function ProjectWorkflowClient({
             checkpoints.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleExportLedger}
-          disabled={runs.length === 0 && checkpoints.length === 0}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
-        >
-          <Download className="h-3.5 w-3.5 text-[var(--color-sky)]" />
-          Export Ledger JSON
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportLedger}
+            disabled={runs.length === 0 && checkpoints.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--color-sky)]" />
+            Export Ledger JSON
+          </button>
+          <button
+            type="button"
+            onClick={handleExportLedgerMarkdown}
+            disabled={runs.length === 0 && checkpoints.length === 0}
+            title="Download workflow runs and checkpoints as Markdown report"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--color-mauve)]" />
+            Export MD
+          </button>
+        </div>
       </div>
 
       {/* Workflow & Checkpoint KPI Strip */}

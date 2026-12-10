@@ -159,6 +159,35 @@ export function ProjectEvidenceClient({
     URL.revokeObjectURL(url);
   }
 
+  function handleExportMarkdown() {
+    const today = new Date().toISOString().slice(0, 10);
+    const lines = [
+      `# ${projectName} — Verification Evidence Ledger (${today})`,
+      "",
+      `- **Total Runs:** ${stats.total} · **Passed:** ${stats.passed} · **Failed:** ${stats.failed} · **Pass Rate:** ${stats.passRate}%`,
+      "",
+      "| Status | Kind | Command | Summary | Recorded |",
+      "| --- | --- | --- | --- | --- |",
+      ...filteredEvidence.map((ev) => {
+        const cmd = ev.command
+          ? `\`${ev.command.replace(/\|/g, "\\|")}\``
+          : "—";
+        const summary = ev.summary.replace(/\|/g, "\\|");
+        return `| ${ev.status.toUpperCase()} | ${ev.kind} | ${cmd} | ${summary} | ${ev.createdAt} |`;
+      }),
+      "",
+    ];
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `mintaai-evidence-${projectId}-${today}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   const hasActiveFilters =
     statusFilter !== "all" || kindFilter !== "all" || query.trim().length > 0;
 
@@ -174,15 +203,27 @@ export function ProjectEvidenceClient({
             handover packets.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleExportJson}
-          disabled={filteredEvidence.length === 0}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
-        >
-          <Download className="h-3.5 w-3.5 text-[var(--color-sky)]" />
-          Export JSON ({filteredEvidence.length})
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportJson}
+            disabled={filteredEvidence.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--color-sky)]" />
+            Export JSON ({filteredEvidence.length})
+          </button>
+          <button
+            type="button"
+            onClick={handleExportMarkdown}
+            disabled={filteredEvidence.length === 0}
+            title="Download filtered verification evidence as Markdown table"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--color-mauve)]" />
+            Export MD
+          </button>
+        </div>
       </div>
 
       {/* Verification Health KPI Strip */}
