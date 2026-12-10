@@ -9,6 +9,7 @@ import {
   GitBranch,
   Plus,
   RotateCcw,
+  Search,
   X,
 } from "lucide-react";
 import type { ProjectWithRepositories } from "@mintaai/core";
@@ -47,6 +48,7 @@ export function ProjectsClient({
   const [projects, setProjects] =
     React.useState<ProjectWithRepositories[]>(initialProjects);
   const [filter, setFilter] = React.useState<FilterStatus>("active");
+  const [searchQuery, setSearchQuery] = React.useState("");
   const [showCreate, setShowCreate] = React.useState(
     searchParams.get("new") === "1",
   );
@@ -133,9 +135,16 @@ export function ProjectsClient({
     }
   }
 
-  const filteredProjects = projects.filter((p) =>
-    filter === "all" ? true : p.status === filter,
-  );
+  const filteredProjects = projects.filter((p) => {
+    if (filter !== "all" && p.status !== filter) return false;
+    const needle = searchQuery.trim().toLowerCase();
+    if (needle.length > 0) {
+      const hay =
+        `${p.name} ${p.slug} ${p.description ?? ""} ${p.localWorkspacePath ?? ""}`.toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
+    return true;
+  });
 
   const counts = {
     active: projects.filter((p) => p.status === "active").length,
@@ -152,7 +161,8 @@ export function ProjectsClient({
             Projects
           </h1>
           <p className="mt-1 text-[length:var(--text-sm)] leading-[var(--leading-sm)] text-[var(--text-subtext)]">
-            Register local development projects and bind canonical Git repositories.
+            Register local development projects and bind canonical Git
+            repositories.
           </p>
         </div>
         <Button
@@ -186,12 +196,15 @@ export function ProjectsClient({
           <CardHeader>
             <CardTitle>Create Project</CardTitle>
             <CardDescription>
-              Projects are stored locally in SQLite. Optional workspace paths are canonically
-              verified on disk.
+              Projects are stored locally in SQLite. Optional workspace paths
+              are canonically verified on disk.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleCreate} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <form
+              onSubmit={handleCreate}
+              className="grid grid-cols-1 gap-4 md:grid-cols-2"
+            >
               <label className="flex flex-col gap-1.5">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
                   Project Name *
@@ -260,22 +273,37 @@ export function ProjectsClient({
         </Card>
       ) : null}
 
-      {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2">
-        {(["active", "paused", "archived", "all"] as const).map((tab) => (
-          <Button
-            key={tab}
-            variant={filter === tab ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setFilter(tab)}
-            className="capitalize"
-          >
-            {tab}
-            <span className="ml-1 font-mono text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-              {counts[tab]}
-            </span>
-          </Button>
-        ))}
+      {/* Filter Tabs & Live Search */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {(["active", "paused", "archived", "all"] as const).map((tab) => (
+            <Button
+              key={tab}
+              variant={filter === tab ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setFilter(tab)}
+              className="capitalize"
+            >
+              {tab}
+              <span className="ml-1 font-mono text-[length:var(--text-xs)] text-[var(--text-subtext)]">
+                {counts[tab]}
+              </span>
+            </Button>
+          ))}
+        </div>
+        <div className="relative w-full sm:w-72">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-overlay)]"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter projects by name, slug, or path..."
+            className="w-full rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] py-1.5 pl-8 pr-3 text-[length:var(--text-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-overlay)]"
+          />
+        </div>
       </div>
 
       {/* Project List */}
@@ -326,11 +354,34 @@ export function ProjectsClient({
                   </p>
                 ) : null}
 
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  {(
+                    [
+                      ["Tasks", "tasks"],
+                      ["Specs", "specs"],
+                      ["Vault", "vault"],
+                      ["Memory", "memory"],
+                      ["Evidence", "evidence"],
+                      ["Workflow", "workflow"],
+                    ] as const
+                  ).map(([label, section]) => (
+                    <Link
+                      key={section}
+                      href={`/projects/${project.id}/${section}`}
+                      className="rounded border border-[var(--surface-0)] bg-[var(--bg-base)] px-2 py-0.5 font-medium text-[var(--text-subtext)] transition-colors hover:border-[var(--accent-primary)]/50 hover:text-[var(--text-primary)]"
+                    >
+                      {label}
+                    </Link>
+                  ))}
+                </div>
+
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <Badge variant="info">
                     <GitBranch className="h-3 w-3" aria-hidden="true" />
                     {project.repositories.length}{" "}
-                    {project.repositories.length === 1 ? "repository" : "repositories"}
+                    {project.repositories.length === 1
+                      ? "repository"
+                      : "repositories"}
                   </Badge>
 
                   <div className="flex items-center gap-2">
@@ -342,7 +393,10 @@ export function ProjectsClient({
                     >
                       {project.status === "archived" ? (
                         <>
-                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          <RotateCcw
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
                           Restore
                         </>
                       ) : (

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Projects Hub Live Search & 1-Click Module Links (`CP-0029`):**
+  - Upgraded `/projects` (`ProjectsClient`) with live name/slug/description/path filtering alongside status tabs and added 1-click module jump links (`Tasks`, `Specs`, `Vault`, `Memory`, `Evidence`, `Workflow`) directly on every project card.
 - **Post-MVP Specifications Search, Status Filters & Markdown Copy/Download (`CP-0028`):**
   - Upgraded `/projects/[id]/specs` (`ProjectSpecsClient`) with live title/content search, status filter pills (`approved`, `in_review`, `draft`, `superseded`), 1-click **Copy MD**, and per-spec `.md` file download.
 - **Post-MVP Project Memory Trust KPIs, Filters & Markdown/JSON Export (`CP-0027`):**
