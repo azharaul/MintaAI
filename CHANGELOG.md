@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP App Router Skeleton Loader & Milestone Full Verification Audit (`CP-0050`):**
+  - Added Catppuccin Mocha `apps/web/src/app/loading.tsx` App Router skeleton shimmer for smooth route transitions.
+  - Completed fresh full-monorepo verification audit (**51/51** Vitest tests, **0** lint/typecheck/build warnings, **0** shell-invocation security hits in `apps/` & `packages/`, **21/21** live HTTP E2E SSR routes + enriched REST APIs + live `/api/backups` & verify + 8-tool MCP + Headless CLI).
 - **Post-MVP Custom 404/Error Recovery Views & Sidebar Runtime Status Pill (`CP-0049`):**
   - Added Catppuccin Mocha `apps/web/src/app/not-found.tsx` (custom 404 with quick return to Overview & Projects) and `apps/web/src/app/error.tsx` (client Error Boundary with 1-click **Try Again** recovery).
   - Added a compact local-first runtime status pill (`127.0.0.1 · WAL · 8 MCP` linking to `/integrations`) in the `Sidebar` footer (`apps/web/src/components/shell/sidebar.tsx`).
