@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Milestone Full-Monorepo Security & Test Audit (`CP-0060`):**
+  - Executed fresh full-monorepo verification across all 4 packages: **53/53 Vitest tests** (`@mintaai/shared` 27/27, `@mintaai/database` 7/7, `@mintaai/core` 19/19), **0** unsafe shell-invocation matches (`execSync`, `shell: true`, `child_process.exec`) in `apps/` and `packages/`, **0** ESLint/TypeScript/build warnings across **61 Next.js routes**, and **21/21** live HTTP E2E smoke checks.
+  - Synced `README.md`, `docs/development/PROGRESS.md`, and `docs/development/HANDOVER.md` with the verified `CP-0060` baseline.
 - **Post-MVP `Ctrl+K` Command Palette Quick Actions (`CP-0059`):**
   - Added a `Quick Actions` command group in `CommandPalette` (`apps/web/src/components/shell/command-palette.tsx`) supporting direct keyboard execution of **Create New Project**, **Create SQLite WAL Backup** (`POST /api/backups`), **Download Activity Audit CSV**, and **Download Redacted JSON Snapshot**.
 - **Post-MVP `G + Key` Chord Quick-Jump Navigation in AppShell & Shortcuts Modal (`CP-0058`):**
