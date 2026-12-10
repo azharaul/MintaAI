@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP GitHub Actions CI Pipeline (`CP-0036`):**
+  - Added `.github/workflows/ci.yml` running `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm smoke` on every push and pull request targeting `develop` or `main`.
 - **Post-MVP Expanded 21-Route + Live CLI Smoke Suite (`CP-0035`):**
   - Expanded `scripts/smoke-e2e.mjs` (`npx pnpm smoke`) to verify all **21 SSR routes** (including `requirements`, `architecture`, `ui-ux`, `roadmap`, `decisions`) and run live `mintaai-cli.mjs` (`mcp-tools`, `projects`) assertions against the isolated production server.
 - **Post-MVP Automated Live HTTP E2E Smoke Script (`CP-0034`):**
