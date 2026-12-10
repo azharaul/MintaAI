@@ -12,3 +12,4 @@ export * from "./knowledge.service";
 export * from "./task.service";
 export * from "./agent-runtime.service";
 export * from "./workflow.service";
+export * from "./backup.service";

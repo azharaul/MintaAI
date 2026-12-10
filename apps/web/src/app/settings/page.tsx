@@ -1,19 +1,22 @@
 import { getServices } from "@/lib/server/services";
+import { BackupPanel } from "./backup-panel";
 import { SettingsClient } from "./settings-client";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const { settings, providers } = await getServices();
-  const [initialSettings, initialProviders] = await Promise.all([
-    settings.listSettings(),
-    providers.listProviders(),
-  ]);
+  const { settings, providers, backups } = await getServices();
+  const [initialSettings, initialProviders, initialBackups] = await Promise.all(
+    [settings.listSettings(), providers.listProviders(), backups.listBackups()],
+  );
 
   return (
-    <SettingsClient
-      initialSettings={initialSettings}
-      initialProviders={initialProviders}
-    />
+    <div className="space-y-6">
+      <SettingsClient
+        initialSettings={initialSettings}
+        initialProviders={initialProviders}
+      />
+      <BackupPanel initialBackups={initialBackups} />
+    </div>
   );
 }
