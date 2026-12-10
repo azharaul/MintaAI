@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Phase 6 Persistent Workflow, Checkpoints & Integrations Hub (`P6-001..P6-006`, `CP-0008`):**
+  - Persistent Workflow Runs (`workflow_runs`) and Checkpoint Ledger (`checkpoints`) with automatic local Git HEAD/branch inspection via shell-free `execFile`.
+  - Live Integrations Hub (`/integrations` & `/api/integrations/status`) inspecting SQLite WAL, Zed MCP, AI providers, Obsidian vaults, and local Git workspaces.
+  - Activated `/projects/[id]/workflow` — 100% of navigation routes are now live (18/18 SSR routes verified 200 OK, 53 total Next.js routes).
 - **Phase 5 Zed, MCP Server, Skills & Multi-Agent Runtime (`P5-001..P5-006`, `CP-0007`):**
   - Agent Sessions (`agent_sessions`), Skills Registry (`skills` with atomic `.agents/skills/<slug>/SKILL.md` workspace export), and Verification Evidence Ledger (`verification_evidence`).
   - Live MCP JSON-RPC 2.0 HTTP endpoint (`/api/mcp`) exposing 6 tools (`mintaai_list_projects`, `mintaai_get_next_task`, `mintaai_claim_task`, `mintaai_search_knowledge`, `mintaai_record_memory`, `mintaai_record_evidence`).

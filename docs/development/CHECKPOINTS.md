@@ -208,3 +208,28 @@ decisions:
 blockers: []
 next_task: Phase 6 — Persistent Workflow, Checkpoints & Integrations Hub
 ```
+
+```yaml
+checkpoint_id: CP-0008
+phase: phase-6
+task_id: P6-001..P6-006
+agent: lead-agent
+branch: develop
+baseline_commit: 46d5aa1
+status: verified
+verification:
+  lint: passed
+  typecheck: passed
+  unit_tests: passed (23/23 @mintaai/shared)
+  integration_tests: passed (7/7 @mintaai/database, 12/12 @mintaai/core)
+  e2e_tests: passed (live Phase 6 HTTP smoke test: workflow runs, checkpoints, 5 live integration diagnostics, and 18/18 top-level + project SSR routes returning HTTP 200 OK)
+  build: passed (Next.js 16.5.1 Turbopack, 53 routes, 0 warnings)
+summary:
+  - Implemented persistent workflow runs (workflow_runs) and verified Git checkpoint ledger (checkpoints) with safe shell-free git HEAD/branch inspection
+  - Activated /projects/[id]/workflow and /integrations with live diagnostics for SQLite WAL, Zed MCP, AI providers, Obsidian vaults, and local Git workspaces
+  - 100% of sidebar and project navigation routes are now live with zero placeholder pages remaining
+decisions:
+  - Integrations diagnostics query live runtime state (PRAGMA journal_mode, DB counts) with zero fabricated status values
+blockers: []
+next_task: Phase 7 — Stabilization, Full Audit & Release Readiness
+```

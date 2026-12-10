@@ -9,6 +9,7 @@ import {
   SettingsService,
   SpecificationService,
   TaskService,
+  WorkflowService,
 } from "@mintaai/core";
 import { createDatabase, type AppDatabase } from "@mintaai/database";
 
@@ -24,6 +25,7 @@ export interface AppServices {
   knowledge: KnowledgeService;
   tasks: TaskService;
   agents: AgentRuntimeService;
+  workflows: WorkflowService;
 }
 
 const globalForMintaAI = globalThis as unknown as {
@@ -42,6 +44,7 @@ async function initServices(): Promise<AppServices> {
   const knowledge = new KnowledgeService(db, activity);
   const tasks = new TaskService(db, activity);
   const agents = new AgentRuntimeService(db, activity, tasks, knowledge);
+  const workflows = new WorkflowService(db, activity);
   return {
     db,
     projects,
@@ -54,6 +57,7 @@ async function initServices(): Promise<AppServices> {
     knowledge,
     tasks,
     agents,
+    workflows,
   };
 }
 

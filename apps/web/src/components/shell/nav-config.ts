@@ -78,8 +78,8 @@ export const WORKSPACE_NAV_ITEMS: NavItem[] = [
     label: "Integrations",
     href: "/integrations",
     icon: Plug,
-    plannedPhase: "Planned in Phase 6",
-    description: "Connected editors, MCP servers, and local providers",
+    description:
+      "Live health of Zed MCP, Obsidian, AI providers, Git, and SQLite",
   },
   {
     id: "settings",
@@ -158,7 +158,6 @@ export const PROJECT_SUB_NAV_ITEMS: ProjectSubNavItem[] = [
     label: "Workflow",
     segment: "/workflow",
     icon: Workflow,
-    plannedPhase: "Planned in Phase 6",
   },
 ];
 

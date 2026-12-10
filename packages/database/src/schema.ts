@@ -566,3 +566,67 @@ export const verificationEvidence = sqliteTable(
 export type AgentSessionRow = typeof agentSessions.$inferSelect;
 export type SkillRow = typeof skills.$inferSelect;
 export type VerificationEvidenceRow = typeof verificationEvidence.$inferSelect;
+
+export type WorkflowRunStatus =
+  "active" | "paused" | "blocked" | "completed" | "cancelled";
+export type CheckpointVerificationStatus =
+  "verified" | "partial" | "unverified";
+
+export const workflowRuns = sqliteTable(
+  "workflow_runs",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    phase: text("phase").notNull().default("phase-6"),
+    status: text("status")
+      .$type<WorkflowRunStatus>()
+      .notNull()
+      .default("active"),
+    currentStep: text("current_step"),
+    resumeNotes: text("resume_notes"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_workflow_runs_project_updated").on(
+      table.projectId,
+      desc(table.updatedAt),
+    ),
+  ],
+);
+
+export const checkpoints = sqliteTable(
+  "checkpoints",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    workflowRunId: text("workflow_run_id").references(() => workflowRuns.id, {
+      onDelete: "set null",
+    }),
+    code: text("code").notNull(),
+    phase: text("phase").notNull(),
+    branch: text("branch"),
+    commitSha: text("commit_sha"),
+    summary: text("summary").notNull(),
+    verificationStatus: text("verification_status")
+      .$type<CheckpointVerificationStatus>()
+      .notNull()
+      .default("verified"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("idx_checkpoints_project_created").on(
+      table.projectId,
+      desc(table.createdAt),
+    ),
+    uniqueIndex("uq_checkpoints_project_code").on(table.projectId, table.code),
+  ],
+);
+
+export type WorkflowRunRow = typeof workflowRuns.$inferSelect;
+export type CheckpointRow = typeof checkpoints.$inferSelect;

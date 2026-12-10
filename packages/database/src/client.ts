@@ -257,6 +257,34 @@ const SCHEMA_DDL_STATEMENTS: readonly string[] = [
   );`,
   `CREATE INDEX IF NOT EXISTS idx_evidence_project_created ON verification_evidence (project_id, created_at DESC);`,
   `CREATE INDEX IF NOT EXISTS idx_evidence_task_id ON verification_evidence (task_id);`,
+
+  `CREATE TABLE IF NOT EXISTS workflow_runs (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    phase TEXT NOT NULL DEFAULT 'phase-6',
+    status TEXT NOT NULL DEFAULT 'active',
+    current_step TEXT,
+    resume_notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_workflow_runs_project_updated ON workflow_runs (project_id, updated_at DESC);`,
+
+  `CREATE TABLE IF NOT EXISTS checkpoints (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    workflow_run_id TEXT REFERENCES workflow_runs(id) ON DELETE SET NULL,
+    code TEXT NOT NULL,
+    phase TEXT NOT NULL,
+    branch TEXT,
+    commit_sha TEXT,
+    summary TEXT NOT NULL,
+    verification_status TEXT NOT NULL DEFAULT 'verified',
+    created_at TEXT NOT NULL,
+    UNIQUE (project_id, code)
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_checkpoints_project_created ON checkpoints (project_id, created_at DESC);`,
 ];
 
 export function resolveDatabaseUrl(dbPath?: string): string {

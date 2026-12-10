@@ -3,6 +3,7 @@ import type { SpecDocType } from "@mintaai/shared";
 import { ProjectEvidenceClient } from "@/components/agents/project-evidence-client";
 import { ProjectMemoryClient } from "@/components/knowledge/project-memory-client";
 import { ProjectTasksClient } from "@/components/tasks/project-tasks-client";
+import { ProjectWorkflowClient } from "@/components/workflow/project-workflow-client";
 import { PlannedFeatureView } from "@/components/planned/planned-feature-view";
 import { PROJECT_SUB_NAV_ITEMS } from "@/components/shell/nav-config";
 import { ProjectSpecsClient } from "@/components/specs/project-specs-client";
@@ -67,6 +68,26 @@ export default async function ProjectSectionPage({
         initialMilestones={initialMilestones}
         initialTasks={initialTasks}
         initialRecommendation={initialRecommendation}
+      />
+    );
+  }
+
+  if (section === "workflow") {
+    const { projects, workflows } = await getServices();
+    const project = await projects.getProjectById(id);
+    if (!project) {
+      notFound();
+    }
+    const [initialRuns, initialCheckpoints] = await Promise.all([
+      workflows.listWorkflowRuns(id),
+      workflows.listCheckpoints(id),
+    ]);
+    return (
+      <ProjectWorkflowClient
+        projectId={project.id}
+        projectName={project.name}
+        initialRuns={initialRuns}
+        initialCheckpoints={initialCheckpoints}
       />
     );
   }
