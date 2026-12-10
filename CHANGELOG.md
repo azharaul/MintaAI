@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Agent Sessions & Skills Search, Filters & Copy SKILL.md (`CP-0037`):**
+  - Upgraded `/agents` (`AgentsHubClient`) with live search and status filter pills (`running`, `idle`, `blocked`, `completed`, `failed`) for Agent Sessions, plus live search and 1-click **Copy MD** (`SKILL.md` frontmatter + body) for every registered skill.
 - **Post-MVP GitHub Actions CI Pipeline (`CP-0036`):**
   - Added `.github/workflows/ci.yml` running `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm smoke` on every push and pull request targeting `develop` or `main`.
 - **Post-MVP Expanded 21-Route + Live CLI Smoke Suite (`CP-0035`):**

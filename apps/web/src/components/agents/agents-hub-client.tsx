@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Bot,
   Check,
@@ -10,6 +10,7 @@ import {
   Play,
   Plug,
   Plus,
+  Search,
   ShieldAlert,
   Sparkles,
   Trash2,
@@ -67,6 +68,48 @@ export function AgentsHubClient({
     projects.find((p) => Boolean(p.localWorkspacePath))?.id ?? "",
   );
   const [busySkill, setBusySkill] = useState(false);
+
+  // Filters & copy states
+  const [sessionStatusFilter, setSessionStatusFilter] = useState<
+    "all" | AgentSessionStatus
+  >("all");
+  const [sessionQuery, setSessionQuery] = useState("");
+  const [skillQuery, setSkillQuery] = useState("");
+  const [copiedSkillId, setCopiedSkillId] = useState<string | null>(null);
+
+  const filteredSessions = useMemo(() => {
+    const needle = sessionQuery.trim().toLowerCase();
+    return sessions.filter((s) => {
+      if (sessionStatusFilter !== "all" && s.status !== sessionStatusFilter) {
+        return false;
+      }
+      if (needle.length > 0) {
+        const hay =
+          `${s.agentName} ${s.role} ${s.clientType} ${s.summary ?? ""}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      return true;
+    });
+  }, [sessions, sessionStatusFilter, sessionQuery]);
+
+  const filteredSkills = useMemo(() => {
+    const needle = skillQuery.trim().toLowerCase();
+    if (!needle) return skills;
+    return skills.filter((sk) =>
+      `${sk.slug} ${sk.name} ${sk.description}`.toLowerCase().includes(needle),
+    );
+  }, [skills, skillQuery]);
+
+  async function handleCopySkillMd(sk: SkillRecord) {
+    const md = `---\nname: ${sk.slug}\ndescription: ${sk.description}\n---\n\n# ${sk.name}\n\n${sk.instructionsMd}\n`;
+    try {
+      await navigator.clipboard.writeText(md);
+      setCopiedSkillId(sk.id);
+      setTimeout(() => setCopiedSkillId(null), 1600);
+    } catch {
+      // clipboard unavailable
+    }
+  }
 
   // MCP Inspector & Playground
   const [mcpOutput, setMcpOutput] = useState<string>("");
@@ -486,12 +529,50 @@ export function AgentsHubClient({
           </form>
 
           <div className="space-y-3 lg:col-span-7">
+            <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3 space-y-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-overlay1)]" />
+                <input
+                  type="text"
+                  value={sessionQuery}
+                  onChange={(e) => setSessionQuery(e.target.value)}
+                  placeholder="Filter sessions by agent, role, client, or focus..."
+                  className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] py-1.5 pl-8 pr-3 text-xs text-[var(--color-text)] placeholder:text-[var(--color-overlay0)]"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(["all", ...SESSION_STATUSES] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setSessionStatusFilter(st)}
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-medium capitalize transition-colors ${
+                        sessionStatusFilter === st
+                          ? "bg-[var(--color-mauve)] text-[var(--color-crust)]"
+                          : "bg-[var(--color-surface0)] text-[var(--color-subtext0)] hover:bg-[var(--color-surface1)]"
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[11px] text-[var(--color-overlay1)]">
+                  {filteredSessions.length} / {sessions.length}
+                </span>
+              </div>
+            </div>
+
             {sessions.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-8 text-center text-sm text-[var(--color-subtext0)]">
                 No agent sessions recorded yet.
               </div>
+            ) : filteredSessions.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-8 text-center text-sm text-[var(--color-subtext0)]">
+                No agent sessions match the current filters.
+              </div>
             ) : (
-              sessions.map((s) => (
+              filteredSessions.map((s) => (
                 <div
                   key={s.id}
                   className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4 flex items-start justify-between gap-3"
@@ -613,12 +694,27 @@ export function AgentsHubClient({
               </select>
             </div>
 
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-overlay1)]" />
+              <input
+                type="text"
+                value={skillQuery}
+                onChange={(e) => setSkillQuery(e.target.value)}
+                placeholder="Filter skills by slug, name, or description..."
+                className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] py-1.5 pl-8 pr-3 text-xs text-[var(--color-text)] placeholder:text-[var(--color-overlay0)]"
+              />
+            </div>
+
             {skills.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-8 text-center text-sm text-[var(--color-subtext0)]">
                 No skills registered yet.
               </div>
+            ) : filteredSkills.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-8 text-center text-sm text-[var(--color-subtext0)]">
+                No skills match &ldquo;{skillQuery}&rdquo;.
+              </div>
             ) : (
-              skills.map((sk) => (
+              filteredSkills.map((sk) => (
                 <div
                   key={sk.id}
                   className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4 space-y-2"
@@ -636,6 +732,18 @@ export function AgentsHubClient({
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleCopySkillMd(sk)}
+                        className="inline-flex items-center gap-1 rounded border border-[var(--color-surface1)] px-2.5 py-1 text-xs text-[var(--color-text)] hover:bg-[var(--color-surface0)]"
+                      >
+                        {copiedSkillId === sk.id ? (
+                          <Check className="h-3.5 w-3.5 text-[var(--color-green)]" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedSkillId === sk.id ? "Copied" : "Copy MD"}
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleExportSkill(sk.id)}
