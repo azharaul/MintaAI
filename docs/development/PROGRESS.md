@@ -8,7 +8,7 @@ updated: 2026-12-10T19:10:00Z
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0037`)** — Ready for user review & merge approval to `main`.
+- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0038`)** — Ready for user review & merge approval to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
 - **Active Integration Branch:** `develop` (synced with `origin/develop`).
 
@@ -49,7 +49,8 @@ updated: 2026-12-10T19:10:00Z
   - `CP-0034` (`7e8774b`): Added automated `npx pnpm smoke` live HTTP E2E verifier (`scripts/smoke-e2e.mjs`) and fixed `/projects/[id]/specs` & `/projects/[id]/vault` route handling.
   - `CP-0035` (`a4eedd9`): Expanded `npx pnpm smoke` to verify all 21 SSR routes, REST APIs, 8-tool MCP JSON-RPC, and live `mintaai-cli.mjs` commands end-to-end.
   - `CP-0036` (`270feac`): Added GitHub Actions CI workflow (`.github/workflows/ci.yml`) executing lint, typecheck, Vitest, build, and live smoke checks on `develop` and `main`.
-  - `CP-0037`: Upgraded `/agents` with live search & status filter pills for Agent Sessions plus skill search and 1-click Copy `SKILL.md`.
+  - `CP-0037` (`94d1c2d`): Upgraded `/agents` with live search & status filter pills for Agent Sessions plus skill search and 1-click Copy `SKILL.md`.
+  - `CP-0038`: Upgraded `/projects/[id]/tasks` with live search, priority filter, Blocked-Only DAG toggle, and filtered Task Graph JSON export.
 
 ## Next Action
 

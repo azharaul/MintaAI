@@ -4,10 +4,12 @@ import { useState } from "react";
 import {
   CheckSquare,
   Compass,
+  Download,
   GitBranch,
   Link2,
   Lock,
   Plus,
+  Search,
   ShieldAlert,
   Sparkles,
   Trash2,
@@ -78,6 +80,11 @@ export function ProjectTasksClient({
 
   const [viewMode, setViewMode] = useState<"board" | "backlog">("board");
   const [milestoneFilter, setMilestoneFilter] = useState<string>("");
+  const [priorityFilter, setPriorityFilter] = useState<"all" | TaskPriority>(
+    "all",
+  );
+  const [taskQuery, setTaskQuery] = useState("");
+  const [blockedOnly, setBlockedOnly] = useState(false);
   const [ownerName, setOwnerName] = useState("lead-agent");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -310,9 +317,46 @@ export function ProjectTasksClient({
   }
 
   const codeById = new Map(tasks.map((t) => [t.id, t.code]));
-  const filteredTasks = milestoneFilter
-    ? tasks.filter((t) => t.milestoneId === milestoneFilter)
-    : tasks;
+  const needle = taskQuery.trim().toLowerCase();
+  const filteredTasks = tasks.filter((t) => {
+    if (milestoneFilter && t.milestoneId !== milestoneFilter) return false;
+    if (priorityFilter !== "all" && t.priority !== priorityFilter) return false;
+    if (
+      blockedOnly &&
+      !(
+        t.status !== "done" &&
+        t.status !== "cancelled" &&
+        t.blockedBy.length > 0
+      )
+    ) {
+      return false;
+    }
+    if (needle.length > 0) {
+      const hay =
+        `${t.code} ${t.title} ${t.description ?? ""} ${t.claimedBy ?? ""}`.toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
+    return true;
+  });
+
+  function handleExportTasksJson() {
+    const payload = {
+      projectId,
+      projectName,
+      exportedAt: new Date().toISOString(),
+      milestones,
+      tasks: filteredTasks,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `mintaai-tasks-${projectId}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
 
   const totalCount = filteredTasks.length;
   const doneCount = filteredTasks.filter((t) => t.status === "done").length;
@@ -361,6 +405,41 @@ export function ProjectTasksClient({
               </option>
             ))}
           </select>
+          <select
+            aria-label="Filter by priority"
+            value={priorityFilter}
+            onChange={(e) =>
+              setPriorityFilter(e.target.value as "all" | TaskPriority)
+            }
+            className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2.5 py-1.5 text-xs text-[var(--color-text)]"
+          >
+            <option value="all">All priorities</option>
+            {PRIORITIES.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setBlockedOnly((prev) => !prev)}
+            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              blockedOnly
+                ? "border-[var(--color-red)]/50 bg-[var(--color-red)]/15 text-[var(--color-red)]"
+                : "border-[var(--color-surface1)] bg-[var(--color-surface0)] text-[var(--color-subtext1)] hover:bg-[var(--color-surface1)]"
+            }`}
+          >
+            Blocked Only
+          </button>
+          <button
+            type="button"
+            onClick={handleExportTasksJson}
+            disabled={filteredTasks.length === 0}
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)] disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--color-sky)]" />
+            JSON ({filteredTasks.length})
+          </button>
           <div className="inline-flex rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] p-0.5">
             <button
               type="button"
@@ -386,6 +465,18 @@ export function ProjectTasksClient({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Live Task Search */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-overlay1)]" />
+        <input
+          type="text"
+          value={taskQuery}
+          onChange={(e) => setTaskQuery(e.target.value)}
+          placeholder="Search tasks by code, title, description, or claim owner..."
+          className="w-full rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] py-2 pl-9 pr-3 text-xs text-[var(--color-text)] placeholder:text-[var(--color-overlay0)]"
+        />
       </div>
 
       {/* Deterministic Next-Task Recommendation Banner */}

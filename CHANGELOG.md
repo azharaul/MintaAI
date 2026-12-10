@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Tasks Search, Priority & Blocked-Only Filters + JSON Export (`CP-0038`):**
+  - Upgraded `/projects/[id]/tasks` (`ProjectTasksClient`) with live code/title/owner search, priority filtering (`critical`, `high`, `medium`, `low`), a **Blocked Only** DAG filter toggle, and filtered **JSON Export** (including milestones and dependencies).
 - **Post-MVP Agent Sessions & Skills Search, Filters & Copy SKILL.md (`CP-0037`):**
   - Upgraded `/agents` (`AgentsHubClient`) with live search and status filter pills (`running`, `idle`, `blocked`, `completed`, `failed`) for Agent Sessions, plus live search and 1-click **Copy MD** (`SKILL.md` frontmatter + body) for every registered skill.
 - **Post-MVP GitHub Actions CI Pipeline (`CP-0036`):**
