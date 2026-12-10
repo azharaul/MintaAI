@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Project Detail Control-Plane Summary Strip & Full E2E Smoke Verification (`CP-0018`):**
+  - Upgraded `/projects/[id]` (`apps/web/src/app/projects/[id]/page.tsx`) with a live 4-card Project Control-Plane Summary Strip showing Recommended Next Task, Verified Memory count, Latest Checkpoint (`HEAD` SHA), and Enabled Skills with direct links to `AGENTS.md JSON` and the Project Context Packet.
+  - Verified full live HTTP E2E across `/projects/[id]`, `/api/projects/[id]/context`, `/api/projects/[id]/agents-md`, `/api/tasks/[taskId]/impact`, and `/api/mcp` (`tools/list` = 8 tools).
 - **Post-MVP Consolidated Project Context Packet & Task Velocity Strip (`CP-0017`):**
   - Added `AgentRuntimeService.getProjectContextPacket` and exposed `mintaai_get_project_context` as the 8th live MCP JSON-RPC 2.0 tool (plus `GET /api/projects/[id]/context` and `npx pnpm cli context <projectId>`) for single-call agent startup context hydration.
   - Added a 4-stat Task Velocity & DAG Bottleneck strip (`Total Tasks`, `In Progress`, `Blocked by DAG`, and `Completion %` progress bar) to `/projects/[id]/tasks`.
