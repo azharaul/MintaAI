@@ -20,6 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { OverviewQuickActions } from "@/components/overview/overview-quick-actions";
 import { getServices } from "@/lib/server/services";
 
 export const dynamic = "force-dynamic";
@@ -160,6 +161,34 @@ export default async function OverviewPage() {
               Agents &amp; MCP
             </Button>
           </Link>
+          <OverviewQuickActions
+            summary={{
+              activeProjectsCount: activeProjects.length,
+              totalProjectsCount: allProjects.length,
+              totalRepos,
+              openTasksCount,
+              inProgressTasksCount,
+              blockedTasksCount,
+              doneTasksCount,
+              totalNotesCount,
+              verifiedMemoriesCount,
+              totalMemoriesCount: allMemories.length,
+              activeAgentSessionsCount: activeAgentSessions.length,
+              totalCheckpointsCount,
+              backupsCount: backupList.length,
+              projects: allProjects.map((p) => {
+                const m = metricsByProjectId.get(p.id);
+                return {
+                  name: p.name,
+                  slug: p.slug,
+                  status: p.status,
+                  openCount: m?.openCount ?? 0,
+                  doneCount: m?.doneCount ?? 0,
+                  notesCount: m?.notesCount ?? 0,
+                };
+              }),
+            }}
+          />
           <Link href="/settings">
             <Button variant="ghost" size="md">
               <Settings className="h-4 w-4" aria-hidden="true" />

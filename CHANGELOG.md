@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Overview Control-Plane Quick Backup & Markdown Summary Export (`CP-0055`):**
+  - Added `OverviewQuickActions` (`apps/web/src/components/overview/overview-quick-actions.tsx`) to the Workspace Overview (`/`) header with 1-click **Quick Backup** (triggers `POST /api/backups` online WAL `VACUUM INTO` snapshot with inline confirmation) and 1-click **Export MD** (downloads a Markdown executive summary of all Control-Plane KPIs and per-project task/note stats).
+  - Synced `README.md`, `docs/development/PROGRESS.md`, and `docs/development/HANDOVER.md` with the verified **53/53 Vitest tests** and `CP-0055` baseline.
 - **Post-MVP MCP `ping` Protocol Support & MCP/Integrations Integration Test Suite (`CP-0054`):**
   - Added standard MCP JSON-RPC 2.0 `ping` liveness handler (`method === "ping"` -> `{}`) in `AgentRuntimeService.handleMcpRequest` (`packages/core/src/agent-runtime.service.ts`).
   - Added `packages/core/src/__tests__/phase7-mcp-and-integrations.integration.test.ts` verifying `initialize`, `ping`, `-32600` invalid envelope, `-32601` unknown method, `-32000` unknown tool, and `WorkflowService.getIntegrationsOverview()` live status transitions, bringing the monorepo Vitest suite to **53/53 passing**.
