@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Tasks & Roadmap Markdown Checklist Export (`CP-0064`):**
+  - Added 1-click **MD** export button in `/projects/[id]/tasks` (`apps/web/src/components/tasks/project-tasks-client.tsx`) downloading the filtered task graph as a clean Markdown checklist (`- [x]` / `- [ ]`) with task codes, priority/status tags, claim owners, and DAG blocker codes.
 - **Post-MVP Live MCP Ping Latency Probe & SQLite Entity Telemetry Strip in `/integrations` (`CP-0063`):**
   - Added a 1-click **Ping MCP** liveness probe button (`POST /api/mcp` with `method: "ping"`) displaying live round-trip latency (`MCP Pong (Xms)`) inside `/integrations` (`apps/web/src/components/integrations/integrations-client.tsx`).
   - Added a live **SQLite WAL Telemetry** strip hydrated from `/api/health` (and refreshed alongside `/api/integrations/status`) showing uptime and real-time counts across Projects, Tasks, Specs, Notes, Memories, Evidence, Checkpoints, and Skills.

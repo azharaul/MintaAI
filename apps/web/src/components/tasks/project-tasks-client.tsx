@@ -358,6 +358,37 @@ export function ProjectTasksClient({
     URL.revokeObjectURL(url);
   }
 
+  function handleExportTasksMarkdown() {
+    const today = new Date().toISOString().slice(0, 10);
+    const lines = [
+      `# ${projectName} — Task Checklist (${today})`,
+      "",
+      `- **Total:** ${filteredTasks.length} · **Done:** ${doneCount} (${completionPct}%) · **In Progress:** ${inProgressCount} · **DAG Blocked:** ${blockedDagCount}`,
+      "",
+      ...filteredTasks.map((t) => {
+        const mark = t.status === "done" ? "x" : " ";
+        const owner = t.claimedBy ? ` · owner: \`${t.claimedBy}\`` : "";
+        const blockers =
+          t.blockedBy.length > 0
+            ? ` · blocked by: ${t.blockedBy
+                .map((id) => codeById.get(id) ?? id)
+                .join(", ")}`
+            : "";
+        return `- [${mark}] **${t.code}** [${t.priority.toUpperCase()} / ${t.status}] ${t.title}${owner}${blockers}`;
+      }),
+      "",
+    ];
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `mintaai-tasks-${projectId}-${today}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   const totalCount = filteredTasks.length;
   const doneCount = filteredTasks.filter((t) => t.status === "done").length;
   const inProgressCount = filteredTasks.filter(
@@ -439,6 +470,16 @@ export function ProjectTasksClient({
           >
             <Download className="h-3.5 w-3.5 text-[var(--color-sky)]" />
             JSON ({filteredTasks.length})
+          </button>
+          <button
+            type="button"
+            onClick={handleExportTasksMarkdown}
+            disabled={filteredTasks.length === 0}
+            title="Download filtered tasks as Markdown checklist"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)] disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--color-mauve)]" />
+            MD
           </button>
           <div className="inline-flex rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] p-0.5">
             <button
