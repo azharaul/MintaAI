@@ -1,25 +1,9 @@
 import { NextResponse } from "next/server";
+import { escapeCsvCell } from "@mintaai/shared";
 import { handleApiError } from "@/lib/server/http";
 import { getServices } from "@/lib/server/services";
 
 export const dynamic = "force-dynamic";
-
-function csvCell(value: string | null | undefined): string {
-  let str = String(value ?? "");
-  // Mitigate spreadsheet formula injection (OWASP CSV Injection defense)
-  if (/^[=+\-@\t\r]/.test(str)) {
-    str = `'${str}`;
-  }
-  if (
-    str.includes(",") ||
-    str.includes('"') ||
-    str.includes("\n") ||
-    str.includes("\r")
-  ) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
 
 export async function GET(request: Request) {
   try {
@@ -55,7 +39,7 @@ export async function GET(request: Request) {
             r.entityId ?? "",
             r.summary,
           ]
-            .map(csvCell)
+            .map(escapeCsvCell)
             .join(","),
         ),
       ];

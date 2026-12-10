@@ -17,11 +17,18 @@ interface BackupPanelProps {
 export function BackupPanel({ initialBackups }: BackupPanelProps) {
   const [backups, setBackups] = useState<BackupEntry[]>(initialBackups);
   const [busy, setBusy] = useState(false);
+  const [verifyingAll, setVerifyingAll] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [verifyingFile, setVerifyingFile] = useState<string | null>(null);
   const [verifiedMap, setVerifiedMap] = useState<
     Record<string, BackupVerificationResult>
   >({});
   const [message, setMessage] = useState<string | null>(null);
+
+  const totalSizeKb = Math.round(
+    backups.reduce((sum, b) => sum + b.sizeBytes, 0) / 1024,
+  );
+  const visibleBackups = showAll ? backups : backups.slice(0, 6);
 
   async function handleCreateBackup() {
     setBusy(true);
@@ -70,6 +77,40 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
     }
   }
 
+  async function handleVerifyAll() {
+    if (visibleBackups.length === 0) return;
+    setVerifyingAll(true);
+    setMessage(null);
+    let passed = 0;
+    let failed = 0;
+    for (const entry of visibleBackups) {
+      setVerifyingFile(entry.filename);
+      try {
+        const res = await fetch("/api/backups/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: entry.filename }),
+        });
+        const json = await res.json();
+        if (res.ok && json.verification) {
+          const v = json.verification as BackupVerificationResult;
+          setVerifiedMap((prev) => ({ ...prev, [entry.filename]: v }));
+          if (v.ok) passed += 1;
+          else failed += 1;
+        } else {
+          failed += 1;
+        }
+      } catch {
+        failed += 1;
+      }
+    }
+    setVerifyingFile(null);
+    setVerifyingAll(false);
+    setMessage(
+      `Batch integrity check complete: ${passed}/${visibleBackups.length} passed${failed > 0 ? `, ${failed} failed` : ""}.`,
+    );
+  }
+
   return (
     <section className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -79,6 +120,12 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
             <h2 className="text-base font-semibold text-[var(--color-text)]">
               Local Backup &amp; Redacted Snapshot
             </h2>
+            {backups.length > 0 && (
+              <span className="rounded-full border border-[var(--color-surface1)] bg-[var(--color-base)] px-2 py-0.5 font-mono text-[11px] text-[var(--color-subtext0)]">
+                {backups.length} file{backups.length === 1 ? "" : "s"} ·{" "}
+                {Math.max(1, totalSizeKb)} KB
+              </span>
+            )}
           </div>
           <p className="mt-1 text-xs text-[var(--color-subtext0)]">
             Create an online WAL-safe SQLite backup via <code>VACUUM INTO</code>
@@ -97,6 +144,17 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
             <HardDrive className="h-3.5 w-3.5" />
             {busy ? "Creating..." : "Create SQLite Backup"}
           </button>
+          {backups.length > 0 && (
+            <button
+              type="button"
+              disabled={verifyingAll || busy}
+              onClick={handleVerifyAll}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)] disabled:opacity-50"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-teal)]" />
+              {verifyingAll ? "Verifying..." : "Verify All"}
+            </button>
+          )}
           <a
             href="/api/backups/export"
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)]"
@@ -120,7 +178,7 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
         </p>
       ) : (
         <div className="space-y-1.5">
-          {backups.slice(0, 6).map((b) => {
+          {visibleBackups.map((b) => {
             const verified = verifiedMap[b.filename];
             return (
               <div
@@ -156,6 +214,17 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
               </div>
             );
           })}
+          {backups.length > 6 && (
+            <button
+              type="button"
+              onClick={() => setShowAll((prev) => !prev)}
+              className="pt-1 text-xs font-medium text-[var(--color-sapphire)] hover:underline"
+            >
+              {showAll
+                ? "Show fewer backups"
+                : `Show all ${backups.length} backups`}
+            </button>
+          )}
         </div>
       )}
     </section>

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Shared OWASP CSV Utility + Unit Tests & Batch Backup Verification (`CP-0045`):**
+  - Extracted `escapeCsvCell` (RFC-4180 + OWASP CSV formula-injection mitigation) into `@mintaai/shared` (`packages/shared/src/csv.ts`) with 4 unit tests in `packages/shared/src/__tests__/csv.test.ts` (bringing monorepo Vitest suite to **51/51 passing**) and wired `/api/activity/export` to use it.
+  - Upgraded `/settings` `BackupPanel` (`apps/web/src/app/settings/backup-panel.tsx`) with a total backup count & storage size badge, 1-click **Verify All** batch `PRAGMA integrity_check`, and **Show all / Show fewer** pagination toggle.
 - **Post-MVP Activity Audit Telemetry KPI Strip & 1-Click Clear Filters (`CP-0044`):**
   - Upgraded `/activity` (`ActivityClient`) with an interactive 4-card Audit Telemetry KPI Strip (`Total Events`, `User Actions`, `Agent Actions`, `System Events`) where clicking any card filters the timeline by actor, plus a live filtered count bar with 1-click **Clear filters**.
 - **Post-MVP CSV Formula-Injection Hardening & CLI `mcp-call` Subcommand (`CP-0043`):**
