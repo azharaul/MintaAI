@@ -1,12 +1,13 @@
-import type { SafeErrorResponse } from '@mintaai/shared';
+import type { SafeErrorResponse } from "@mintaai/shared";
 
 export type CoreErrorCode =
-  | 'VALIDATION_ERROR'
-  | 'NOT_FOUND'
-  | 'CONFLICT'
-  | 'PATH_SECURITY_ERROR'
-  | 'DIRECTORY_NOT_FOUND'
-  | 'INTERNAL_ERROR';
+  | "VALIDATION_ERROR"
+  | "NOT_FOUND"
+  | "CONFLICT"
+  | "DEPENDENCY_CYCLE"
+  | "PATH_SECURITY_ERROR"
+  | "DIRECTORY_NOT_FOUND"
+  | "INTERNAL_ERROR";
 
 export class CoreServiceError extends Error {
   public readonly code: CoreErrorCode;
@@ -20,7 +21,7 @@ export class CoreServiceError extends Error {
     details?: Record<string, unknown>,
   ) {
     super(message);
-    this.name = 'CoreServiceError';
+    this.name = "CoreServiceError";
     this.code = code;
     this.statusCode = statusCode;
     this.details = details;

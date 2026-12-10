@@ -172,6 +172,46 @@ const SCHEMA_DDL_STATEMENTS: readonly string[] = [
   );`,
   `CREATE INDEX IF NOT EXISTS idx_memory_items_project_category ON memory_items (project_id, category);`,
   `CREATE INDEX IF NOT EXISTS idx_memory_items_updated_at ON memory_items (updated_at DESC);`,
+
+  `CREATE TABLE IF NOT EXISTS milestones (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT,
+    status TEXT NOT NULL DEFAULT 'planned',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    target_date TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_milestones_project_order ON milestones (project_id, sort_order);`,
+
+  `CREATE TABLE IF NOT EXISTS tasks (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    milestone_id TEXT REFERENCES milestones(id) ON DELETE SET NULL,
+    code TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    status TEXT NOT NULL DEFAULT 'backlog',
+    priority TEXT NOT NULL DEFAULT 'medium',
+    acceptance_criteria_json TEXT NOT NULL DEFAULT '[]',
+    claimed_by TEXT,
+    claimed_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (project_id, code)
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_tasks_project_status ON tasks (project_id, status);`,
+  `CREATE INDEX IF NOT EXISTS idx_tasks_milestone_id ON tasks (milestone_id);`,
+
+  `CREATE TABLE IF NOT EXISTS task_dependencies (
+    task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    depends_on_task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (task_id, depends_on_task_id)
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_task_deps_depends_on ON task_dependencies (depends_on_task_id);`,
 ];
 
 export function resolveDatabaseUrl(dbPath?: string): string {

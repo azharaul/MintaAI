@@ -159,3 +159,27 @@ decisions:
 blockers: []
 next_task: Phase 4 — Task & Roadmap Management (Module D)
 ```
+
+```yaml
+checkpoint_id: CP-0006
+phase: phase-4
+task_id: P4-001..P4-006
+agent: lead-agent
+branch: develop
+baseline_commit: 6fd5415
+status: verified
+verification:
+  lint: passed
+  typecheck: passed
+  unit_tests: passed (20/20 @mintaai/shared)
+  integration_tests: passed (7/7 @mintaai/database, 10/10 @mintaai/core)
+  e2e_tests: passed (live Phase 4 HTTP smoke test: milestone/task CRUD, DAG cycle 409 rejection, single-owner claim conflict 409, deterministic next-task recommendation, SSR 200 on /projects/[id]/tasks)
+  build: passed (Next.js 16.5.1 Turbopack, 41 routes, 0 warnings)
+summary:
+  - Implemented Module D (Task & Roadmap Management) with milestones, 7 task statuses, 4 priorities, acceptance criteria, DAG dependency cycle rejection, single-owner claim/release locks, and deterministic next-task recommendation
+  - Activated /projects/[id]/tasks with Kanban Board & Backlog views, milestone filtering, and one-click claim on recommended task
+decisions:
+  - Dependency cycles and multi-owner claim collisions return HTTP 409 with structured CoreServiceError codes (DEPENDENCY_CYCLE / CONFLICT)
+blockers: []
+next_task: Phase 5 — Zed, MCP Server, Skills & Multi-Agent Runtime
+```

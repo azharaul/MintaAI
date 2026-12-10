@@ -9,3 +9,4 @@ export * from "./specification.service";
 export * from "./chat.service";
 export * from "./planner.service";
 export * from "./knowledge.service";
+export * from "./task.service";

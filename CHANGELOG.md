@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Phase 4 Task & Roadmap Management (`P4-001..P4-006`, `CP-0006`):**
+  - Milestones, Tasks (7 statuses, 4 priorities, acceptance criteria), and DAG Task Dependencies (`milestones`, `tasks`, `task_dependencies`) with deterministic cycle detection & 409 rejection.
+  - Single-owner task claim/release locking, blocked-dependency guard, and deterministic next-task recommendation engine (`/api/projects/[id]/tasks/next`).
+  - Project Tasks Board & Backlog UI (`/projects/[id]/tasks`) with Recommended Next Task banner, milestone filtering, and dependency management.
 - **Phase 3 Obsidian Integration & Knowledge FTS5 (`P3-001..P3-006`, `CP-0005`):**
   - Obsidian Vault Integration & FTS5 Index (Module E): vault mapping, safe sync strictly skipping `.obsidian`/`.git`/`.env`/sensitive paths, YAML frontmatter/tag/wikilink parser, SQLite FTS5 instant search with `obsidian://` deep links, and atomic temp+rename Markdown note creation.
   - Persistent Memory Ledger (Module F): 9 structured memory categories with provenance and verification status (`unverified`, `agent_reported`, `verified`, `human_confirmed`), REST API (`/api/memory/**`), Knowledge Hub (`/knowledge`), and project-scoped `/projects/[id]/memory`.

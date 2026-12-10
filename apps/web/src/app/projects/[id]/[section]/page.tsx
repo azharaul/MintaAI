@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { SpecDocType } from "@mintaai/shared";
 import { ProjectMemoryClient } from "@/components/knowledge/project-memory-client";
+import { ProjectTasksClient } from "@/components/tasks/project-tasks-client";
 import { PlannedFeatureView } from "@/components/planned/planned-feature-view";
 import { PROJECT_SUB_NAV_ITEMS } from "@/components/shell/nav-config";
 import { ProjectSpecsClient } from "@/components/specs/project-specs-client";
@@ -42,6 +43,29 @@ export default async function ProjectSectionPage({
         sectionTitle={specSection.title}
         defaultDocType={specSection.docType}
         initialSpecs={initialSpecs}
+      />
+    );
+  }
+
+  if (section === "tasks") {
+    const { projects, tasks } = await getServices();
+    const project = await projects.getProjectById(id);
+    if (!project) {
+      notFound();
+    }
+    const [initialMilestones, initialTasks, initialRecommendation] =
+      await Promise.all([
+        tasks.listMilestones(id),
+        tasks.listTasks(id),
+        tasks.recommendNextTask(id),
+      ]);
+    return (
+      <ProjectTasksClient
+        projectId={project.id}
+        projectName={project.name}
+        initialMilestones={initialMilestones}
+        initialTasks={initialTasks}
+        initialRecommendation={initialRecommendation}
       />
     );
   }

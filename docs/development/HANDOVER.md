@@ -3,7 +3,7 @@ id: dev-handover
 title: MintaAI Session Handover
 type: handover
 status: active
-updated: 2026-12-10T17:45:00Z
+updated: 2026-12-10T17:52:00Z
 ---
 
 # MintaAI — Session Handover
@@ -11,15 +11,15 @@ updated: 2026-12-10T17:45:00Z
 ## Latest Verified State
 
 - **Branch:** `develop` (synced with `origin/develop`)
-- **Latest Checkpoint:** `CP-0005` — Phase 3 (Obsidian Integration, SQLite FTS5 Knowledge Index, and 9-Category Persistent Memory) **100% Complete & Verified**.
-- **Verification:** `pnpm lint` (0 errors), `pnpm typecheck` (4 packages clean), 34/34 Vitest tests passing, `next build` (34 routes, 0 warnings), live Phase 3 HTTP E2E smoke test passed.
+- **Latest Checkpoint:** `CP-0006` — Phase 4 (Task & Roadmap Management — Module D) **100% Complete & Verified**.
+- **Verification:** `pnpm lint` (0 errors), `pnpm typecheck` (4 packages clean), 37/37 Vitest tests passing, `next build` (41 routes, 0 warnings), live Phase 4 HTTP E2E smoke test passed.
 
 ## Next Immediate Milestone
 
-- **Phase 4 — Task & Roadmap Management (Module D):**
-  1. `P4-001`: `@mintaai/shared` Phase 4 schemas (Tasks with statuses `backlog|ready|in_progress|in_review|blocked|done|cancelled`, priorities `critical|high|medium|low`, Milestones, Dependencies, Acceptance Criteria, Claim/Release, Next-Task Recommendation).
-  2. `P4-002`: `@mintaai/database` tables (`milestones`, `tasks`, `task_dependencies`), idempotent DDL, and `tasks.repo.ts`.
-  3. `P4-003`: `@mintaai/core` `TaskService` (CRUD, DAG cycle detection/rejection on dependency add, single-owner claim/release lock, deterministic `recommendNextTask` scoring unblocked ready tasks by priority + milestone order + creation time) + integration tests.
-  4. `P4-004`: REST API routes (`/api/projects/[id]/milestones`, `/api/projects/[id]/tasks`, `/api/tasks/[taskId]`, `/api/tasks/[taskId]/claim`, `/api/tasks/[taskId]/release`, `/api/tasks/[taskId]/dependencies`, `/api/projects/[id]/tasks/next`).
-  5. `P4-005`: UI — Activate `/projects/[id]/tasks` with Kanban + Backlog view, Milestone filter, Recommended Next Task banner, Claim/Release controls, and dependency management.
-  6. `P4-006`: Lint, typecheck, tests, build, live HTTP E2E smoke test, docs update, and `CP-0006` commit/push on `develop`.
+- **Phase 5 — Zed, MCP Server, Skills & Multi-Agent Runtime (Modules G, H, I, J):**
+  1. `P5-001`: `@mintaai/shared` Phase 5 schemas (Agent Sessions, Skills Registry, Verification Evidence Records, Zed Handover Packet & MCP JSON-RPC 2.0 tool schemas).
+  2. `P5-002`: `@mintaai/database` tables (`agent_sessions`, `skills`, `verification_evidence`), idempotent DDL, and `agents.repo.ts`.
+  3. `P5-003`: `@mintaai/core` `AgentRuntimeService` (agent session lifecycle, reusable skills CRUD + safe export to `.agents/skills/<slug>/SKILL.md`, verification evidence ledger, Zed context/handover generator, and MCP JSON-RPC 2.0 dispatcher exposing MintaAI tools: `mintaai_list_projects`, `mintaai_get_next_task`, `mintaai_claim_task`, `mintaai_search_knowledge`, `mintaai_record_memory`, `mintaai_record_evidence`) + integration tests.
+  4. `P5-004`: REST API + MCP HTTP endpoint (`/api/agents/sessions/**`, `/api/skills/**`, `/api/projects/[id]/evidence`, `/api/projects/[id]/zed/handover`, `/api/mcp`).
+  5. `P5-005`: UI — Activate `/agents` (Agent Sessions + Skills Registry + Live MCP Endpoint Inspector) and `/projects/[id]/evidence` (Verification Evidence Ledger + Zed Handover Generator).
+  6. `P5-006`: Lint, typecheck, tests, build, live HTTP E2E smoke test, docs update, and `CP-0007` commit/push on `develop`.

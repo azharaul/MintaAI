@@ -128,7 +128,6 @@ export const PROJECT_SUB_NAV_ITEMS: ProjectSubNavItem[] = [
     label: "Tasks",
     segment: "/tasks",
     icon: CheckSquare,
-    plannedPhase: "Planned in Phase 4",
   },
   {
     id: "roadmap",

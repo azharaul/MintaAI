@@ -3,6 +3,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   uniqueIndex,
@@ -373,3 +374,91 @@ export const memoryItems = sqliteTable(
 export type ObsidianVaultMappingRow = typeof obsidianVaultMappings.$inferSelect;
 export type KnowledgeNoteRow = typeof knowledgeNotes.$inferSelect;
 export type MemoryItemRow = typeof memoryItems.$inferSelect;
+
+export type MilestoneStatus = "planned" | "active" | "completed" | "archived";
+export type TaskStatus =
+  | "backlog"
+  | "ready"
+  | "in_progress"
+  | "in_review"
+  | "blocked"
+  | "done"
+  | "cancelled";
+export type TaskPriority = "critical" | "high" | "medium" | "low";
+
+export const milestones = sqliteTable(
+  "milestones",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    status: text("status")
+      .$type<MilestoneStatus>()
+      .notNull()
+      .default("planned"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    targetDate: text("target_date"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_milestones_project_order").on(table.projectId, table.sortOrder),
+  ],
+);
+
+export const tasks = sqliteTable(
+  "tasks",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    milestoneId: text("milestone_id").references(() => milestones.id, {
+      onDelete: "set null",
+    }),
+    code: text("code").notNull(),
+    title: text("title").notNull(),
+    description: text("description"),
+    status: text("status").$type<TaskStatus>().notNull().default("backlog"),
+    priority: text("priority")
+      .$type<TaskPriority>()
+      .notNull()
+      .default("medium"),
+    acceptanceCriteriaJson: text("acceptance_criteria_json")
+      .notNull()
+      .default("[]"),
+    claimedBy: text("claimed_by"),
+    claimedAt: text("claimed_at"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_tasks_project_status").on(table.projectId, table.status),
+    index("idx_tasks_milestone_id").on(table.milestoneId),
+    uniqueIndex("uq_tasks_project_code").on(table.projectId, table.code),
+  ],
+);
+
+export const taskDependencies = sqliteTable(
+  "task_dependencies",
+  {
+    taskId: text("task_id")
+      .notNull()
+      .references(() => tasks.id, { onDelete: "cascade" }),
+    dependsOnTaskId: text("depends_on_task_id")
+      .notNull()
+      .references(() => tasks.id, { onDelete: "cascade" }),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.taskId, table.dependsOnTaskId] }),
+    index("idx_task_deps_depends_on").on(table.dependsOnTaskId),
+  ],
+);
+
+export type MilestoneRow = typeof milestones.$inferSelect;
+export type TaskRow = typeof tasks.$inferSelect;
+export type TaskDependencyRow = typeof taskDependencies.$inferSelect;

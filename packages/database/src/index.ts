@@ -8,3 +8,4 @@ export * from "./repositories/providers.repo";
 export * from "./repositories/specifications.repo";
 export * from "./repositories/chat.repo";
 export * from "./repositories/knowledge.repo";
+export * from "./repositories/tasks.repo";

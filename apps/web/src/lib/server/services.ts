@@ -7,6 +7,7 @@ import {
   ProviderService,
   SettingsService,
   SpecificationService,
+  TaskService,
 } from "@mintaai/core";
 import { createDatabase, type AppDatabase } from "@mintaai/database";
 
@@ -20,6 +21,7 @@ export interface AppServices {
   chat: ChatService;
   planner: PlannerService;
   knowledge: KnowledgeService;
+  tasks: TaskService;
 }
 
 const globalForMintaAI = globalThis as unknown as {
@@ -36,6 +38,7 @@ async function initServices(): Promise<AppServices> {
   const chat = new ChatService(db, activity, providers);
   const planner = new PlannerService(db, activity, providers, specs);
   const knowledge = new KnowledgeService(db, activity);
+  const tasks = new TaskService(db, activity);
   return {
     db,
     projects,
@@ -46,6 +49,7 @@ async function initServices(): Promise<AppServices> {
     chat,
     planner,
     knowledge,
+    tasks,
   };
 }
 
