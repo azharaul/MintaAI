@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Headless CLI `snapshot` Subcommand & Live MCP `ping` + Snapshot Smoke Checks (`CP-0056`):**
+  - Added `snapshot` subcommand to `scripts/mintaai-cli.mjs` (14 CLI commands total) streaming the secret-redacted workspace JSON snapshot from `/api/backups/export` to stdout.
+  - Expanded `scripts/smoke-e2e.mjs` (`npx pnpm smoke`) to verify live `GET /api/backups/export` secret-redacted JSON snapshot output and live MCP JSON-RPC 2.0 `ping` liveness.
 - **Post-MVP Overview Control-Plane Quick Backup & Markdown Summary Export (`CP-0055`):**
   - Added `OverviewQuickActions` (`apps/web/src/components/overview/overview-quick-actions.tsx`) to the Workspace Overview (`/`) header with 1-click **Quick Backup** (triggers `POST /api/backups` online WAL `VACUUM INTO` snapshot with inline confirmation) and 1-click **Export MD** (downloads a Markdown executive summary of all Control-Plane KPIs and per-project task/note stats).
   - Synced `README.md`, `docs/development/PROGRESS.md`, and `docs/development/HANDOVER.md` with the verified **53/53 Vitest tests** and `CP-0055` baseline.

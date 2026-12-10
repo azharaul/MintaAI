@@ -24,6 +24,7 @@ Commands:
   impact <taskId>                 Show reverse-DAG change-impact blast radius
   search <query>                  Search projects, tasks, FTS5 notes & memories
   backup                          Create WAL-safe SQLite backup and run PRAGMA integrity_check
+  snapshot                        Export secret-redacted JSON workspace snapshot to stdout
   agents-md <projectId> [--export] Preview or atomically export AGENTS.md to project workspace
   handover <projectId>            Print copy-ready Zed Handover Markdown packet
   evidence <projectId>            List verification evidence runs for a project
@@ -165,6 +166,12 @@ async function main() {
         );
         console.log(res.bundle?.markdown ?? "");
       }
+      return;
+    }
+
+    case "snapshot": {
+      const data = await fetchJson("/api/backups/export");
+      console.log(JSON.stringify(data, null, 2));
       return;
     }
 

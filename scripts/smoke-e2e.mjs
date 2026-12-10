@@ -212,11 +212,33 @@ async function run() {
       `POST /api/backups/verify failed: ${JSON.stringify(backupVerifyJson)}`,
     );
 
-    console.log(
-      "  ✓ REST APIs (/health WAL telemetry, /integrations/status, /backups + verify, /context, /agents-md, /api/search, /api/activity/export)",
+    const snapshotRes = await fetch(`${BASE_URL}/api/backups/export`);
+    const snapshotJson = await snapshotRes.json();
+    assert(
+      snapshotRes.ok && (snapshotJson.projects?.length ?? 0) >= 1,
+      `GET /api/backups/export failed: ${JSON.stringify(snapshotJson)}`,
     );
 
-    // 5. Live MCP JSON-RPC 2.0 tools/list (8 tools) + tools/call
+    console.log(
+      "  ✓ REST APIs (/health WAL telemetry, /integrations/status, /backups + verify + export, /context, /agents-md, /api/search, /api/activity/export)",
+    );
+
+    // 5. Live MCP JSON-RPC 2.0 ping + tools/list (8 tools) + tools/call
+    const mcpPingRes = await fetch(`${BASE_URL}/api/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 0,
+        method: "ping",
+        params: {},
+      }),
+    });
+    const mcpPing = await mcpPingRes.json();
+    assert(
+      mcpPingRes.ok && !mcpPing.error && mcpPing.result !== undefined,
+      `MCP ping failed: ${JSON.stringify(mcpPing)}`,
+    );
     const mcpListRes = await fetch(`${BASE_URL}/api/mcp`, {
       method: "POST",
       headers: { "content-type": "application/json" },
