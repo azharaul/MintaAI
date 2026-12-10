@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Interactive Integrations Health Dashboard, Live Refresh & Zed MCP Copy (`CP-0040`):**
+  - Upgraded `/integrations` (`IntegrationsClient`) with a 4-card Runtime Health KPI Strip (`Healthy / Configured`, `Needs Attention`, `Live MCP Tools (8)`, `SQLite WAL Backups`), live `/api/integrations/status` refresh without page reload, status filter pills (`All`, `Healthy`, `Needs Attention`), 1-click **Copy Zed MCP Config**, and **Export JSON** diagnostics download.
 - **Post-MVP Project Context Packet & MCP Tool Registry Integration Test (`CP-0039`):**
   - Added `packages/core/src/__tests__/phase7-context-packet.integration.test.ts` verifying `AgentRuntimeService.getProjectContextPacket` (trusted memory + enabled skill filtering, next task recommendation, in-progress tasks) and live MCP JSON-RPC `tools/list` (all 8 tools) + `tools/call` for `mintaai_get_project_context` (including unknown-project error handling), bringing the Vitest suite to **47/47 passing**.
 - **Post-MVP Tasks Search, Priority & Blocked-Only Filters + JSON Export (`CP-0038`):**
