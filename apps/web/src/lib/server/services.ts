@@ -1,15 +1,23 @@
 import {
   ActivityService,
+  ChatService,
+  PlannerService,
   ProjectService,
+  ProviderService,
   SettingsService,
-} from '@mintaai/core';
-import { createDatabase, type AppDatabase } from '@mintaai/database';
+  SpecificationService,
+} from "@mintaai/core";
+import { createDatabase, type AppDatabase } from "@mintaai/database";
 
 export interface AppServices {
   db: AppDatabase;
   projects: ProjectService;
   activity: ActivityService;
   settings: SettingsService;
+  providers: ProviderService;
+  specs: SpecificationService;
+  chat: ChatService;
+  planner: PlannerService;
 }
 
 const globalForMintaAI = globalThis as unknown as {
@@ -21,7 +29,11 @@ async function initServices(): Promise<AppServices> {
   const activity = new ActivityService(db);
   const projects = new ProjectService(db, activity);
   const settings = new SettingsService(db, activity);
-  return { db, projects, activity, settings };
+  const providers = new ProviderService(db, activity);
+  const specs = new SpecificationService(db, activity);
+  const chat = new ChatService(db, activity, providers);
+  const planner = new PlannerService(db, activity, providers, specs);
+  return { db, projects, activity, settings, providers, specs, chat, planner };
 }
 
 export function getServices(): Promise<AppServices> {

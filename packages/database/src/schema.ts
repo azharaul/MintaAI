@@ -1,4 +1,4 @@
-import { desc, sql } from 'drizzle-orm';
+import { desc, sql } from "drizzle-orm";
 import {
   check,
   index,
@@ -6,110 +6,144 @@ import {
   sqliteTable,
   text,
   uniqueIndex,
-} from 'drizzle-orm/sqlite-core';
+} from "drizzle-orm/sqlite-core";
 
-export type ProjectStatus = 'active' | 'paused' | 'archived';
-export type ActorType = 'user' | 'system' | 'agent';
-export type SettingScope = 'global' | 'ui' | 'workspace' | 'security';
+export type ProjectStatus = "active" | "paused" | "archived";
+export type ActorType = "user" | "system" | "agent";
+export type SettingScope = "global" | "ui" | "workspace" | "security";
+export type AiProviderKind =
+  | "openai_compatible"
+  | "openai"
+  | "anthropic"
+  | "gemini"
+  | "openrouter"
+  | "ollama"
+  | "lm_studio";
+export type AiProviderTestStatus = "untested" | "ok" | "error";
+export type SpecDocType =
+  | "vision"
+  | "prd"
+  | "requirements"
+  | "architecture"
+  | "tech_spec"
+  | "database"
+  | "api"
+  | "ui_ux"
+  | "user_flows"
+  | "roadmap"
+  | "testing"
+  | "security"
+  | "deployment"
+  | "adr";
+export type SpecDocStatus = "draft" | "in_review" | "approved" | "superseded";
+export type ChatMode =
+  | "general"
+  | "brainstorm"
+  | "plan"
+  | "research"
+  | "architecture"
+  | "requirements"
+  | "review";
+export type ChatMessageRole = "system" | "user" | "assistant";
 
 export const projects = sqliteTable(
-  'projects',
+  "projects",
   {
-    id: text('id').primaryKey(),
-    slug: text('slug').notNull().unique(),
-    name: text('name').notNull(),
-    description: text('description'),
-    status: text('status').$type<ProjectStatus>().notNull().default('active'),
-    localWorkspacePath: text('local_workspace_path'),
-    createdAt: text('created_at').notNull(),
-    updatedAt: text('updated_at').notNull(),
-    archivedAt: text('archived_at'),
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    description: text("description"),
+    status: text("status").$type<ProjectStatus>().notNull().default("active"),
+    localWorkspacePath: text("local_workspace_path"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    archivedAt: text("archived_at"),
   },
   (table) => [
-    index('idx_projects_status').on(table.status),
-    index('idx_projects_updated_at').on(desc(table.updatedAt)),
+    index("idx_projects_status").on(table.status),
+    index("idx_projects_updated_at").on(desc(table.updatedAt)),
     check(
-      'chk_projects_status',
+      "chk_projects_status",
       sql`${table.status} IN ('active', 'paused', 'archived')`,
     ),
   ],
 );
 
 export const projectRepositories = sqliteTable(
-  'project_repositories',
+  "project_repositories",
   {
-    id: text('id').primaryKey(),
-    projectId: text('project_id')
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
       .notNull()
-      .references(() => projects.id, { onDelete: 'cascade' }),
-    name: text('name').notNull(),
-    localPath: text('local_path').notNull(),
-    defaultBranch: text('default_branch').notNull().default('main'),
-    remoteUrl: text('remote_url'),
-    isPrimary: integer('is_primary', { mode: 'boolean' })
+      .references(() => projects.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    localPath: text("local_path").notNull(),
+    defaultBranch: text("default_branch").notNull().default("main"),
+    remoteUrl: text("remote_url"),
+    isPrimary: integer("is_primary", { mode: "boolean" })
       .notNull()
       .default(false),
-    createdAt: text('created_at').notNull(),
-    updatedAt: text('updated_at').notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
   },
   (table) => [
-    uniqueIndex('uq_project_repositories_project_path').on(
+    uniqueIndex("uq_project_repositories_project_path").on(
       table.projectId,
       table.localPath,
     ),
-    index('idx_project_repositories_project_id').on(table.projectId),
-    uniqueIndex('uq_project_repositories_primary')
+    index("idx_project_repositories_project_id").on(table.projectId),
+    uniqueIndex("uq_project_repositories_primary")
       .on(table.projectId)
       .where(sql`${table.isPrimary} = 1`),
     check(
-      'chk_project_repositories_is_primary',
+      "chk_project_repositories_is_primary",
       sql`${table.isPrimary} IN (0, 1)`,
     ),
   ],
 );
 
 export const activityLogs = sqliteTable(
-  'activity_logs',
+  "activity_logs",
   {
-    id: text('id').primaryKey(),
-    projectId: text('project_id').references(() => projects.id, {
-      onDelete: 'set null',
+    id: text("id").primaryKey(),
+    projectId: text("project_id").references(() => projects.id, {
+      onDelete: "set null",
     }),
-    actorType: text('actor_type').$type<ActorType>().notNull(),
-    actorId: text('actor_id'),
-    action: text('action').notNull(),
-    entityType: text('entity_type').notNull(),
-    entityId: text('entity_id'),
-    summary: text('summary').notNull(),
-    metadataJson: text('metadata_json'),
-    createdAt: text('created_at').notNull(),
+    actorType: text("actor_type").$type<ActorType>().notNull(),
+    actorId: text("actor_id"),
+    action: text("action").notNull(),
+    entityType: text("entity_type").notNull(),
+    entityId: text("entity_id"),
+    summary: text("summary").notNull(),
+    metadataJson: text("metadata_json"),
+    createdAt: text("created_at").notNull(),
   },
   (table) => [
-    index('idx_activity_logs_project_created').on(
+    index("idx_activity_logs_project_created").on(
       table.projectId,
       desc(table.createdAt),
     ),
-    index('idx_activity_logs_entity').on(table.entityType, table.entityId),
-    index('idx_activity_logs_created_at').on(desc(table.createdAt)),
+    index("idx_activity_logs_entity").on(table.entityType, table.entityId),
+    index("idx_activity_logs_created_at").on(desc(table.createdAt)),
     check(
-      'chk_activity_logs_actor_type',
+      "chk_activity_logs_actor_type",
       sql`${table.actorType} IN ('user', 'system', 'agent')`,
     ),
   ],
 );
 
 export const applicationSettings = sqliteTable(
-  'application_settings',
+  "application_settings",
   {
-    key: text('key').primaryKey(),
-    valueJson: text('value_json').notNull(),
-    scope: text('scope').$type<SettingScope>().notNull().default('global'),
-    updatedAt: text('updated_at').notNull(),
+    key: text("key").primaryKey(),
+    valueJson: text("value_json").notNull(),
+    scope: text("scope").$type<SettingScope>().notNull().default("global"),
+    updatedAt: text("updated_at").notNull(),
   },
   (table) => [
-    index('idx_application_settings_scope').on(table.scope),
+    index("idx_application_settings_scope").on(table.scope),
     check(
-      'chk_application_settings_scope',
+      "chk_application_settings_scope",
       sql`${table.scope} IN ('global', 'ui', 'workspace', 'security')`,
     ),
   ],
@@ -126,3 +160,120 @@ export type NewActivityLogRow = typeof activityLogs.$inferInsert;
 
 export type ApplicationSettingRow = typeof applicationSettings.$inferSelect;
 export type NewApplicationSettingRow = typeof applicationSettings.$inferInsert;
+
+export const aiProviders = sqliteTable(
+  "ai_providers",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    kind: text("kind")
+      .$type<AiProviderKind>()
+      .notNull()
+      .default("openai_compatible"),
+    baseUrl: text("base_url").notNull(),
+    apiKey: text("api_key"),
+    defaultModel: text("default_model").notNull(),
+    isDefault: integer("is_default", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    isEnabled: integer("is_enabled", { mode: "boolean" })
+      .notNull()
+      .default(true),
+    lastTestedAt: text("last_tested_at"),
+    lastTestStatus: text("last_test_status")
+      .$type<AiProviderTestStatus>()
+      .notNull()
+      .default("untested"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_ai_providers_is_default").on(table.isDefault),
+    check("chk_ai_providers_is_default", sql`${table.isDefault} IN (0, 1)`),
+    check("chk_ai_providers_is_enabled", sql`${table.isEnabled} IN (0, 1)`),
+  ],
+);
+
+export const specifications = sqliteTable(
+  "specifications",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    docType: text("doc_type").$type<SpecDocType>().notNull(),
+    title: text("title").notNull(),
+    slug: text("slug").notNull(),
+    version: integer("version").notNull().default(1),
+    status: text("status").$type<SpecDocStatus>().notNull().default("draft"),
+    contentMd: text("content_md").notNull(),
+    filePath: text("file_path"),
+    approvedAt: text("approved_at"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_specifications_project_id").on(table.projectId),
+    index("idx_specifications_project_type").on(table.projectId, table.docType),
+    uniqueIndex("uq_specifications_project_slug_version").on(
+      table.projectId,
+      table.slug,
+      table.version,
+    ),
+  ],
+);
+
+export const chatThreads = sqliteTable(
+  "chat_threads",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id").references(() => projects.id, {
+      onDelete: "cascade",
+    }),
+    providerId: text("provider_id").references(() => aiProviders.id, {
+      onDelete: "set null",
+    }),
+    title: text("title").notNull(),
+    mode: text("mode").$type<ChatMode>().notNull().default("general"),
+    modelOverride: text("model_override"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    index("idx_chat_threads_project_id").on(table.projectId),
+    index("idx_chat_threads_updated_at").on(desc(table.updatedAt)),
+  ],
+);
+
+export const chatMessages = sqliteTable(
+  "chat_messages",
+  {
+    id: text("id").primaryKey(),
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => chatThreads.id, { onDelete: "cascade" }),
+    role: text("role").$type<ChatMessageRole>().notNull(),
+    content: text("content").notNull(),
+    contextSourcesJson: text("context_sources_json"),
+    modelUsed: text("model_used"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("idx_chat_messages_thread_created").on(
+      table.threadId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export type AiProviderRow = typeof aiProviders.$inferSelect;
+export type NewAiProviderRow = typeof aiProviders.$inferInsert;
+
+export type SpecificationRow = typeof specifications.$inferSelect;
+export type NewSpecificationRow = typeof specifications.$inferInsert;
+
+export type ChatThreadRow = typeof chatThreads.$inferSelect;
+export type NewChatThreadRow = typeof chatThreads.$inferInsert;
+
+export type ChatMessageRow = typeof chatMessages.$inferSelect;
+export type NewChatMessageRow = typeof chatMessages.$inferInsert;

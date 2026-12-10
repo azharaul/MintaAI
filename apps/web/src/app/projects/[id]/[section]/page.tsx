@@ -1,13 +1,50 @@
 import { notFound } from "next/navigation";
-import { PROJECT_SUB_NAV_ITEMS } from "@/components/shell/nav-config";
+import type { SpecDocType } from "@mintaai/shared";
 import { PlannedFeatureView } from "@/components/planned/planned-feature-view";
+import { PROJECT_SUB_NAV_ITEMS } from "@/components/shell/nav-config";
+import { ProjectSpecsClient } from "@/components/specs/project-specs-client";
+import { getServices } from "@/lib/server/services";
 
-export default async function ProjectPlannedSectionPage({
+export const dynamic = "force-dynamic";
+
+const SPEC_SECTION_MAP: Record<
+  string,
+  { title: string; docType: SpecDocType }
+> = {
+  requirements: { title: "Requirements", docType: "requirements" },
+  architecture: { title: "Architecture", docType: "architecture" },
+  "ui-ux": { title: "UI/UX Specifications", docType: "ui_ux" },
+  roadmap: { title: "Roadmap", docType: "roadmap" },
+  decisions: { title: "Architecture Decisions (ADRs)", docType: "adr" },
+};
+
+export default async function ProjectSectionPage({
   params,
 }: {
   params: Promise<{ id: string; section: string }>;
 }) {
   const { id, section } = await params;
+  const specSection = SPEC_SECTION_MAP[section];
+
+  if (specSection) {
+    const { projects, specs } = await getServices();
+    const project = await projects.getProjectById(id);
+    if (!project) {
+      notFound();
+    }
+    const initialSpecs = await specs.listByProject(id, specSection.docType);
+    return (
+      <ProjectSpecsClient
+        projectId={project.id}
+        projectName={project.name}
+        hasWorkspacePath={Boolean(project.localWorkspacePath)}
+        sectionTitle={specSection.title}
+        defaultDocType={specSection.docType}
+        initialSpecs={initialSpecs}
+      />
+    );
+  }
+
   const matched = PROJECT_SUB_NAV_ITEMS.find(
     (item) => item.segment === `/${section}`,
   );
@@ -19,7 +56,7 @@ export default async function ProjectPlannedSectionPage({
   return (
     <PlannedFeatureView
       title={`Project ${matched.label}`}
-      phase={matched.plannedPhase ?? "Planned in Phase 2"}
+      phase={matched.plannedPhase ?? "Planned in Phase 4"}
       description={`Project-scoped ${matched.label.toLowerCase()} management will be activated in a future milestone.`}
       capabilities={[
         `Read and manage ${matched.label.toLowerCase()} records scoped to this project`,

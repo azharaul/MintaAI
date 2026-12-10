@@ -3,7 +3,7 @@ id: dev-checkpoints
 title: MintaAI Git Checkpoints
 type: checkpoints
 status: active
-updated: 2026-12-10T17:22:00Z
+updated: 2026-12-10T17:36:00Z
 ---
 
 # MintaAI — Checkpoints
@@ -108,4 +108,30 @@ decisions:
   - pnpm-workspace.yaml strictDepBuilds: false for pnpm v12 compatibility on Windows
 blockers: []
 next_task: Phase 2 planning
+```
+
+```yaml
+checkpoint_id: CP-0004
+phase: phase-2
+task_id: P2-001..P2-006
+agent: lead-agent
+branch: develop
+baseline_commit: 53b206d
+status: verified
+verification:
+  lint: passed
+  typecheck: passed
+  unit_tests: passed (16/16 @mintaai/shared)
+  integration_tests: passed (7/7 @mintaai/database, 7/7 @mintaai/core)
+  e2e_tests: passed (live Phase 2 HTTP smoke test with mock OpenAI server across API + 5 SSR routes)
+  build: passed (Next.js 16.5.1 Turbopack, 28 routes, 0 warnings)
+summary:
+  - Implemented Module N (AI Provider Management) with OpenAI-compatible adapter, connection testing, and strict API key redaction
+  - Implemented Module C (Specification Manager) with 14 doc types, versioning, approval protection against silent overwrites, and safe local Markdown export
+  - Implemented Module O (AI Chat Workspace) with persistent project-aware threads, 7 modes, and context source attribution
+  - Implemented Module B (AI Product Planner) with preview-first draft generation and human-in-the-loop approval
+decisions:
+  - Approved specifications cannot be silently overwritten; updates require explicit createNewVersion: true
+blockers: []
+next_task: Phase 3 — Obsidian Integration & Knowledge FTS5
 ```

@@ -4,3 +4,6 @@ export * from "./repositories/projects.repo";
 export * from "./repositories/repositories.repo";
 export * from "./repositories/activity.repo";
 export * from "./repositories/settings.repo";
+export * from "./repositories/providers.repo";
+export * from "./repositories/specifications.repo";
+export * from "./repositories/chat.repo";

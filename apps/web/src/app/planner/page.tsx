@@ -1,16 +1,26 @@
-import { PlannedFeatureView } from "@/components/planned/planned-feature-view";
+import { getServices } from "@/lib/server/services";
+import { PlannerClient } from "./planner-client";
 
-export default function PlannerPage() {
+export const dynamic = "force-dynamic";
+
+export default async function PlannerPage() {
+  const { projects, providers, chat } = await getServices();
+  const [allProjects, allProviders, initialThreads] = await Promise.all([
+    projects.listProjects({ includeArchived: false }),
+    providers.listProviders(),
+    chat.listThreads(),
+  ]);
+
   return (
-    <PlannedFeatureView
-      title="AI Planner"
-      phase="Planned in Phase 3"
-      description="Prompt-driven product discovery, architecture planning, and task decomposition."
-      capabilities={[
-        "Structured idea-to-PRD and architecture generation grounded in local project specs",
-        "Automated task backlog decomposition with dependency tracking",
-        "Human-in-the-loop approval before writing plans to Markdown or SQLite",
-      ]}
+    <PlannerClient
+      projects={allProjects.map((p) => ({
+        id: p.id,
+        name: p.name,
+        slug: p.slug,
+        hasWorkspacePath: Boolean(p.localWorkspacePath),
+      }))}
+      providers={allProviders}
+      initialThreads={initialThreads}
     />
   );
 }

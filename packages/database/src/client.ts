@@ -62,6 +62,64 @@ const SCHEMA_DDL_STATEMENTS: readonly string[] = [
     updated_at TEXT NOT NULL
   );`,
   `CREATE INDEX IF NOT EXISTS idx_application_settings_scope ON application_settings (scope);`,
+
+  `CREATE TABLE IF NOT EXISTS ai_providers (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'openai_compatible',
+    base_url TEXT NOT NULL,
+    api_key TEXT,
+    default_model TEXT NOT NULL,
+    is_default INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
+    is_enabled INTEGER NOT NULL DEFAULT 1 CHECK (is_enabled IN (0, 1)),
+    last_tested_at TEXT,
+    last_test_status TEXT NOT NULL DEFAULT 'untested',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_ai_providers_is_default ON ai_providers (is_default);`,
+
+  `CREATE TABLE IF NOT EXISTS specifications (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    doc_type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    slug TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    status TEXT NOT NULL DEFAULT 'draft',
+    content_md TEXT NOT NULL,
+    file_path TEXT,
+    approved_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (project_id, slug, version)
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_specifications_project_id ON specifications (project_id);`,
+  `CREATE INDEX IF NOT EXISTS idx_specifications_project_type ON specifications (project_id, doc_type);`,
+
+  `CREATE TABLE IF NOT EXISTS chat_threads (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+    provider_id TEXT REFERENCES ai_providers(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'general',
+    model_override TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_chat_threads_project_id ON chat_threads (project_id);`,
+  `CREATE INDEX IF NOT EXISTS idx_chat_threads_updated_at ON chat_threads (updated_at DESC);`,
+
+  `CREATE TABLE IF NOT EXISTS chat_messages (
+    id TEXT PRIMARY KEY NOT NULL,
+    thread_id TEXT NOT NULL REFERENCES chat_threads(id) ON DELETE CASCADE,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    context_sources_json TEXT,
+    model_used TEXT,
+    created_at TEXT NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_chat_messages_thread_created ON chat_messages (thread_id, created_at ASC);`,
 ];
 
 export function resolveDatabaseUrl(dbPath?: string): string {

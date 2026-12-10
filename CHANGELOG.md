@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Phase 2 AI Planning (`P2-001..P2-006`, `CP-0004`):**
+  - AI Provider Management (Module N): OpenAI-compatible adapter, provider CRUD in Settings, connection testing (`/v1/models`), and strict API key masking/redaction.
+  - Specification Manager (Module C): 14 structured document types, versioning, approval workflow protecting approved specs from silent overwrite, safe local Markdown export, and project-scoped UI (`/projects/[id]/requirements`, `/architecture`, `/ui-ux`, `/roadmap`, `/decisions`).
+  - AI Product Planner & Chat Workspace (Modules B & O): `/planner` with preview-first draft generation + human approval and persistent project-aware chat threads across 7 modes.
 - **Phase 1 Core Application (`P1-001..P1-007`, `CP-0003`):**
   - `pnpm` monorepo workspace with `@mintaai/shared`, `@mintaai/database`, `@mintaai/core`, and `@mintaai/web`.
   - Canonical path boundary validator, sensitive path exclusions (`.env`, `.git`, `.obsidian`, private keys), and Git remote URL credential sanitizer in `@mintaai/shared`.

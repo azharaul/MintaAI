@@ -4,8 +4,16 @@ import { SettingsClient } from "./settings-client";
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const { settings } = await getServices();
-  const initialSettings = await settings.listSettings();
+  const { settings, providers } = await getServices();
+  const [initialSettings, initialProviders] = await Promise.all([
+    settings.listSettings(),
+    providers.listProviders(),
+  ]);
 
-  return <SettingsClient initialSettings={initialSettings} />;
+  return (
+    <SettingsClient
+      initialSettings={initialSettings}
+      initialProviders={initialProviders}
+    />
+  );
 }
