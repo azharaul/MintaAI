@@ -5,15 +5,30 @@ import {
   listProviders,
   listSettings,
   listSkillRows,
+  verifySqliteFileIntegrity,
   type AppDatabase,
 } from "@mintaai/database";
 import { nowUtc, redactSecret, validatePathWithinRoot } from "@mintaai/shared";
 import { ActivityService } from "./activity.service";
+import { CoreServiceError } from "./errors";
 
 export interface BackupEntry {
   filename: string;
   sizeBytes: number;
   createdAt: string;
+}
+
+export interface BackupVerificationResult {
+  filename: string;
+  ok: boolean;
+  integrityResult: string;
+  tableCounts: {
+    projects: number;
+    tasks: number;
+    memories: number;
+    checkpoints: number;
+  };
+  verifiedAt: string;
 }
 
 export interface WorkspaceSnapshot {
@@ -110,6 +125,44 @@ export class BackupService {
       filename,
       sizeBytes: stat.size,
       createdAt: nowUtc(),
+    };
+  }
+
+  /**
+   * Verifies a backup SQLite file inside the canonical backup directory using
+   * PRAGMA integrity_check and returns core table row counts.
+   */
+  async verifyBackup(filename: string): Promise<BackupVerificationResult> {
+    if (
+      !filename ||
+      !filename.endsWith(".db") ||
+      filename.includes("/") ||
+      filename.includes("\\") ||
+      filename.includes("..")
+    ) {
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Backup filename must be a plain .db file inside the backup directory",
+        400,
+      );
+    }
+
+    const targetPath = await validatePathWithinRoot(this.backupDir, filename);
+    if (!fs.existsSync(targetPath)) {
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Backup file "${filename}" was not found`,
+        404,
+      );
+    }
+
+    const check = await verifySqliteFileIntegrity(targetPath);
+    return {
+      filename,
+      ok: check.ok,
+      integrityResult: check.integrityResult,
+      tableCounts: check.tableCounts,
+      verifiedAt: nowUtc(),
     };
   }
 

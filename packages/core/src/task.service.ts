@@ -15,7 +15,7 @@ import {
   updateTaskRow,
   type AppDatabase,
   type TaskRow,
-} from '@mintaai/database';
+} from "@mintaai/database";
 import {
   addTaskDependencyInputSchema,
   claimTaskInputSchema,
@@ -35,9 +35,9 @@ import {
   type TaskWithDependencies,
   type UpdateMilestoneInput,
   type UpdateTaskInput,
-} from '@mintaai/shared';
-import { ActivityService } from './activity.service';
-import { CoreServiceError } from './errors';
+} from "@mintaai/shared";
+import { ActivityService } from "./activity.service";
+import { CoreServiceError } from "./errors";
 
 function safeParseCriteria(raw: string): string[] {
   try {
@@ -51,7 +51,10 @@ function safeParseCriteria(raw: string): string[] {
 export class TaskService {
   private readonly activity: ActivityService;
 
-  constructor(private readonly db: AppDatabase, activityService?: ActivityService) {
+  constructor(
+    private readonly db: AppDatabase,
+    activityService?: ActivityService,
+  ) {
     this.activity = activityService ?? new ActivityService(db);
   }
 
@@ -61,21 +64,33 @@ export class TaskService {
     return listMilestonesByProject(this.db, projectId);
   }
 
-  async createMilestone(projectId: string, input: CreateMilestoneInput): Promise<Milestone> {
+  async createMilestone(
+    projectId: string,
+    input: CreateMilestoneInput,
+  ): Promise<Milestone> {
     const parsed = createMilestoneInputSchema.safeParse(input);
     if (!parsed.success) {
-      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid milestone payload', 400, {
-        issues: parsed.error.issues,
-      });
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Invalid milestone payload",
+        400,
+        {
+          issues: parsed.error.issues,
+        },
+      );
     }
 
     const project = await getProjectByIdRepo(this.db, projectId);
     if (!project) {
-      throw new CoreServiceError('NOT_FOUND', `Project "${projectId}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Project "${projectId}" was not found`,
+        404,
+      );
     }
 
     const created = await createMilestoneRow(this.db, {
-      id: generateId('mls'),
+      id: generateId("mls"),
       projectId,
       title: parsed.data.title,
       description: parsed.data.description ?? null,
@@ -86,9 +101,9 @@ export class TaskService {
 
     await this.activity.record({
       projectId,
-      actorType: 'user',
-      action: 'milestone.created',
-      entityType: 'milestone',
+      actorType: "user",
+      action: "milestone.created",
+      entityType: "milestone",
       entityId: created.id,
       summary: `Created milestone "${created.title}"`,
     });
@@ -96,22 +111,38 @@ export class TaskService {
     return created;
   }
 
-  async updateMilestone(id: string, input: UpdateMilestoneInput): Promise<Milestone> {
+  async updateMilestone(
+    id: string,
+    input: UpdateMilestoneInput,
+  ): Promise<Milestone> {
     const parsed = updateMilestoneInputSchema.safeParse(input);
     if (!parsed.success) {
-      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid milestone update payload', 400, {
-        issues: parsed.error.issues,
-      });
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Invalid milestone update payload",
+        400,
+        {
+          issues: parsed.error.issues,
+        },
+      );
     }
 
     const existing = await getMilestoneById(this.db, id);
     if (!existing) {
-      throw new CoreServiceError('NOT_FOUND', `Milestone "${id}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Milestone "${id}" was not found`,
+        404,
+      );
     }
 
     const updated = await updateMilestoneRow(this.db, id, parsed.data);
     if (!updated) {
-      throw new CoreServiceError('NOT_FOUND', `Milestone "${id}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Milestone "${id}" was not found`,
+        404,
+      );
     }
 
     return updated;
@@ -120,14 +151,21 @@ export class TaskService {
   async deleteMilestone(id: string): Promise<void> {
     const existing = await getMilestoneById(this.db, id);
     if (!existing) {
-      throw new CoreServiceError('NOT_FOUND', `Milestone "${id}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Milestone "${id}" was not found`,
+        404,
+      );
     }
     await deleteMilestoneRow(this.db, id);
   }
 
   // --- Tasks ---
 
-  private async hydrateTasks(projectId: string, rows: TaskRow[]): Promise<TaskWithDependencies[]> {
+  private async hydrateTasks(
+    projectId: string,
+    rows: TaskRow[],
+  ): Promise<TaskWithDependencies[]> {
     const allProjectTasks = await listTasksByProject(this.db, projectId);
     const statusById = new Map(allProjectTasks.map((t) => [t.id, t.status]));
     const allIds = allProjectTasks.map((t) => t.id);
@@ -142,7 +180,9 @@ export class TaskService {
 
     return rows.map((row) => {
       const dependsOn = depsByTask.get(row.id) ?? [];
-      const blockedBy = dependsOn.filter((depId) => statusById.get(depId) !== 'done');
+      const blockedBy = dependsOn.filter(
+        (depId) => statusById.get(depId) !== "done",
+      );
       return {
         ...row,
         acceptanceCriteria: safeParseCriteria(row.acceptanceCriteriaJson),
@@ -167,25 +207,37 @@ export class TaskService {
     return hydrated ?? null;
   }
 
-  async createTask(projectId: string, input: CreateTaskInput): Promise<TaskWithDependencies> {
+  async createTask(
+    projectId: string,
+    input: CreateTaskInput,
+  ): Promise<TaskWithDependencies> {
     const parsed = createTaskInputSchema.safeParse(input);
     if (!parsed.success) {
-      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid task payload', 400, {
-        issues: parsed.error.issues,
-      });
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Invalid task payload",
+        400,
+        {
+          issues: parsed.error.issues,
+        },
+      );
     }
 
     const project = await getProjectByIdRepo(this.db, projectId);
     if (!project) {
-      throw new CoreServiceError('NOT_FOUND', `Project "${projectId}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Project "${projectId}" was not found`,
+        404,
+      );
     }
 
     if (parsed.data.milestoneId) {
       const ms = await getMilestoneById(this.db, parsed.data.milestoneId);
       if (!ms || ms.projectId !== projectId) {
         throw new CoreServiceError(
-          'VALIDATION_ERROR',
-          'Milestone does not exist in this project',
+          "VALIDATION_ERROR",
+          "Milestone does not exist in this project",
           400,
         );
       }
@@ -196,14 +248,14 @@ export class TaskService {
     if (!code) {
       const existingCodes = new Set(existing.map((t) => t.code.toUpperCase()));
       let seq = existing.length + 1;
-      while (existingCodes.has(`TSK-${String(seq).padStart(3, '0')}`)) {
+      while (existingCodes.has(`TSK-${String(seq).padStart(3, "0")}`)) {
         seq += 1;
       }
-      code = `TSK-${String(seq).padStart(3, '0')}`;
+      code = `TSK-${String(seq).padStart(3, "0")}`;
     }
 
     const created = await createTaskRow(this.db, {
-      id: generateId('tsk'),
+      id: generateId("tsk"),
       projectId,
       milestoneId: parsed.data.milestoneId ?? null,
       code,
@@ -216,9 +268,9 @@ export class TaskService {
 
     await this.activity.record({
       projectId,
-      actorType: 'user',
-      action: 'task.created',
-      entityType: 'task',
+      actorType: "user",
+      action: "task.created",
+      entityType: "task",
       entityId: created.id,
       summary: `Created task ${created.code}: "${created.title}" (${created.priority})`,
     });
@@ -227,39 +279,60 @@ export class TaskService {
     return hydrated!;
   }
 
-  async updateTask(taskId: string, input: UpdateTaskInput): Promise<TaskWithDependencies> {
+  async updateTask(
+    taskId: string,
+    input: UpdateTaskInput,
+  ): Promise<TaskWithDependencies> {
     const parsed = updateTaskInputSchema.safeParse(input);
     if (!parsed.success) {
-      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid task update payload', 400, {
-        issues: parsed.error.issues,
-      });
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Invalid task update payload",
+        400,
+        {
+          issues: parsed.error.issues,
+        },
+      );
     }
 
     const existing = await getTaskByIdRepo(this.db, taskId);
     if (!existing) {
-      throw new CoreServiceError('NOT_FOUND', `Task "${taskId}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Task "${taskId}" was not found`,
+        404,
+      );
     }
 
     const patch: Parameters<typeof updateTaskRow>[2] = {};
-    if (parsed.data.milestoneId !== undefined) patch.milestoneId = parsed.data.milestoneId;
+    if (parsed.data.milestoneId !== undefined)
+      patch.milestoneId = parsed.data.milestoneId;
     if (parsed.data.title !== undefined) patch.title = parsed.data.title;
-    if (parsed.data.description !== undefined) patch.description = parsed.data.description;
+    if (parsed.data.description !== undefined)
+      patch.description = parsed.data.description;
     if (parsed.data.status !== undefined) patch.status = parsed.data.status;
-    if (parsed.data.priority !== undefined) patch.priority = parsed.data.priority;
+    if (parsed.data.priority !== undefined)
+      patch.priority = parsed.data.priority;
     if (parsed.data.acceptanceCriteria !== undefined) {
-      patch.acceptanceCriteriaJson = JSON.stringify(parsed.data.acceptanceCriteria);
+      patch.acceptanceCriteriaJson = JSON.stringify(
+        parsed.data.acceptanceCriteria,
+      );
     }
 
     const updated = await updateTaskRow(this.db, taskId, patch);
     if (!updated) {
-      throw new CoreServiceError('NOT_FOUND', `Task "${taskId}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Task "${taskId}" was not found`,
+        404,
+      );
     }
 
     await this.activity.record({
       projectId: updated.projectId,
-      actorType: 'user',
-      action: 'task.updated',
-      entityType: 'task',
+      actorType: "user",
+      action: "task.updated",
+      entityType: "task",
       entityId: updated.id,
       summary: `Updated task ${updated.code} (status: ${updated.status}, priority: ${updated.priority})`,
     });
@@ -271,14 +344,18 @@ export class TaskService {
   async deleteTask(taskId: string): Promise<void> {
     const existing = await getTaskByIdRepo(this.db, taskId);
     if (!existing) {
-      throw new CoreServiceError('NOT_FOUND', `Task "${taskId}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Task "${taskId}" was not found`,
+        404,
+      );
     }
     await deleteTaskRow(this.db, taskId);
     await this.activity.record({
       projectId: existing.projectId,
-      actorType: 'user',
-      action: 'task.deleted',
-      entityType: 'task',
+      actorType: "user",
+      action: "task.deleted",
+      entityType: "task",
       entityId: existing.id,
       summary: `Deleted task ${existing.code}: "${existing.title}"`,
     });
@@ -286,22 +363,34 @@ export class TaskService {
 
   // --- Single-Owner Claim & Release ---
 
-  async claimTask(taskId: string, ownerInput: { owner: string }): Promise<TaskWithDependencies> {
+  async claimTask(
+    taskId: string,
+    ownerInput: { owner: string },
+  ): Promise<TaskWithDependencies> {
     const parsed = claimTaskInputSchema.safeParse(ownerInput);
     if (!parsed.success) {
-      throw new CoreServiceError('VALIDATION_ERROR', 'Owner is required to claim a task', 400, {
-        issues: parsed.error.issues,
-      });
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Owner is required to claim a task",
+        400,
+        {
+          issues: parsed.error.issues,
+        },
+      );
     }
 
     const task = await this.getTaskById(taskId);
     if (!task) {
-      throw new CoreServiceError('NOT_FOUND', `Task "${taskId}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Task "${taskId}" was not found`,
+        404,
+      );
     }
 
-    if (task.status === 'done' || task.status === 'cancelled') {
+    if (task.status === "done" || task.status === "cancelled") {
       throw new CoreServiceError(
-        'CONFLICT',
+        "CONFLICT",
         `Cannot claim task ${task.code} because it is already ${task.status}`,
         409,
       );
@@ -309,7 +398,7 @@ export class TaskService {
 
     if (task.claimedBy && task.claimedBy !== parsed.data.owner) {
       throw new CoreServiceError(
-        'CONFLICT',
+        "CONFLICT",
         `Task ${task.code} is already claimed by "${task.claimedBy}"`,
         409,
       );
@@ -317,14 +406,16 @@ export class TaskService {
 
     if (task.blockedBy.length > 0) {
       throw new CoreServiceError(
-        'CONFLICT',
+        "CONFLICT",
         `Task ${task.code} is blocked by ${task.blockedBy.length} incomplete dependency task(s)`,
         409,
       );
     }
 
     const nextStatus: TaskStatus =
-      task.status === 'backlog' || task.status === 'ready' ? 'in_progress' : task.status;
+      task.status === "backlog" || task.status === "ready"
+        ? "in_progress"
+        : task.status;
 
     const updated = await updateTaskRow(this.db, taskId, {
       claimedBy: parsed.data.owner,
@@ -334,9 +425,9 @@ export class TaskService {
 
     await this.activity.record({
       projectId: task.projectId,
-      actorType: 'agent',
-      action: 'task.claimed',
-      entityType: 'task',
+      actorType: "agent",
+      action: "task.claimed",
+      entityType: "task",
       entityId: task.id,
       summary: `${parsed.data.owner} claimed task ${task.code}`,
     });
@@ -345,22 +436,29 @@ export class TaskService {
     return hydrated!;
   }
 
-  async releaseTask(taskId: string, owner?: string): Promise<TaskWithDependencies> {
+  async releaseTask(
+    taskId: string,
+    owner?: string,
+  ): Promise<TaskWithDependencies> {
     const existing = await getTaskByIdRepo(this.db, taskId);
     if (!existing) {
-      throw new CoreServiceError('NOT_FOUND', `Task "${taskId}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Task "${taskId}" was not found`,
+        404,
+      );
     }
 
     if (owner && existing.claimedBy && existing.claimedBy !== owner) {
       throw new CoreServiceError(
-        'CONFLICT',
+        "CONFLICT",
         `Task ${existing.code} is claimed by "${existing.claimedBy}", not "${owner}"`,
         409,
       );
     }
 
     const nextStatus: TaskStatus =
-      existing.status === 'in_progress' ? 'ready' : existing.status;
+      existing.status === "in_progress" ? "ready" : existing.status;
 
     const updated = await updateTaskRow(this.db, taskId, {
       claimedBy: null,
@@ -370,9 +468,9 @@ export class TaskService {
 
     await this.activity.record({
       projectId: existing.projectId,
-      actorType: 'user',
-      action: 'task.released',
-      entityType: 'task',
+      actorType: "user",
+      action: "task.released",
+      entityType: "task",
       entityId: existing.id,
       summary: `Released claim on task ${existing.code}`,
     });
@@ -389,21 +487,30 @@ export class TaskService {
   ): Promise<TaskWithDependencies> {
     const parsed = addTaskDependencyInputSchema.safeParse(input);
     if (!parsed.success) {
-      throw new CoreServiceError('VALIDATION_ERROR', 'dependsOnTaskId is required', 400, {
-        issues: parsed.error.issues,
-      });
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "dependsOnTaskId is required",
+        400,
+        {
+          issues: parsed.error.issues,
+        },
+      );
     }
 
     const task = await getTaskByIdRepo(this.db, taskId);
     const depTask = await getTaskByIdRepo(this.db, parsed.data.dependsOnTaskId);
     if (!task || !depTask) {
-      throw new CoreServiceError('NOT_FOUND', 'Task or dependency task was not found', 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        "Task or dependency task was not found",
+        404,
+      );
     }
 
     if (task.projectId !== depTask.projectId) {
       throw new CoreServiceError(
-        'VALIDATION_ERROR',
-        'Dependencies must belong to the same project',
+        "VALIDATION_ERROR",
+        "Dependencies must belong to the same project",
         400,
       );
     }
@@ -416,7 +523,7 @@ export class TaskService {
 
     if (wouldCreateDependencyCycle(existingEdges, taskId, depTask.id)) {
       throw new CoreServiceError(
-        'DEPENDENCY_CYCLE',
+        "DEPENDENCY_CYCLE",
         `Adding dependency ${task.code} -> ${depTask.code} would create a dependency cycle`,
         409,
       );
@@ -427,10 +534,17 @@ export class TaskService {
     return refreshed!;
   }
 
-  async removeDependency(taskId: string, dependsOnTaskId: string): Promise<TaskWithDependencies> {
+  async removeDependency(
+    taskId: string,
+    dependsOnTaskId: string,
+  ): Promise<TaskWithDependencies> {
     const existing = await getTaskByIdRepo(this.db, taskId);
     if (!existing) {
-      throw new CoreServiceError('NOT_FOUND', `Task "${taskId}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Task "${taskId}" was not found`,
+        404,
+      );
     }
     await removeTaskDependencyRow(this.db, taskId, dependsOnTaskId);
     const refreshed = await this.getTaskById(taskId);
@@ -447,7 +561,7 @@ export class TaskService {
     const milestoneById = new Map(allMilestones.map((m) => [m.id, m]));
 
     const openTasks = allTasks.filter(
-      (t) => t.status === 'ready' || t.status === 'backlog',
+      (t) => t.status === "ready" || t.status === "backlog",
     );
     const blockedCount = openTasks.filter((t) => t.blockedBy.length > 0).length;
     const eligible = openTasks.filter(
@@ -466,7 +580,9 @@ export class TaskService {
 
     const ranked = eligible
       .map((t) => {
-        const ms = t.milestoneId ? milestoneById.get(t.milestoneId) ?? null : null;
+        const ms = t.milestoneId
+          ? (milestoneById.get(t.milestoneId) ?? null)
+          : null;
         const { score, reasons } = scoreTaskForRecommendation(t, ms);
         return { task: t, score, reasons };
       })
@@ -485,6 +601,134 @@ export class TaskService {
       reasons: winner.reasons,
       eligibleCount: eligible.length,
       blockedCount,
+    };
+  }
+
+  // --- Change-Impact Analysis (DAG Reverse Traversal) ---
+
+  async analyzeTaskImpact(taskId: string): Promise<{
+    taskId: string;
+    taskCode: string;
+    taskTitle: string;
+    status: TaskStatus;
+    priority: string;
+    upstreamBlockers: Array<{
+      id: string;
+      code: string;
+      title: string;
+      status: TaskStatus;
+    }>;
+    directDependents: Array<{
+      id: string;
+      code: string;
+      title: string;
+      status: TaskStatus;
+    }>;
+    transitiveDependents: Array<{
+      id: string;
+      code: string;
+      title: string;
+      status: TaskStatus;
+      depth: number;
+    }>;
+    impactLevel: "low" | "medium" | "high";
+  }> {
+    const target = await this.getTaskById(taskId);
+    if (!target) {
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Task "${taskId}" was not found`,
+        404,
+      );
+    }
+
+    const allTasks = await this.listTasks(target.projectId);
+    const byId = new Map(allTasks.map((t) => [t.id, t]));
+
+    // Build reverse adjacency: prereqId -> list of tasks that depend on prereqId
+    const reverseAdj = new Map<string, string[]>();
+    for (const t of allTasks) {
+      for (const prereqId of t.dependsOn) {
+        const list = reverseAdj.get(prereqId) ?? [];
+        list.push(t.id);
+        reverseAdj.set(prereqId, list);
+      }
+    }
+
+    const upstreamBlockers = target.blockedBy
+      .map((id) => byId.get(id))
+      .filter((t): t is TaskWithDependencies => Boolean(t))
+      .map((t) => ({
+        id: t.id,
+        code: t.code,
+        title: t.title,
+        status: t.status,
+      }));
+
+    const directIds = reverseAdj.get(target.id) ?? [];
+    const directDependents = directIds
+      .map((id) => byId.get(id))
+      .filter((t): t is TaskWithDependencies => Boolean(t))
+      .map((t) => ({
+        id: t.id,
+        code: t.code,
+        title: t.title,
+        status: t.status,
+      }));
+
+    // BFS for all transitive downstream dependents
+    const visited = new Set<string>([target.id]);
+    const queue: Array<{ id: string; depth: number }> = directIds.map((id) => ({
+      id,
+      depth: 1,
+    }));
+    const transitiveDependents: Array<{
+      id: string;
+      code: string;
+      title: string;
+      status: TaskStatus;
+      depth: number;
+    }> = [];
+
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      if (visited.has(current.id)) continue;
+      visited.add(current.id);
+      const node = byId.get(current.id);
+      if (node) {
+        transitiveDependents.push({
+          id: node.id,
+          code: node.code,
+          title: node.title,
+          status: node.status,
+          depth: current.depth,
+        });
+      }
+      for (const nextId of reverseAdj.get(current.id) ?? []) {
+        if (!visited.has(nextId)) {
+          queue.push({ id: nextId, depth: current.depth + 1 });
+        }
+      }
+    }
+
+    const impactLevel: "low" | "medium" | "high" =
+      transitiveDependents.length >= 3 ||
+      (transitiveDependents.length >= 1 && target.priority === "critical")
+        ? "high"
+        : transitiveDependents.length >= 1
+          ? "medium"
+          : "low";
+
+    return {
+      taskId: target.id,
+      taskCode: target.code,
+      taskTitle: target.title,
+      status: target.status,
+      priority: target.priority,
+      upstreamBlockers,
+      directDependents,
+      transitiveDependents,
+      impactLevel,
     };
   }
 }

@@ -1,8 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { DatabaseBackup, Download, HardDrive } from "lucide-react";
-import type { BackupEntry } from "@mintaai/core";
+import {
+  CheckCircle2,
+  DatabaseBackup,
+  Download,
+  HardDrive,
+  ShieldCheck,
+} from "lucide-react";
+import type { BackupEntry, BackupVerificationResult } from "@mintaai/core";
 
 interface BackupPanelProps {
   initialBackups: BackupEntry[];
@@ -11,6 +17,10 @@ interface BackupPanelProps {
 export function BackupPanel({ initialBackups }: BackupPanelProps) {
   const [backups, setBackups] = useState<BackupEntry[]>(initialBackups);
   const [busy, setBusy] = useState(false);
+  const [verifyingFile, setVerifyingFile] = useState<string | null>(null);
+  const [verifiedMap, setVerifiedMap] = useState<
+    Record<string, BackupVerificationResult>
+  >({});
   const [message, setMessage] = useState<string | null>(null);
 
   async function handleCreateBackup() {
@@ -34,6 +44,32 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
     }
   }
 
+  async function handleVerifyBackup(filename: string) {
+    setVerifyingFile(filename);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/backups/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename }),
+      });
+      const json = await res.json();
+      if (res.ok && json.verification) {
+        const v = json.verification as BackupVerificationResult;
+        setVerifiedMap((prev) => ({ ...prev, [filename]: v }));
+        setMessage(
+          `Integrity check for "${filename}": ${v.integrityResult.toUpperCase()} (${v.tableCounts.projects} projects, ${v.tableCounts.tasks} tasks, ${v.tableCounts.memories} memories).`,
+        );
+      } else {
+        setMessage(json?.error?.message ?? "Backup verification failed.");
+      }
+    } catch {
+      setMessage("Network error while verifying backup.");
+    } finally {
+      setVerifyingFile(null);
+    }
+  }
+
   return (
     <section className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -45,8 +81,9 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
             </h2>
           </div>
           <p className="mt-1 text-xs text-[var(--color-subtext0)]">
-            Create an online WAL-safe SQLite backup via <code>VACUUM INTO</code>{" "}
-            or export a secret-redacted JSON workspace snapshot.
+            Create an online WAL-safe SQLite backup via <code>VACUUM INTO</code>
+            , verify integrity with <code>PRAGMA integrity_check</code>, or
+            export a secret-redacted JSON snapshot.
           </p>
         </div>
 
@@ -83,20 +120,42 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
         </p>
       ) : (
         <div className="space-y-1.5">
-          {backups.slice(0, 6).map((b) => (
-            <div
-              key={b.filename}
-              className="flex items-center justify-between rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs"
-            >
-              <span className="font-mono text-[var(--color-text)]">
-                {b.filename}
-              </span>
-              <span className="text-[var(--color-subtext0)]">
-                {Math.max(1, Math.round(b.sizeBytes / 1024))} KB ·{" "}
-                {new Date(b.createdAt).toLocaleString()}
-              </span>
-            </div>
-          ))}
+          {backups.slice(0, 6).map((b) => {
+            const verified = verifiedMap[b.filename];
+            return (
+              <div
+                key={b.filename}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="truncate font-mono text-[var(--color-text)]">
+                    {b.filename}
+                  </span>
+                  {verified?.ok && (
+                    <span className="inline-flex items-center gap-1 rounded bg-[var(--color-green)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-green)]">
+                      <CheckCircle2 className="h-3 w-3" />
+                      OK
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-[var(--color-subtext0)]">
+                    {Math.max(1, Math.round(b.sizeBytes / 1024))} KB ·{" "}
+                    {new Date(b.createdAt).toLocaleString()}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={verifyingFile === b.filename}
+                    onClick={() => handleVerifyBackup(b.filename)}
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2 py-1 text-[11px] font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)] disabled:opacity-50"
+                  >
+                    <ShieldCheck className="h-3 w-3 text-[var(--color-teal)]" />
+                    {verifyingFile === b.filename ? "Checking..." : "Verify"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

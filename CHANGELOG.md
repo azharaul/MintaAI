@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Backup Integrity Verification & Task Change-Impact Analyzer (`CP-0013`):**
+  - Added `verifySqliteFileIntegrity` in `@mintaai/database` and `BackupService.verifyBackup` in `@mintaai/core` running `PRAGMA integrity_check` and returning core table counts while strictly rejecting traversal filenames.
+  - Added `POST /api/backups/verify` and one-click **Verify** integrity check badges in `/settings` (`BackupPanel`).
+  - Added `TaskService.analyzeTaskImpact` (multi-hop reverse-DAG BFS blast radius + upstream blocker report) and `GET /api/tasks/[taskId]/impact`.
+  - Added `phase7-impact-and-verify.integration.test.ts` (46 total passing Vitest tests, 59 Next.js routes, 0 warnings).
 - **Post-MVP `AGENTS.md` Generator & Atomic Workspace Exporter (`CP-0012`):**
   - Added `AgentRuntimeService.generateAgentsMd` and `exportAgentsMdToWorkspace` in `@mintaai/core` synthesizing verified project memories, enabled skills, recommended next task, and Zed MCP config into a repo-ready `AGENTS.md` (with atomic temp+rename write strictly inside the canonical workspace boundary).
   - Added `GET`/`POST /api/projects/[id]/agents-md` REST endpoints and integrated the `AGENTS.md` Generator & Exporter panel into `/agents` (MCP Bridge tab).

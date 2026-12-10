@@ -333,3 +333,55 @@ export async function createDatabase(dbPath?: string): Promise<AppDatabase> {
 export function closeDatabase(db: AppDatabase): void {
   db.$client.close();
 }
+
+export interface SqliteIntegrityCheckResult {
+  ok: boolean;
+  integrityResult: string;
+  tableCounts: {
+    projects: number;
+    tasks: number;
+    memories: number;
+    checkpoints: number;
+  };
+}
+
+export async function verifySqliteFileIntegrity(
+  filePath: string,
+): Promise<SqliteIntegrityCheckResult> {
+  const url = resolveDatabaseUrl(filePath);
+  const client = createClient({ url });
+  try {
+    const check = await client.execute("PRAGMA integrity_check;");
+    const firstRow = check.rows[0] as Record<string, unknown> | undefined;
+    const integrityResult = String(
+      firstRow ? Object.values(firstRow)[0] : "unknown",
+    );
+
+    const safeCount = async (tableName: string): Promise<number> => {
+      try {
+        const res = await client.execute(
+          `SELECT COUNT(*) AS cnt FROM ${tableName};`,
+        );
+        const row = res.rows[0] as Record<string, unknown> | undefined;
+        return Number(row ? Object.values(row)[0] : 0);
+      } catch {
+        return 0;
+      }
+    };
+
+    const [projects, tasks, memories, checkpoints] = await Promise.all([
+      safeCount("projects"),
+      safeCount("tasks"),
+      safeCount("memory_items"),
+      safeCount("checkpoints"),
+    ]);
+
+    return {
+      ok: integrityResult.toLowerCase() === "ok",
+      integrityResult,
+      tableCounts: { projects, tasks, memories, checkpoints },
+    };
+  } finally {
+    client.close();
+  }
+}
