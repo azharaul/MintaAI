@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Change-Impact UI Panel & MCP `mintaai_analyze_impact` Tool (`CP-0014`):**
+  - Exposed `mintaai_analyze_impact` as the 7th live MCP JSON-RPC 2.0 tool in `/api/mcp` (`AgentRuntimeService`) so Zed and external AI agents can inspect task reverse-DAG blast radius and upstream blockers.
+  - Added an inline **Change-Impact Analysis** panel and per-task **Impact** inspector button inside `/projects/[id]/tasks` showing severity badges (`high`/`medium`/`low`), upstream blockers, and multi-hop downstream dependents.
+  - Extended `phase7-impact-and-verify.integration.test.ts` to verify live MCP `mintaai_analyze_impact` invocation.
 - **Post-MVP Backup Integrity Verification & Task Change-Impact Analyzer (`CP-0013`):**
   - Added `verifySqliteFileIntegrity` in `@mintaai/database` and `BackupService.verifyBackup` in `@mintaai/core` running `PRAGMA integrity_check` and returning core table counts while strictly rejecting traversal filenames.
   - Added `POST /api/backups/verify` and one-click **Verify** integrity check badges in `/settings` (`BackupPanel`).

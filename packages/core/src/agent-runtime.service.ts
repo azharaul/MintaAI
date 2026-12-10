@@ -144,6 +144,18 @@ const MCP_TOOLS = [
       required: ["projectId", "kind", "status", "summary"],
     },
   },
+  {
+    name: "mintaai_analyze_impact",
+    description:
+      "Analyze reverse-DAG change impact, upstream blockers, and transitive downstream dependents for a task.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        taskId: { type: "string" },
+      },
+      required: ["taskId"],
+    },
+  },
 ] as const;
 
 export class AgentRuntimeService {
@@ -766,6 +778,8 @@ export class AgentRuntimeService {
           summary: String(args.summary ?? ""),
           recordedBy: "mcp-agent",
         });
+      case "mintaai_analyze_impact":
+        return this.tasks.analyzeTaskImpact(String(args.taskId ?? ""));
       default:
         throw new CoreServiceError(
           "NOT_FOUND",

@@ -2,9 +2,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { closeDatabase, createDatabase, type AppDatabase } from "@mintaai/database";
+import {
+  closeDatabase,
+  createDatabase,
+  type AppDatabase,
+} from "@mintaai/database";
 import { ActivityService } from "../activity.service";
+import { AgentRuntimeService } from "../agent-runtime.service";
 import { BackupService } from "../backup.service";
+import { KnowledgeService } from "../knowledge.service";
 import { ProjectService } from "../project.service";
 import { TaskService } from "../task.service";
 
@@ -43,7 +49,9 @@ describe("Phase 7 Backup Integrity Verification & Task Change-Impact Analysis", 
     const tasks = new TaskService(db, activity);
     const backups = new BackupService(db, activity, backupDir);
 
-    const project = await projects.createProject({ name: "Backup Verify Project" });
+    const project = await projects.createProject({
+      name: "Backup Verify Project",
+    });
     await tasks.createTask(project.id, {
       title: "Seeded task for backup count",
       priority: "medium",
@@ -70,7 +78,9 @@ describe("Phase 7 Backup Integrity Verification & Task Change-Impact Analysis", 
     const projects = new ProjectService(db, activity);
     const tasks = new TaskService(db, activity);
 
-    const project = await projects.createProject({ name: "Impact DAG Project" });
+    const project = await projects.createProject({
+      name: "Impact DAG Project",
+    });
     const t1 = await tasks.createTask(project.id, {
       title: "Core Schema",
       priority: "high",
@@ -111,5 +121,24 @@ describe("Phase 7 Backup Integrity Verification & Task Change-Impact Analysis", 
     expect(t2Impact.upstreamBlockers.map((b) => b.id)).toEqual([t1.id]);
     expect(t2Impact.transitiveDependents).toHaveLength(2);
     expect(t2Impact.impactLevel).toBe("medium");
+
+    // Verify MCP tool exposure for mintaai_analyze_impact
+    const knowledge = new KnowledgeService(db, activity);
+    const agents = new AgentRuntimeService(db, activity, tasks, knowledge);
+    const mcpRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "impact-1",
+      method: "tools/call",
+      params: { name: "mintaai_analyze_impact", arguments: { taskId: t1.id } },
+    });
+    expect(mcpRes.error).toBeUndefined();
+    const contentText = (mcpRes.result as { content: Array<{ text: string }> })
+      .content[0]!.text;
+    const parsedImpact = JSON.parse(contentText) as {
+      impactLevel: string;
+      transitiveDependents: unknown[];
+    };
+    expect(parsedImpact.impactLevel).toBe("high");
+    expect(parsedImpact.transitiveDependents).toHaveLength(3);
   });
 });

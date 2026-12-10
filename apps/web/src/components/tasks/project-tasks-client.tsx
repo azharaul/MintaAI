@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   CheckSquare,
   Compass,
+  GitBranch,
   Link2,
   Lock,
   Plus,
@@ -11,6 +12,7 @@ import {
   Sparkles,
   Trash2,
   Unlock,
+  X,
 } from "lucide-react";
 import type {
   Milestone,
@@ -78,6 +80,44 @@ export function ProjectTasksClient({
   const [milestoneFilter, setMilestoneFilter] = useState<string>("");
   const [ownerName, setOwnerName] = useState("lead-agent");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Change-Impact Inspector
+  const [impactLoadingId, setImpactLoadingId] = useState<string | null>(null);
+  const [impactReport, setImpactReport] = useState<{
+    taskId: string;
+    taskCode: string;
+    taskTitle: string;
+    impactLevel: "low" | "medium" | "high";
+    upstreamBlockers: Array<{
+      id: string;
+      code: string;
+      title: string;
+      status: TaskStatus;
+    }>;
+    transitiveDependents: Array<{
+      id: string;
+      code: string;
+      title: string;
+      status: TaskStatus;
+      depth: number;
+    }>;
+  } | null>(null);
+
+  async function handleInspectImpact(taskId: string) {
+    setImpactLoadingId(taskId);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/tasks/${taskId}/impact`);
+      const json = await res.json();
+      if (!res.ok) {
+        setErrorMsg(json?.error?.message ?? "Failed to analyze task impact");
+      } else {
+        setImpactReport(json.impact ?? null);
+      }
+    } finally {
+      setImpactLoadingId(null);
+    }
+  }
 
   // New Task form
   const [newTitle, setNewTitle] = useState("");
@@ -354,15 +394,16 @@ export function ProjectTasksClient({
                     — {recommendation.task.title}
                   </p>
                   <p className="mt-1 text-xs text-[var(--color-subtext0)]">
-                    Score {recommendation.score} ({recommendation.reasons.join(", ")}) ·{" "}
+                    Score {recommendation.score} (
+                    {recommendation.reasons.join(", ")}) ·{" "}
                     {recommendation.eligibleCount} eligible ·{" "}
                     {recommendation.blockedCount} blocked
                   </p>
                 </>
               ) : (
                 <p className="mt-0.5 text-sm text-[var(--color-subtext0)]">
-                  No unclaimed unblocked tasks right now ({recommendation.blockedCount}{" "}
-                  blocked).
+                  No unclaimed unblocked tasks right now (
+                  {recommendation.blockedCount} blocked).
                 </p>
               )}
             </div>
@@ -515,6 +556,100 @@ export function ProjectTasksClient({
         </form>
       </div>
 
+      {/* Change-Impact Analysis Panel */}
+      {impactReport && (
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <GitBranch className="h-4 w-4 text-[var(--color-mauve)]" />
+              <h3 className="text-sm font-semibold text-[var(--color-text)]">
+                Change-Impact Analysis —{" "}
+                <span className="font-mono text-[var(--color-lavender)]">
+                  {impactReport.taskCode}
+                </span>{" "}
+                {impactReport.taskTitle}
+              </h3>
+              <span
+                className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                  impactReport.impactLevel === "high"
+                    ? "bg-[var(--color-red)]/15 text-[var(--color-red)]"
+                    : impactReport.impactLevel === "medium"
+                      ? "bg-[var(--color-yellow)]/15 text-[var(--color-yellow)]"
+                      : "bg-[var(--color-green)]/15 text-[var(--color-green)]"
+                }`}
+              >
+                {impactReport.impactLevel} impact
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setImpactReport(null)}
+              aria-label="Close impact panel"
+              className="rounded p-1 text-[var(--color-subtext0)] hover:bg-[var(--color-surface0)] hover:text-[var(--color-text)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 text-xs">
+            <div className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] p-3 space-y-1.5">
+              <p className="font-semibold text-[var(--color-subtext1)]">
+                Upstream Blockers ({impactReport.upstreamBlockers.length})
+              </p>
+              {impactReport.upstreamBlockers.length === 0 ? (
+                <p className="text-[var(--color-subtext0)]">
+                  No unfinished upstream blockers.
+                </p>
+              ) : (
+                impactReport.upstreamBlockers.map((b) => (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between gap-2"
+                  >
+                    <span className="truncate text-[var(--color-text)]">
+                      <span className="font-mono text-[var(--color-red)]">
+                        {b.code}
+                      </span>{" "}
+                      {b.title}
+                    </span>
+                    <span className="text-[11px] text-[var(--color-subtext0)]">
+                      {b.status}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] p-3 space-y-1.5">
+              <p className="font-semibold text-[var(--color-subtext1)]">
+                Downstream Blast Radius (
+                {impactReport.transitiveDependents.length})
+              </p>
+              {impactReport.transitiveDependents.length === 0 ? (
+                <p className="text-[var(--color-subtext0)]">
+                  No downstream tasks depend on this task.
+                </p>
+              ) : (
+                impactReport.transitiveDependents.map((d) => (
+                  <div
+                    key={d.id}
+                    className="flex items-center justify-between gap-2"
+                  >
+                    <span className="truncate text-[var(--color-text)]">
+                      <span className="font-mono text-[var(--color-peach)]">
+                        {d.code}
+                      </span>{" "}
+                      {d.title}
+                    </span>
+                    <span className="font-mono text-[11px] text-[var(--color-subtext0)]">
+                      hop {d.depth}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Board or Backlog View */}
       {viewMode === "board" ? (
         <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-5">
@@ -607,6 +742,15 @@ export function ProjectTasksClient({
                             Claim
                           </button>
                         )}
+                        <button
+                          type="button"
+                          disabled={impactLoadingId === t.id}
+                          onClick={() => handleInspectImpact(t.id)}
+                          className="inline-flex items-center gap-1 rounded border border-[var(--color-surface1)] px-2 py-1 text-[11px] text-[var(--color-mauve)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
+                        >
+                          <GitBranch className="h-3 w-3" />
+                          {impactLoadingId === t.id ? "..." : "Impact"}
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -668,9 +812,7 @@ export function ProjectTasksClient({
                     }}
                     className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-2 py-1.5 text-xs text-[var(--color-subtext1)]"
                   >
-                    <option value="">
-                      + Depends on...
-                    </option>
+                    <option value="">+ Depends on...</option>
                     {tasks
                       .filter((other) => other.id !== t.id)
                       .map((other) => (
