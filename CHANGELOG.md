@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Full Control-Plane `/api/health` Entity Telemetry & Live `GET /api/mcp` Discovery Smoke Check (`CP-0062`):**
+  - Expanded `GET /api/health` (`apps/web/src/app/api/health/route.ts`) counts to report all core control-plane entities (`projects`, `tasks`, `specifications`, `knowledgeNotes`, `memories`, `evidenceRuns`, `checkpoints`, `skills`, `mcpTools: 8`) alongside SQLite `journalMode` and `uptimeSeconds`.
+  - Added live assertions in `scripts/smoke-e2e.mjs` (`npx pnpm smoke`) verifying the expanded `/api/health` telemetry counts and `GET /api/mcp` server discovery (`server === "mintaai-mcp"`, 8 tools).
 - **Post-MVP AI Provider Quick Presets & Non-Destructive Enable/Disable Toggle (`CP-0061`):**
   - Added 1-click AI Provider Quick Presets (**Ollama Local**, **LM Studio Local**, **OpenRouter**, **OpenAI**, **Gemini Compat**) in `/settings` (`apps/web/src/app/settings/settings-client.tsx`) pre-filling provider kind, endpoint base URL, and suggested default model without hardcoding secrets.
   - Added non-destructive **Enable / Disable** toggle (`PATCH /api/providers/[id]` with `isEnabled`) and `Disabled` status badge on each configured AI provider card.

@@ -179,8 +179,21 @@ async function run() {
         healthJson.status === "ok" &&
         healthJson.journalMode === "wal" &&
         healthJson.counts?.mcpTools === 8 &&
-        healthJson.counts?.projects >= 1,
+        healthJson.counts?.projects >= 1 &&
+        typeof healthJson.counts?.specifications === "number" &&
+        typeof healthJson.counts?.checkpoints === "number" &&
+        typeof healthJson.counts?.evidenceRuns === "number" &&
+        typeof healthJson.counts?.skills === "number",
       `GET /api/health telemetry invalid: ${JSON.stringify(healthJson)}`,
+    );
+
+    const mcpDiscoverRes = await fetch(`${BASE_URL}/api/mcp`);
+    const mcpDiscoverJson = await mcpDiscoverRes.json();
+    assert(
+      mcpDiscoverRes.ok &&
+        mcpDiscoverJson.server === "mintaai-mcp" &&
+        (mcpDiscoverJson.tools?.length ?? 0) === 8,
+      `GET /api/mcp discovery invalid: ${JSON.stringify(mcpDiscoverJson)}`,
     );
 
     const intRes = await fetch(`${BASE_URL}/api/integrations/status`);
