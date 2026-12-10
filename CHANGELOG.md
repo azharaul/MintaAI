@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Integrations Diagnostics Alignment (`CP-0021`):**
+  - Updated `WorkflowService.getIntegrationsOverview` to accurately report all **8 live MCP tools** and linked Integrations cards directly to `/settings` (WAL backups & audit) and `/agents` (MCP bridge & `AGENTS.md`).
 - **Post-MVP Operator Reference Card & Release Audit Sync (`CP-0020`):**
   - Added an **Operator Shortcuts & Local CLI Reference** card to `/settings` (`apps/web/src/app/settings/page.tsx`) documenting `Ctrl+K` Global Search, the 8-tool `/api/mcp` endpoint, `/api/activity/export`, and `npx pnpm cli` commands.
   - Completed fresh shell-free security audit (0 unsafe `execSync`/`shell: true`/`child_process.exec` matches) and synced `README.md`, `docs/development/PROGRESS.md`, and `docs/development/HANDOVER.md` to exact `CP-0020` state (61 routes, 8 MCP tools, 46/46 Vitest tests, 0 warnings).

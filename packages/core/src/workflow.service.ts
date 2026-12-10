@@ -276,7 +276,7 @@ export class WorkflowService {
         name: "Zed & MCP JSON-RPC 2.0 Bridge",
         category: "editor",
         status: "healthy",
-        summary: `Live MCP server exposing 6 MintaAI tools · ${activeSessions.length} active agent session(s)`,
+        summary: `Live MCP server exposing 8 MintaAI tools · ${activeSessions.length} active agent session(s)`,
         endpointOrPath: "http://127.0.0.1:3000/api/mcp",
       },
       {

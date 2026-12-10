@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 const ACTION_LINK_BY_ID: Record<string, { href: string; label: string }> = {
   "ai-providers": { href: "/settings", label: "Configure in Settings" },
   "obsidian-vaults": { href: "/knowledge", label: "Open Knowledge Hub" },
-  "zed-mcp": { href: "/agents", label: "Inspect MCP Bridge" },
+  "zed-mcp": { href: "/agents", label: "Inspect MCP Bridge & AGENTS.md" },
   "local-git": { href: "/projects", label: "Manage Projects" },
-  "sqlite-wal": { href: "/activity", label: "View Audit Log" },
+  "sqlite-wal": { href: "/settings", label: "Manage Backups & Audit" },
 };
 
 export default async function IntegrationsPage() {
