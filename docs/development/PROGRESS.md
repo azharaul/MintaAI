@@ -3,12 +3,12 @@ id: dev-progress
 title: MintaAI Development Progress
 type: progress
 status: completed
-updated: 2026-12-10T18:10:00Z
+updated: 2026-12-10T18:45:00Z
 ---
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phases 0–7 Complete & Verified (`CP-0009`)** — Ready for user review & merge approval to `main`.
+- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0016`)** — Ready for user review & merge approval to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
 - **Active Integration Branch:** `develop` (synced with `origin/develop`).
 
@@ -19,9 +19,16 @@ updated: 2026-12-10T18:10:00Z
 - [x] **Phase 2 (`CP-0004`, `6c3467a`):** OpenAI-compatible AI Providers, 14-type Specification Manager, AI Product Planner, and Chat Workspace.
 - [x] **Phase 3 (`CP-0005`, `6fd5415`):** Obsidian Vault sync (excluding `.obsidian`/`.git`/`.env`), SQLite FTS5 search + `obsidian://` deep links, atomic note writing, 9-category Persistent Memory.
 - [x] **Phase 4 (`CP-0006`, `d81badf`):** Milestones, Tasks, DAG dependency cycle rejection (`409`), single-owner claim/release locks, deterministic next-task recommendation, Board/Backlog UI.
-- [x] **Phase 5 (`CP-0007`, `46d5aa1`):** Live MCP JSON-RPC 2.0 server (`/api/mcp`, 6 tools), Agent Sessions, Skills Registry + `.agents/skills/<slug>/SKILL.md` export, Verification Evidence Ledger, Zed Handover Packet generator.
+- [x] **Phase 5 (`CP-0007`, `46d5aa1`):** Live MCP JSON-RPC 2.0 server (`/api/mcp`), Agent Sessions, Skills Registry + `.agents/skills/<slug>/SKILL.md` export, Verification Evidence Ledger, Zed Handover Packet generator.
 - [x] **Phase 6 (`CP-0008`, `e8e02f6`):** Persistent Workflow Runs, Git Checkpoint Ledger, Live Integrations Hub (`/integrations`, `/projects/[id]/workflow`).
-- [x] **Phase 7 (`CP-0009`):** Full 42/42 Vitest suite audit, shell-free security audit (0 unsafe `execSync`/`shell: true` calls in app/packages), 53-route production build, 18/18 SSR route HTTP 200 verification, and `README.md` release documentation polish.
+- [x] **Phase 7 (`CP-0009..CP-0010`, `4c5a6c0`, `85fe489`):** Online WAL-safe SQLite Backup (`VACUUM INTO`), secret-redacted JSON snapshot export, full security audit, and release docs.
+- [x] **Post-MVP Polish (`CP-0011..CP-0016`):**
+  - `CP-0011` (`55994ae`): Upgraded Control-Plane Overview KPIs (`/`) & Live `Ctrl+K` Global Search (`/api/search`).
+  - `CP-0012` (`7f675f5`): Project `AGENTS.md` Generator & Atomic Workspace Exporter (`/api/projects/[id]/agents-md`).
+  - `CP-0013` (`235dc88`): SQLite Backup Integrity Verification (`PRAGMA integrity_check`, `/api/backups/verify`) & DAG Task Change-Impact Analyzer (`/api/tasks/[taskId]/impact`).
+  - `CP-0014` (`147ab02`): 7th live MCP tool (`mintaai_analyze_impact`) & Task Change-Impact UI panel in `/projects/[id]/tasks`.
+  - `CP-0015` (`40ca46e`): Zero-dependency Headless Local CLI (`scripts/mintaai-cli.mjs`, `npx pnpm cli`) & README sync.
+  - `CP-0016`: Full 46/46 monorepo Vitest suite verification (including updated 7-tool MCP assertion) & tracking docs sync.
 
 ## Next Action
 
