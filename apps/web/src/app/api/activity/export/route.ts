@@ -5,8 +5,17 @@ import { getServices } from "@/lib/server/services";
 export const dynamic = "force-dynamic";
 
 function csvCell(value: string | null | undefined): string {
-  const str = String(value ?? "");
-  if (str.includes(",") || str.includes('"') || str.includes("\n") || str.includes("\r")) {
+  let str = String(value ?? "");
+  // Mitigate spreadsheet formula injection (OWASP CSV Injection defense)
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (
+    str.includes(",") ||
+    str.includes('"') ||
+    str.includes("\n") ||
+    str.includes("\r")
+  ) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
@@ -23,7 +32,16 @@ export async function GET(request: Request) {
     const stamp = new Date().toISOString().slice(0, 10);
 
     if (format === "csv") {
-      const header = ["id", "createdAt", "projectId", "actorType", "action", "entityType", "entityId", "summary"];
+      const header = [
+        "id",
+        "createdAt",
+        "projectId",
+        "actorType",
+        "action",
+        "entityType",
+        "entityId",
+        "summary",
+      ];
       const lines = [
         header.join(","),
         ...rows.map((r) =>
@@ -51,7 +69,15 @@ export async function GET(request: Request) {
     }
 
     return new NextResponse(
-      JSON.stringify({ exportedAt: new Date().toISOString(), count: rows.length, activities: rows }, null, 2),
+      JSON.stringify(
+        {
+          exportedAt: new Date().toISOString(),
+          count: rows.length,
+          activities: rows,
+        },
+        null,
+        2,
+      ),
       {
         status: 200,
         headers: {

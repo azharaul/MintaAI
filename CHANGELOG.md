@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP CSV Formula-Injection Hardening & CLI `mcp-call` Subcommand (`CP-0043`):**
+  - Hardened `/api/activity/export` (`csvCell`) against spreadsheet formula injection (OWASP CSV Injection mitigation prefixing leading `=`, `+`, `-`, `@`, `\t`, `\r` with `'`) before RFC-4180 quoting.
+  - Extended Headless Local CLI (`scripts/mintaai-cli.mjs`) with `mcp-call <toolName> [jsonArgs]` (13 total CLI commands) and added live CLI `mcp-call mintaai_get_project_context` verification to `scripts/smoke-e2e.mjs`.
 - **Post-MVP Settings Shortcuts Reference & README Sync (`CP-0042`):**
   - Added `Ctrl + B` (Toggle Sidebar Collapse) and `?` (Keyboard Shortcuts & Quick Jump) to `/settings` Operator Shortcuts & Local CLI Reference, and synced `README.md` with the latest verified baseline (**47/47 Vitest tests**, **21/21 live smoke checks**, GitHub Actions CI, `CP-0001..CP-0042`).
 - **Post-MVP Global `?` Keyboard Shortcuts Help Modal & Quick Jump Routes (`CP-0041`):**

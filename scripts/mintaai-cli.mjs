@@ -29,6 +29,7 @@ Commands:
   evidence <projectId>            List verification evidence runs for a project
   checkpoints <projectId>         List recorded Git checkpoints for a project
   mcp-tools                       List live MCP JSON-RPC 2.0 tools from /api/mcp
+  mcp-call <toolName> [jsonArgs]  Invoke a live MCP JSON-RPC 2.0 tool directly
 `);
 }
 
@@ -225,6 +226,45 @@ async function main() {
       for (const t of res.result?.tools ?? []) {
         console.log(`- ${t.name}: ${t.description}`);
       }
+      return;
+    }
+
+    case "mcp-call": {
+      const toolName = args[0];
+      if (!toolName) {
+        throw new Error("Usage: mcp-call <toolName> [jsonArgs]");
+      }
+      let toolArgs = {};
+      if (args[1]) {
+        try {
+          toolArgs = JSON.parse(args[1]);
+        } catch {
+          throw new Error(
+            `Invalid JSON arguments for mcp-call "${toolName}": ${args[1]}`,
+          );
+        }
+      }
+      const res = await fetchJson("/api/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "cli-call-1",
+          method: "tools/call",
+          params: { name: toolName, arguments: toolArgs },
+        }),
+      });
+      if (res.error) {
+        throw new Error(
+          `MCP tool "${toolName}" error (${res.error.code}): ${res.error.message}`,
+        );
+      }
+      const textPayload = res.result?.content?.[0]?.text;
+      console.log(
+        typeof textPayload === "string"
+          ? textPayload
+          : JSON.stringify(res.result ?? res, null, 2),
+      );
       return;
     }
 

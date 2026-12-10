@@ -218,6 +218,20 @@ async function run() {
       [path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"), "projects"],
       { env: cliEnv, encoding: "utf8" },
     );
+    const cliMcpCallOut = execFileSync(
+      process.execPath,
+      [
+        path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"),
+        "mcp-call",
+        "mintaai_get_project_context",
+        JSON.stringify({ projectId: project.id }),
+      ],
+      { env: cliEnv, encoding: "utf8" },
+    );
+    assert(
+      cliMcpCallOut.includes(project.id),
+      "CLI mcp-call mintaai_get_project_context output missing project ID",
+    );
     assert(
       cliProjectsOut.includes("Smoke Control Plane"),
       "CLI projects output missing smoke project",
