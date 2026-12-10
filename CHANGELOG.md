@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Global `?` Keyboard Shortcuts Help Modal & Quick Jump Routes (`CP-0041`):**
+  - Added `ShortcutsModal` (`apps/web/src/components/shell/shortcuts-modal.tsx`) and wired `?` keyboard toggle + top-bar keyboard icon trigger inside `AppShell` (`apps/web/src/components/shell/app-shell.tsx`), surfacing all operator shortcuts (`Ctrl+K`, `Ctrl+B`, `?`, `Esc`) and 1-click Quick Jump Routes.
 - **Post-MVP Interactive Integrations Health Dashboard, Live Refresh & Zed MCP Copy (`CP-0040`):**
   - Upgraded `/integrations` (`IntegrationsClient`) with a 4-card Runtime Health KPI Strip (`Healthy / Configured`, `Needs Attention`, `Live MCP Tools (8)`, `SQLite WAL Backups`), live `/api/integrations/status` refresh without page reload, status filter pills (`All`, `Healthy`, `Needs Attention`), 1-click **Copy Zed MCP Config**, and **Export JSON** diagnostics download.
 - **Post-MVP Project Context Packet & MCP Tool Registry Integration Test (`CP-0039`):**

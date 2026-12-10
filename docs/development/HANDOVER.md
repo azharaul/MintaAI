@@ -11,11 +11,11 @@ updated: 2026-12-10T19:10:00Z
 ## Latest Verified State
 
 - **Branch:** `develop` (synced with `origin/develop`)
-- **Latest Checkpoint:** `CP-0038` — **All MVP Phases (0–7) + Post-MVP Polish (`CP-0011..CP-0038`) 100% Complete & Verified**.
+- **Latest Checkpoint:** `CP-0041` — **All MVP Phases (0–7) + Post-MVP Polish (`CP-0011..CP-0041`) 100% Complete & Verified**.
 - **Verification Summary:**
   - `npx pnpm lint`: 0 errors across all 4 packages
   - `npx pnpm typecheck`: 0 errors across all 4 packages
-  - Vitest: **46/46 passing** (`@mintaai/shared` 23/23, `@mintaai/database` 7/7, `@mintaai/core` 16/16)
+  - Vitest: **47/47 passing** (`@mintaai/shared` 23/23, `@mintaai/database` 7/7, `@mintaai/core` 17/17)
   - `npx pnpm build`: **61 Next.js 16.5.1 Turbopack routes**, 0 warnings
   - Live MCP Tools: **8 tools** (`mintaai_list_projects`, `mintaai_get_next_task`, `mintaai_claim_task`, `mintaai_search_knowledge`, `mintaai_record_memory`, `mintaai_record_evidence`, `mintaai_analyze_impact`, `mintaai_get_project_context`)
   - Live E2E Smoke (`npx pnpm smoke`): **21/21 top-level & project SSR routes** + REST (`/context`, `/agents-md`, `/api/search`, `/api/activity/export`) + live MCP `tools/list` (8 tools) & `tools/call` + live Headless CLI (`mcp-tools`, `projects`) verified against isolated temp SQLite DB

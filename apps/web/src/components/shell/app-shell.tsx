@@ -3,9 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Menu, Search } from "lucide-react";
+import { ChevronRight, Keyboard, Menu, Search } from "lucide-react";
 import { Sidebar } from "./sidebar";
 import { CommandPalette } from "./command-palette";
+import { ShortcutsModal } from "./shortcuts-modal";
 
 const SIDEBAR_STORAGE_KEY = "mintaai.sidebar.collapsed";
 
@@ -53,6 +54,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [paletteOpen, setPaletteOpen] = React.useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
 
   React.useEffect(() => {
     const id = window.requestAnimationFrame(() => {
@@ -92,11 +94,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       if (event.key === "Escape") {
         setPaletteOpen(false);
+        setShortcutsOpen(false);
         setMobileOpen(false);
         return;
       }
 
       if (isEditableElement(event.target)) {
+        return;
+      }
+
+      if (!isModifier && !event.altKey && event.key === "?") {
+        event.preventDefault();
+        setPaletteOpen(false);
+        setShortcutsOpen((prev) => !prev);
         return;
       }
 
@@ -167,22 +177,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            aria-label="Open command palette"
-            className="inline-flex h-8 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-2.5 text-[length:var(--text-sm)] text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)] transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-standard)]"
-          >
-            <Search
-              className="h-3.5 w-3.5 shrink-0"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">Search</span>
-            <kbd className="rounded-[var(--radius-sm)] border border-[var(--surface-2)] bg-[var(--bg-mantle)] px-1.5 py-0.5 font-mono text-[length:var(--text-xs)] text-[var(--accent-secondary)]">
-              Ctrl+K
-            </kbd>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShortcutsOpen(true)}
+              aria-label="Open keyboard shortcuts"
+              title="Keyboard shortcuts (?)"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)] transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-standard)]"
+            >
+              <Keyboard
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Open command palette"
+              className="inline-flex h-8 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-2.5 text-[length:var(--text-sm)] text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)] transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-standard)]"
+            >
+              <Search
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span className="hidden sm:inline">Search</span>
+              <kbd className="rounded-[var(--radius-sm)] border border-[var(--surface-2)] bg-[var(--bg-mantle)] px-1.5 py-0.5 font-mono text-[length:var(--text-xs)] text-[var(--accent-secondary)]">
+                Ctrl+K
+              </kbd>
+            </button>
+          </div>
         </header>
 
         {/* Main Workspace Canvas */}
@@ -194,6 +220,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <ShortcutsModal open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </div>
   );
 }
