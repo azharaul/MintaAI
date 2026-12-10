@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  BookOpen,
   Brain,
   CheckSquare,
   CornerDownLeft,
@@ -24,7 +25,7 @@ export interface CommandPaletteProps {
 
 interface SearchHit {
   id: string;
-  kind: "project" | "task" | "note" | "memory";
+  kind: "project" | "task" | "spec" | "note" | "memory";
   title: string;
   subtitle: string;
   href: string;
@@ -33,7 +34,12 @@ interface SearchHit {
 
 interface PaletteEntry {
   id: string;
-  group: "Navigation" | "Projects" | "Tasks" | "Knowledge & Memory";
+  group:
+    | "Navigation"
+    | "Projects"
+    | "Tasks"
+    | "Specifications"
+    | "Knowledge & Memory";
   title: string;
   subtitle?: string;
   href: string;
@@ -51,6 +57,7 @@ const KIND_META: Record<
 > = {
   project: { group: "Projects", icon: FolderKanban },
   task: { group: "Tasks", icon: CheckSquare },
+  spec: { group: "Specifications", icon: BookOpen },
   note: { group: "Knowledge & Memory", icon: FileText },
   memory: { group: "Knowledge & Memory", icon: Brain },
 };

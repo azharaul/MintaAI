@@ -8,7 +8,7 @@ updated: 2026-12-10T19:10:00Z
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0046`)** — Ready for user review & merge approval to `main`.
+- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0047`)** — Ready for user review & merge approval to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
 - **Active Integration Branch:** `develop` (synced with `origin/develop`).
 
@@ -22,7 +22,7 @@ updated: 2026-12-10T19:10:00Z
 - [x] **Phase 5 (`CP-0007`, `46d5aa1`):** Live MCP JSON-RPC 2.0 server (`/api/mcp`), Agent Sessions, Skills Registry + `.agents/skills/<slug>/SKILL.md` export, Verification Evidence Ledger, Zed Handover Packet generator.
 - [x] **Phase 6 (`CP-0008`, `e8e02f6`):** Persistent Workflow Runs, Git Checkpoint Ledger, Live Integrations Hub (`/integrations`, `/projects/[id]/workflow`).
 - [x] **Phase 7 (`CP-0009..CP-0010`, `4c5a6c0`, `85fe489`):** Online WAL-safe SQLite Backup (`VACUUM INTO`), secret-redacted JSON snapshot export, full security audit, and release docs.
-- [x] **Post-MVP Polish (`CP-0011..CP-0046`):**
+- [x] **Post-MVP Polish (`CP-0011..CP-0047`):**
   - `CP-0011` (`55994ae`): Upgraded Control-Plane Overview KPIs (`/`) & Live `Ctrl+K` Global Search (`/api/search`).
   - `CP-0012` (`7f675f5`): Project `AGENTS.md` Generator & Atomic Workspace Exporter (`/api/projects/[id]/agents-md`).
   - `CP-0013` (`235dc88`): SQLite Backup Integrity Verification (`PRAGMA integrity_check`, `/api/backups/verify`) & DAG Task Change-Impact Analyzer (`/api/tasks/[taskId]/impact`).
@@ -58,7 +58,8 @@ updated: 2026-12-10T19:10:00Z
   - `CP-0043` (`9c4f32b`): Hardened `/api/activity/export` CSV cells against OWASP formula injection, added `mcp-call <toolName> [jsonArgs]` to `scripts/mintaai-cli.mjs` (13 CLI commands), and verified live CLI `mcp-call` in `scripts/smoke-e2e.mjs`.
   - `CP-0044` (`b71b45a`): Upgraded `/activity` (`ActivityClient`) with an interactive 4-card Audit Telemetry KPI Strip (`Total`, `User`, `Agent`, `System`) and 1-click **Clear filters**.
   - `CP-0045` (`15cab6d`): Extracted `escapeCsvCell` into `@mintaai/shared` with 4 unit tests (**51/51 passing**), and added storage summary badge, **Verify All** batch integrity check, and Show All toggle in `/settings` `BackupPanel`.
-  - `CP-0046`: Upgraded `/knowledge` (`KnowledgeWorkspaceClient`) with a 4-card Knowledge Hub KPI Strip and 1-click **Export JSON** bundle download.
+  - `CP-0046` (`50b557a`): Upgraded `/knowledge` (`KnowledgeWorkspaceClient`) with a 4-card Knowledge Hub KPI Strip and 1-click **Export JSON** bundle download.
+  - `CP-0047`: Enriched `GET /api/health` with live SQLite `journalMode`, `uptimeSeconds`, and entity counts; expanded `GET /api/search` & `Ctrl+K` `CommandPalette` to search Specifications and task codes (`TASK-XXXX`).
 
 ## Next Action
 

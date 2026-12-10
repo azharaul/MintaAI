@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Enriched `/api/health` Runtime Telemetry & Global Search Specifications + Task Code Support (`CP-0047`):**
+  - Enriched `GET /api/health` (`apps/web/src/app/api/health/route.ts`) with live SQLite `journalMode` (`PRAGMA journal_mode`), `uptimeSeconds`, and entity counts (`projects`, `tasks`, `memories`, `mcpTools: 8`).
+  - Expanded `GET /api/search` and `Ctrl+K` `CommandPalette` (`apps/web/src/components/shell/command-palette.tsx`) to search Specifications (PRD/ADR/Architecture docs under a new `Specifications` result group) and match task codes (`TASK-XXXX`) directly.
 - **Post-MVP Knowledge Hub KPI Strip & Knowledge Bundle JSON Export (`CP-0046`):**
   - Upgraded `/knowledge` (`KnowledgeWorkspaceClient`) with a 4-card Knowledge Hub KPI Strip (`Obsidian Vault`, `Indexed Notes (FTS5)`, `Persistent Memories`, `Trusted Memory Rate`) and 1-click **Export JSON** downloading the project's vault mapping, notes catalog, and persistent memories.
 - **Post-MVP Shared OWASP CSV Utility + Unit Tests & Batch Backup Verification (`CP-0045`):**
