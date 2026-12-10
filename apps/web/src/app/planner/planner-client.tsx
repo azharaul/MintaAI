@@ -3,9 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  Check,
   CheckCircle2,
+  Copy,
+  Download,
   MessageSquare,
   Plus,
+  Search,
   Send,
   Settings,
   Sparkles,
@@ -226,6 +230,85 @@ export function PlannerClient({
     } finally {
       setSendingChat(false);
     }
+  }
+
+  const [copiedDraft, setCopiedDraft] = React.useState(false);
+  const [copiedTranscript, setCopiedTranscript] = React.useState(false);
+  const [threadSearch, setThreadSearch] = React.useState("");
+
+  const filteredThreads = React.useMemo(() => {
+    const needle = threadSearch.trim().toLowerCase();
+    if (!needle) return threads;
+    return threads.filter((t) =>
+      `${t.title} ${t.mode}`.toLowerCase().includes(needle),
+    );
+  }, [threads, threadSearch]);
+
+  const activeThread = threads.find((t) => t.id === activeThreadId) ?? null;
+
+  async function handleCopyDraft() {
+    if (!draftContent) return;
+    try {
+      await navigator.clipboard.writeText(draftContent);
+      setCopiedDraft(true);
+      setTimeout(() => setCopiedDraft(false), 1600);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  function handleDownloadDraft() {
+    if (!draftContent) return;
+    const slug = (draftTitle || artifactType)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const blob = new Blob([draftContent], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${slug || artifactType}-draft.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function buildTranscriptMd() {
+    const header = `# ${activeThread?.title ?? "MintaAI Chat Transcript"}\n\n`;
+    return (
+      header +
+      messages
+        .map(
+          (m) =>
+            `## ${m.role === "user" ? "User" : `Assistant${m.modelUsed ? ` (${m.modelUsed})` : ""}`}\n\n${m.content}\n`,
+        )
+        .join("\n")
+    );
+  }
+
+  async function handleCopyTranscript() {
+    if (messages.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(buildTranscriptMd());
+      setCopiedTranscript(true);
+      setTimeout(() => setCopiedTranscript(false), 1600);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  function handleDownloadTranscript() {
+    if (messages.length === 0) return;
+    const slug = (activeThread?.title ?? "chat-transcript")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const blob = new Blob([buildTranscriptMd()], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${slug || "chat-transcript"}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -462,7 +545,27 @@ export function PlannerClient({
                       </div>
                     ) : null}
 
-                    <div className="flex justify-end">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleCopyDraft}
+                      >
+                        {copiedDraft ? (
+                          <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedDraft ? "Copied" : "Copy MD"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleDownloadDraft}
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Download .md
+                      </Button>
                       <Button
                         variant="primary"
                         size="md"
@@ -516,14 +619,34 @@ export function PlannerClient({
                 </Button>
               </div>
 
+              {threads.length > 0 ? (
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-overlay)]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={threadSearch}
+                    onChange={(e) => setThreadSearch(e.target.value)}
+                    placeholder="Filter threads..."
+                    className="w-full rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] py-1.5 pl-8 pr-2.5 text-[length:var(--text-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-overlay)]"
+                  />
+                </div>
+              ) : null}
+
               {threads.length === 0 ? (
                 <p className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
                   Start a new thread to discuss ideas or architecture with your
                   configured AI provider.
                 </p>
+              ) : filteredThreads.length === 0 ? (
+                <p className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
+                  No threads match &ldquo;{threadSearch}&rdquo;.
+                </p>
               ) : (
                 <div className="flex flex-col gap-1.5">
-                  {threads.map((t) => (
+                  {filteredThreads.map((t) => (
                     <button
                       key={t.id}
                       type="button"
@@ -549,11 +672,39 @@ export function PlannerClient({
 
           <Card className="flex flex-col lg:col-span-2">
             <CardHeader>
-              <CardTitle>Conversation</CardTitle>
-              <CardDescription>
-                Messages and context attributions are persisted locally in
-                SQLite.
-              </CardDescription>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle>Conversation</CardTitle>
+                  <CardDescription>
+                    Messages and context attributions are persisted locally in
+                    SQLite.
+                  </CardDescription>
+                </div>
+                {messages.length > 0 ? (
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCopyTranscript}
+                    >
+                      {copiedTranscript ? (
+                        <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {copiedTranscript ? "Copied" : "Copy MD"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleDownloadTranscript}
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export .md
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {!activeThreadId ? (
