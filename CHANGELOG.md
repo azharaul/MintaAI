@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Live MCP Ping Latency Probe & SQLite Entity Telemetry Strip in `/integrations` (`CP-0063`):**
+  - Added a 1-click **Ping MCP** liveness probe button (`POST /api/mcp` with `method: "ping"`) displaying live round-trip latency (`MCP Pong (Xms)`) inside `/integrations` (`apps/web/src/components/integrations/integrations-client.tsx`).
+  - Added a live **SQLite WAL Telemetry** strip hydrated from `/api/health` (and refreshed alongside `/api/integrations/status`) showing uptime and real-time counts across Projects, Tasks, Specs, Notes, Memories, Evidence, Checkpoints, and Skills.
 - **Post-MVP Full Control-Plane `/api/health` Entity Telemetry & Live `GET /api/mcp` Discovery Smoke Check (`CP-0062`):**
   - Expanded `GET /api/health` (`apps/web/src/app/api/health/route.ts`) counts to report all core control-plane entities (`projects`, `tasks`, `specifications`, `knowledgeNotes`, `memories`, `evidenceRuns`, `checkpoints`, `skills`, `mcpTools: 8`) alongside SQLite `journalMode` and `uptimeSeconds`.
   - Added live assertions in `scripts/smoke-e2e.mjs` (`npx pnpm smoke`) verifying the expanded `/api/health` telemetry counts and `GET /api/mcp` server discovery (`server === "mintaai-mcp"`, 8 tools).

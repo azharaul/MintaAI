@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  Activity,
   ArrowRight,
   Check,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   Copy,
   Download,
   Plug,
+  Radio,
   RefreshCw,
 } from "lucide-react";
 import type { IntegrationsOverview } from "@mintaai/shared";
@@ -36,6 +38,22 @@ const ZED_MCP_CONFIG_SNIPPET = JSON.stringify(
 
 type StatusFilter = "all" | "healthy" | "attention";
 
+interface HealthTelemetry {
+  journalMode: string;
+  uptimeSeconds: number;
+  counts: {
+    projects: number;
+    tasks: number;
+    specifications: number;
+    knowledgeNotes: number;
+    memories: number;
+    evidenceRuns: number;
+    checkpoints: number;
+    skills: number;
+    mcpTools: number;
+  };
+}
+
 interface IntegrationsClientProps {
   initialOverview: IntegrationsOverview;
   backupCount: number;
@@ -50,7 +68,30 @@ export function IntegrationsClient({
   const [filter, setFilter] = React.useState<StatusFilter>("all");
   const [refreshing, setRefreshing] = React.useState(false);
   const [copiedMcp, setCopiedMcp] = React.useState(false);
+  const [pingingMcp, setPingingMcp] = React.useState(false);
+  const [mcpPingResult, setMcpPingResult] = React.useState<{
+    ok: boolean;
+    latencyMs: number;
+  } | null>(null);
+  const [telemetry, setTelemetry] = React.useState<HealthTelemetry | null>(
+    null,
+  );
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/health", { cache: "no-store", signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: HealthTelemetry | null) => {
+        if (data?.counts) {
+          setTelemetry(data);
+        }
+      })
+      .catch(() => {
+        // Ignore aborted or transient mount fetches
+      });
+    return () => controller.abort();
+  }, []);
 
   const healthyCount = React.useMemo(
     () =>
@@ -73,14 +114,23 @@ export function IntegrationsClient({
     setRefreshing(true);
     setErrorMessage(null);
     try {
-      const res = await fetch("/api/integrations/status", {
-        cache: "no-store",
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+      const [statusRes, healthRes] = await Promise.all([
+        fetch("/api/integrations/status", { cache: "no-store" }),
+        fetch("/api/health", { cache: "no-store" }),
+      ]);
+      if (!statusRes.ok) {
+        throw new Error(`HTTP ${statusRes.status}`);
       }
-      const data = (await res.json()) as { overview: IntegrationsOverview };
+      const data = (await statusRes.json()) as {
+        overview: IntegrationsOverview;
+      };
       setOverview(data.overview);
+      if (healthRes.ok) {
+        const healthData = (await healthRes.json()) as HealthTelemetry;
+        if (healthData?.counts) {
+          setTelemetry(healthData);
+        }
+      }
     } catch (err) {
       setErrorMessage(
         err instanceof Error
@@ -89,6 +139,42 @@ export function IntegrationsClient({
       );
     } finally {
       setRefreshing(false);
+    }
+  }
+
+  async function handlePingMcp() {
+    setPingingMcp(true);
+    setErrorMessage(null);
+    const startedAt = performance.now();
+    try {
+      const res = await fetch("/api/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: `ping-${Date.now()}`,
+          method: "ping",
+          params: {},
+        }),
+      });
+      const json = (await res.json()) as { error?: { message?: string } };
+      const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
+      if (!res.ok || json.error) {
+        setMcpPingResult({ ok: false, latencyMs });
+        setErrorMessage(json.error?.message ?? `MCP ping HTTP ${res.status}`);
+        return;
+      }
+      setMcpPingResult({ ok: true, latencyMs });
+    } catch (err) {
+      const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
+      setMcpPingResult({ ok: false, latencyMs });
+      setErrorMessage(
+        err instanceof Error
+          ? `MCP ping failed: ${err.message}`
+          : "MCP ping failed",
+      );
+    } finally {
+      setPingingMcp(false);
     }
   }
 
@@ -139,6 +225,30 @@ export function IntegrationsClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handlePingMcp}
+            disabled={pingingMcp}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] transition-colors hover:border-[var(--color-green)] disabled:opacity-60"
+          >
+            <Radio
+              className={`h-3.5 w-3.5 ${
+                mcpPingResult?.ok
+                  ? "text-[var(--color-green)]"
+                  : mcpPingResult && !mcpPingResult.ok
+                    ? "text-[var(--color-red)]"
+                    : "text-[var(--color-teal)]"
+              }`}
+            />
+            {pingingMcp
+              ? "Pinging MCP..."
+              : mcpPingResult
+                ? mcpPingResult.ok
+                  ? `MCP Pong (${mcpPingResult.latencyMs}ms)`
+                  : `MCP Error (${mcpPingResult.latencyMs}ms)`
+                : "Ping MCP"}
+          </button>
+
           <button
             type="button"
             onClick={handleCopyZedMcp}
@@ -227,6 +337,36 @@ export function IntegrationsClient({
           </p>
         </div>
       </div>
+
+      {/* Live SQLite Control-Plane Entity Telemetry */}
+      {telemetry ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-4 py-3 text-xs">
+          <div className="flex items-center gap-2 font-medium text-[var(--color-subtext1)]">
+            <Activity className="h-3.5 w-3.5 text-[var(--color-teal)]" />
+            <span>SQLite {telemetry.journalMode.toUpperCase()} Telemetry</span>
+            <span className="font-mono text-[11px] text-[var(--color-overlay1)]">
+              uptime {telemetry.uptimeSeconds}s
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[var(--color-subtext0)]">
+            <span>{telemetry.counts.projects} projects</span>
+            <span>·</span>
+            <span>{telemetry.counts.tasks} tasks</span>
+            <span>·</span>
+            <span>{telemetry.counts.specifications} specs</span>
+            <span>·</span>
+            <span>{telemetry.counts.knowledgeNotes} notes</span>
+            <span>·</span>
+            <span>{telemetry.counts.memories} memories</span>
+            <span>·</span>
+            <span>{telemetry.counts.evidenceRuns} evidence</span>
+            <span>·</span>
+            <span>{telemetry.counts.checkpoints} checkpoints</span>
+            <span>·</span>
+            <span>{telemetry.counts.skills} skills</span>
+          </div>
+        </div>
+      ) : null}
 
       {/* Filter Pills & Timestamp */}
       <div className="flex flex-wrap items-center justify-between gap-3">
