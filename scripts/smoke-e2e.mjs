@@ -5,7 +5,7 @@
  * verifies core SSR routes, REST endpoints, and live MCP JSON-RPC 2.0 tools, then exits cleanly.
  */
 
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -14,7 +14,14 @@ const PORT = Number(process.env.MINTAAI_SMOKE_PORT || 3456);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const ROOT_DIR = process.cwd();
 const WEB_DIR = path.join(ROOT_DIR, "apps", "web");
-const NEXT_BIN = path.join(WEB_DIR, "node_modules", "next", "dist", "bin", "next");
+const NEXT_BIN = path.join(
+  WEB_DIR,
+  "node_modules",
+  "next",
+  "dist",
+  "bin",
+  "next",
+);
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mintaai-smoke-"));
 const dbPath = path.join(tmpDir, "smoke.db");
@@ -36,7 +43,9 @@ async function waitForServer(timeoutMs = 20000) {
     }
     await new Promise((r) => setTimeout(r, 300));
   }
-  throw new Error(`Server did not respond on ${BASE_URL} within ${timeoutMs}ms`);
+  throw new Error(
+    `Server did not respond on ${BASE_URL} within ${timeoutMs}ms`,
+  );
 }
 
 async function checkHtmlRoute(route) {
@@ -55,19 +64,27 @@ async function checkHtmlRoute(route) {
 
 async function run() {
   if (!fs.existsSync(path.join(WEB_DIR, ".next"))) {
-    throw new Error("Missing apps/web/.next build. Run `npx pnpm build` first.");
+    throw new Error(
+      "Missing apps/web/.next build. Run `npx pnpm build` first.",
+    );
   }
 
-  console.log(`Starting MintaAI smoke server on ${BASE_URL} (DB: ${dbPath})...`);
-  const server = spawn(process.execPath, [NEXT_BIN, "start", "-H", "127.0.0.1", "-p", String(PORT)], {
-    cwd: WEB_DIR,
-    env: {
-      ...process.env,
-      MINTAAI_DB_PATH: dbPath,
-      NODE_ENV: "production",
+  console.log(
+    `Starting MintaAI smoke server on ${BASE_URL} (DB: ${dbPath})...`,
+  );
+  const server = spawn(
+    process.execPath,
+    [NEXT_BIN, "start", "-H", "127.0.0.1", "-p", String(PORT)],
+    {
+      cwd: WEB_DIR,
+      env: {
+        ...process.env,
+        MINTAAI_DB_PATH: dbPath,
+        NODE_ENV: "production",
+      },
+      stdio: "ignore",
     },
-    stdio: "ignore",
-  });
+  );
 
   let exitCode = 0;
   try {
@@ -98,15 +115,23 @@ async function run() {
         description: "E2E smoke verification project",
       }),
     });
-    assert(createRes.status === 201, `POST /api/projects returned ${createRes.status}`);
+    assert(
+      createRes.status === 201,
+      `POST /api/projects returned ${createRes.status}`,
+    );
     const { project } = await createRes.json();
     assert(Boolean(project?.id), "Created project missing id");
     console.log(`  ✓ POST /api/projects -> 201 (${project.id})`);
 
-    // 3. Project-scoped SSR routes
+    // 3. Project-scoped SSR routes (all 12 sections)
     const projectRoutes = [
       `/projects/${project.id}`,
       `/projects/${project.id}/specs`,
+      `/projects/${project.id}/requirements`,
+      `/projects/${project.id}/architecture`,
+      `/projects/${project.id}/ui-ux`,
+      `/projects/${project.id}/roadmap`,
+      `/projects/${project.id}/decisions`,
       `/projects/${project.id}/tasks`,
       `/projects/${project.id}/vault`,
       `/projects/${project.id}/memory`,
@@ -118,9 +143,13 @@ async function run() {
     }
 
     // 4. Core REST APIs (context, agents-md, search, activity CSV export)
-    const ctxRes = await fetch(`${BASE_URL}/api/projects/${project.id}/context`);
+    const ctxRes = await fetch(
+      `${BASE_URL}/api/projects/${project.id}/context`,
+    );
     assert(ctxRes.ok, `GET /context returned ${ctxRes.status}`);
-    const amdRes = await fetch(`${BASE_URL}/api/projects/${project.id}/agents-md`);
+    const amdRes = await fetch(
+      `${BASE_URL}/api/projects/${project.id}/agents-md`,
+    );
     assert(amdRes.ok, `GET /agents-md returned ${amdRes.status}`);
     const searchRes = await fetch(`${BASE_URL}/api/search?q=Smoke`);
     const searchJson = await searchRes.json();
@@ -130,16 +159,24 @@ async function run() {
     );
     const csvRes = await fetch(`${BASE_URL}/api/activity/export?format=csv`);
     assert(
-      csvRes.ok && (csvRes.headers.get("content-type") || "").includes("text/csv"),
+      csvRes.ok &&
+        (csvRes.headers.get("content-type") || "").includes("text/csv"),
       "GET /api/activity/export?format=csv failed",
     );
-    console.log("  ✓ REST APIs (/context, /agents-md, /api/search, /api/activity/export)");
+    console.log(
+      "  ✓ REST APIs (/context, /agents-md, /api/search, /api/activity/export)",
+    );
 
     // 5. Live MCP JSON-RPC 2.0 tools/list (8 tools) + tools/call
     const mcpListRes = await fetch(`${BASE_URL}/api/mcp`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/list",
+        params: {},
+      }),
     });
     const mcpList = await mcpListRes.json();
     const toolCount = mcpList?.result?.tools?.length ?? 0;
@@ -160,9 +197,38 @@ async function run() {
       mcpCallRes.ok && !mcpCall.error,
       `MCP tools/call mintaai_list_projects failed: ${JSON.stringify(mcpCall)}`,
     );
-    console.log(`  ✓ POST /api/mcp -> tools/list (${toolCount} tools) & tools/call OK`);
+    console.log(
+      `  ✓ POST /api/mcp -> tools/list (${toolCount} tools) & tools/call OK`,
+    );
 
-    console.log("\nALL LIVE HTTP E2E SMOKE CHECKS PASSED!");
+    // 6. Live Headless CLI verification against smoke server
+    const cliEnv = { ...process.env, MINTAAI_URL: BASE_URL };
+    const cliToolsOut = execFileSync(
+      process.execPath,
+      [path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"), "mcp-tools"],
+      { env: cliEnv, encoding: "utf8" },
+    );
+    assert(
+      cliToolsOut.includes("mintaai_get_project_context") &&
+        cliToolsOut.includes("mintaai_analyze_impact"),
+      "CLI mcp-tools output missing expected MCP tools",
+    );
+    const cliProjectsOut = execFileSync(
+      process.execPath,
+      [path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"), "projects"],
+      { env: cliEnv, encoding: "utf8" },
+    );
+    assert(
+      cliProjectsOut.includes("Smoke Control Plane"),
+      "CLI projects output missing smoke project",
+    );
+    console.log(
+      "  ✓ Headless CLI (mcp-tools, projects) verified against live server",
+    );
+
+    console.log(
+      "\nALL 21 SSR ROUTES, REST APIS, MCP & CLI SMOKE CHECKS PASSED!",
+    );
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err));
     exitCode = 1;

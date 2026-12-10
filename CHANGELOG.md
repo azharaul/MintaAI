@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Expanded 21-Route + Live CLI Smoke Suite (`CP-0035`):**
+  - Expanded `scripts/smoke-e2e.mjs` (`npx pnpm smoke`) to verify all **21 SSR routes** (including `requirements`, `architecture`, `ui-ux`, `roadmap`, `decisions`) and run live `mintaai-cli.mjs` (`mcp-tools`, `projects`) assertions against the isolated production server.
 - **Post-MVP Automated Live HTTP E2E Smoke Script (`CP-0034`):**
   - Added `scripts/smoke-e2e.mjs` (exposed via `npx pnpm smoke` in root `package.json`) that boots the built Next.js 16.5.1 production server against an isolated temporary SQLite DB and verifies all 16 core SSR routes, project creation, `/context`, `/agents-md`, `/api/search`, `/api/activity/export?format=csv`, and live MCP JSON-RPC 2.0 `tools/list` (8 tools) + `tools/call`.
 - **Post-MVP Planner Draft & Chat Transcript Markdown Export (`CP-0033`):**
