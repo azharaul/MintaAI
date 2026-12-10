@@ -1,7 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Flag, GitCommitHorizontal, Workflow } from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  Flag,
+  GitCommitHorizontal,
+  Search,
+  Workflow,
+} from "lucide-react";
 import type {
   CheckpointRecord,
   WorkflowRun,
@@ -44,6 +53,77 @@ export function ProjectWorkflowClient({
     "verified" | "partial" | "unverified"
   >("verified");
   const [busyCp, setBusyCp] = useState(false);
+
+  const [runFilter, setRunFilter] = useState<"all" | WorkflowRunStatus>("all");
+  const [cpFilter, setCpFilter] = useState<
+    "all" | "verified" | "partial" | "unverified"
+  >("all");
+  const [cpQuery, setCpQuery] = useState("");
+  const [copiedShaId, setCopiedShaId] = useState<string | null>(null);
+
+  const stats = useMemo(() => {
+    const activeRuns = runs.filter((r) => r.status === "active").length;
+    const completedRuns = runs.filter((r) => r.status === "completed").length;
+    const verifiedCheckpoints = checkpoints.filter(
+      (cp) => cp.verificationStatus === "verified",
+    ).length;
+    return {
+      activeRuns,
+      completedRuns,
+      totalCheckpoints: checkpoints.length,
+      verifiedCheckpoints,
+    };
+  }, [runs, checkpoints]);
+
+  const filteredRuns = useMemo(() => {
+    if (runFilter === "all") return runs;
+    return runs.filter((r) => r.status === runFilter);
+  }, [runs, runFilter]);
+
+  const filteredCheckpoints = useMemo(() => {
+    const needle = cpQuery.trim().toLowerCase();
+    return checkpoints.filter((cp) => {
+      if (cpFilter !== "all" && cp.verificationStatus !== cpFilter) {
+        return false;
+      }
+      if (needle.length > 0) {
+        const hay =
+          `${cp.code} ${cp.phase} ${cp.summary} ${cp.branch ?? ""} ${cp.commitSha ?? ""}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      return true;
+    });
+  }, [checkpoints, cpFilter, cpQuery]);
+
+  async function handleCopySha(cpId: string, sha: string) {
+    try {
+      await navigator.clipboard.writeText(sha);
+      setCopiedShaId(cpId);
+      setTimeout(() => setCopiedShaId(null), 1600);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  function handleExportLedger() {
+    const payload = {
+      projectId,
+      projectName,
+      exportedAt: new Date().toISOString(),
+      stats,
+      runs: filteredRuns,
+      checkpoints: filteredCheckpoints,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `mintaai-workflow-ledger-${projectId}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function handleStartRun(e: React.FormEvent) {
     e.preventDefault();
@@ -112,14 +192,61 @@ export function ProjectWorkflowClient({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
-          {projectName} — Persistent Workflow &amp; Checkpoints
-        </h1>
-        <p className="mt-1 text-sm text-[var(--color-subtext0)]">
-          Track multi-session workflow runs, resume states, and verified Git
-          checkpoints.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
+            {projectName} — Persistent Workflow &amp; Checkpoints
+          </h1>
+          <p className="mt-1 text-sm text-[var(--color-subtext0)]">
+            Track multi-session workflow runs, resume states, and verified Git
+            checkpoints.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleExportLedger}
+          disabled={runs.length === 0 && checkpoints.length === 0}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
+        >
+          <Download className="h-3.5 w-3.5 text-[var(--color-sky)]" />
+          Export Ledger JSON
+        </button>
+      </div>
+
+      {/* Workflow & Checkpoint KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Active Runs
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-mauve)]">
+            {stats.activeRuns}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Completed Runs
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-green)]">
+            {stats.completedRuns}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Checkpoints
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-text)]">
+            {stats.totalCheckpoints}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+            Verified Checkpoints
+          </div>
+          <div className="mt-1 text-xl font-semibold text-[var(--color-sky)]">
+            {stats.verifiedCheckpoints}
+          </div>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
@@ -168,13 +295,39 @@ export function ProjectWorkflowClient({
             </button>
           </form>
 
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(["all", ...RUN_STATUSES] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setRunFilter(st)}
+                  className={`rounded-md px-2 py-1 text-[11px] font-medium capitalize transition-colors ${
+                    runFilter === st
+                      ? "bg-[var(--color-mauve)] text-[var(--color-crust)]"
+                      : "bg-[var(--color-surface0)] text-[var(--color-subtext0)] hover:bg-[var(--color-surface1)]"
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px] text-[var(--color-overlay1)]">
+              {filteredRuns.length} / {runs.length}
+            </span>
+          </div>
+
           <div className="space-y-2.5">
             {runs.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-6 text-center text-sm text-[var(--color-subtext0)]">
                 No workflow runs recorded yet.
               </div>
+            ) : filteredRuns.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-6 text-center text-sm text-[var(--color-subtext0)]">
+                No workflow runs match status &ldquo;{runFilter}&rdquo;.
+              </div>
             ) : (
-              runs.map((r) => (
+              filteredRuns.map((r) => (
                 <div
                   key={r.id}
                   className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4 flex items-start justify-between gap-3"
@@ -268,32 +421,103 @@ export function ProjectWorkflowClient({
             </button>
           </form>
 
+          <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3 space-y-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-overlay1)]" />
+              <input
+                type="text"
+                value={cpQuery}
+                onChange={(e) => setCpQuery(e.target.value)}
+                placeholder="Search checkpoints by code, phase, summary, or SHA..."
+                className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] py-1.5 pl-8 pr-3 text-xs text-[var(--color-text)] placeholder:text-[var(--color-overlay0)]"
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["all", "verified", "partial", "unverified"] as const).map(
+                  (st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setCpFilter(st)}
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-medium capitalize transition-colors ${
+                        cpFilter === st
+                          ? "bg-[var(--color-green)] text-[var(--color-crust)]"
+                          : "bg-[var(--color-surface0)] text-[var(--color-subtext0)] hover:bg-[var(--color-surface1)]"
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ),
+                )}
+              </div>
+              <span className="text-[11px] text-[var(--color-overlay1)]">
+                {filteredCheckpoints.length} / {checkpoints.length}
+              </span>
+            </div>
+          </div>
+
           <div className="space-y-2.5">
             {checkpoints.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-6 text-center text-sm text-[var(--color-subtext0)]">
                 No checkpoints recorded for {projectName} yet.
               </div>
+            ) : filteredCheckpoints.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-6 text-center text-sm text-[var(--color-subtext0)]">
+                No checkpoints match the current filters.
+              </div>
             ) : (
-              checkpoints.map((cp) => (
+              filteredCheckpoints.map((cp) => (
                 <div
                   key={cp.id}
                   className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4 space-y-1.5"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[var(--color-green)]" />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CheckCircle2
+                        className={`h-4 w-4 ${
+                          cp.verificationStatus === "verified"
+                            ? "text-[var(--color-green)]"
+                            : cp.verificationStatus === "partial"
+                              ? "text-[var(--color-yellow)]"
+                              : "text-[var(--color-overlay1)]"
+                        }`}
+                      />
                       <span className="font-mono text-xs font-semibold text-[var(--color-mauve)]">
                         {cp.code}
                       </span>
                       <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5 text-[11px] text-[var(--color-subtext0)]">
                         {cp.phase}
                       </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                          cp.verificationStatus === "verified"
+                            ? "bg-[var(--color-green)]/15 text-[var(--color-green)]"
+                            : cp.verificationStatus === "partial"
+                              ? "bg-[var(--color-yellow)]/15 text-[var(--color-yellow)]"
+                              : "bg-[var(--color-surface0)] text-[var(--color-overlay1)]"
+                        }`}
+                      >
+                        {cp.verificationStatus}
+                      </span>
                     </div>
                     {cp.commitSha && (
-                      <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--color-sapphire)]">
+                      <button
+                        type="button"
+                        onClick={() => handleCopySha(cp.id, cp.commitSha ?? "")}
+                        title="Copy commit SHA"
+                        className="inline-flex items-center gap-1 rounded bg-[var(--color-base)] px-2 py-0.5 font-mono text-xs text-[var(--color-sapphire)] hover:bg-[var(--color-surface0)]"
+                      >
                         <GitCommitHorizontal className="h-3.5 w-3.5" />
-                        {cp.branch ? `${cp.branch}@${cp.commitSha}` : cp.commitSha}
-                      </span>
+                        {cp.branch
+                          ? `${cp.branch}@${cp.commitSha}`
+                          : cp.commitSha}
+                        {copiedShaId === cp.id ? (
+                          <Check className="h-3 w-3 text-[var(--color-green)]" />
+                        ) : (
+                          <Copy className="h-3 w-3 opacity-70" />
+                        )}
+                      </button>
                     )}
                   </div>
                   <p className="text-sm text-[var(--color-text)]">

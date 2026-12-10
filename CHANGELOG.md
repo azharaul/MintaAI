@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Workflow & Checkpoint Filtering, SHA Copy & Ledger Export (`CP-0026`):**
+  - Upgraded `/projects/[id]/workflow` (`ProjectWorkflowClient`) with a 4-card Workflow & Checkpoint KPI Strip (`Active Runs`, `Completed Runs`, `Checkpoints`, `Verified Checkpoints`), run status filter pills, checkpoint search & verification-status filters, 1-click commit SHA copy, and full Ledger JSON export.
 - **Post-MVP Project Overview Vault & Verification Status Strip (`CP-0024`):**
   - Added a live SSR **Obsidian Vault & Verification Status Strip** on `/projects/[id]` (`apps/web/src/app/projects/[id]/page.tsx`) showing vault linkage, indexed note count, last sync date, verification pass/fail tally, and 1-click jump links to Specs, Tasks, Vault, Memory, Evidence, and Workflow.
 - **Post-MVP Verification Evidence Health Strip, Filtering & Export (`CP-0023`):**
