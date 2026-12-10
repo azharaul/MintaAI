@@ -57,6 +57,8 @@ interface KnowledgeWorkspaceClientProps {
   initialMapping: ObsidianVaultMapping | null;
   initialNotes: KnowledgeNote[];
   initialMemories: MemoryItem[];
+  initialSearchQuery?: string;
+  initialSearchResults?: KnowledgeSearchResult[];
 }
 
 export function KnowledgeWorkspaceClient({
@@ -65,9 +67,11 @@ export function KnowledgeWorkspaceClient({
   initialMapping,
   initialNotes,
   initialMemories,
+  initialSearchQuery = "",
+  initialSearchResults = [],
 }: KnowledgeWorkspaceClientProps) {
   const [activeTab, setActiveTab] = useState<"vault" | "search" | "memory">(
-    "vault",
+    initialSearchQuery.length >= 2 ? "search" : "vault",
   );
   const [selectedProjectId, setSelectedProjectId] = useState(initialProjectId);
   const [mapping, setMapping] = useState<ObsidianVaultMapping | null>(
@@ -96,13 +100,16 @@ export function KnowledgeWorkspaceClient({
   const [creatingNote, setCreatingNote] = useState(false);
 
   // FTS5 Search state
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchScopeAll, setSearchScopeAll] = useState(false);
-  const [searchResults, setSearchResults] = useState<KnowledgeSearchResult[]>(
-    [],
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
+  const [searchScopeAll, setSearchScopeAll] = useState(
+    initialSearchQuery.length >= 2,
   );
+  const [searchResults, setSearchResults] =
+    useState<KnowledgeSearchResult[]>(initialSearchResults);
   const [searching, setSearching] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
+  const [hasSearched, setHasSearched] = useState(
+    initialSearchQuery.length >= 2,
+  );
 
   // Persistent Memory state
   const [memoryCategoryFilter, setMemoryCategoryFilter] = useState<string>("");

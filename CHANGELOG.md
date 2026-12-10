@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Knowledge Hub Deep-Link Search (`CP-0022`):**
+  - Updated `/knowledge` (`apps/web/src/app/knowledge/page.tsx` & `KnowledgeWorkspaceClient`) to hydrate `?q=<query>` search parameters directly into SSR FTS5 results and auto-focus the Search tab when jumping from `Ctrl+K` Global Search.
 - **Post-MVP Integrations Diagnostics Alignment (`CP-0021`):**
   - Updated `WorkflowService.getIntegrationsOverview` to accurately report all **8 live MCP tools** and linked Integrations cards directly to `/settings` (WAL backups & audit) and `/agents` (MCP bridge & `AGENTS.md`).
 - **Post-MVP Operator Reference Card & Release Audit Sync (`CP-0020`):**
