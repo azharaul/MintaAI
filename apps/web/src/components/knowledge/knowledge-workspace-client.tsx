@@ -5,6 +5,7 @@ import {
   BookOpen,
   CheckCircle2,
   Cpu,
+  Download,
   ExternalLink,
   FilePlus2,
   FolderSync,
@@ -358,6 +359,48 @@ export function KnowledgeWorkspaceClient({
     ? memories.filter((m) => m.category === memoryCategoryFilter)
     : memories;
 
+  const verifiedMemoriesCount = memories.filter(
+    (m) =>
+      m.verificationStatus === "verified" ||
+      m.verificationStatus === "human_confirmed",
+  ).length;
+  const trustRatePct =
+    memories.length > 0
+      ? Math.round((verifiedMemoriesCount / memories.length) * 100)
+      : 0;
+
+  function handleExportKnowledgeJson() {
+    const selectedProject = projects.find((p) => p.id === selectedProjectId);
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      project: selectedProject
+        ? {
+            id: selectedProject.id,
+            name: selectedProject.name,
+            slug: selectedProject.slug,
+          }
+        : null,
+      vaultMapping: mapping,
+      stats: {
+        indexedNotes: notes.length,
+        totalMemories: memories.length,
+        verifiedMemories: verifiedMemoriesCount,
+        trustRatePct,
+      },
+      notes,
+      memories,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mintaai-knowledge-${selectedProject?.slug ?? "workspace"}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-6">
       {/* Header & Project Selector */}
@@ -395,6 +438,62 @@ export function KnowledgeWorkspaceClient({
               ))
             )}
           </select>
+          <button
+            type="button"
+            onClick={handleExportKnowledgeJson}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-sapphire)] transition-colors"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--color-sapphire)]" />
+            Export JSON
+          </button>
+        </div>
+      </div>
+
+      {/* 4-Card Knowledge Hub KPI Strip */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+            Obsidian Vault
+          </p>
+          <p
+            className={`mt-1.5 truncate text-base font-semibold ${
+              mapping
+                ? "text-[var(--color-green)]"
+                : "text-[var(--color-subtext0)]"
+            }`}
+          >
+            {mapping ? mapping.vaultName : "Not Linked"}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+            Indexed Notes (FTS5)
+          </p>
+          <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[var(--color-sapphire)]">
+            {notes.length}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+            Persistent Memories
+          </p>
+          <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[var(--color-mauve)]">
+            {memories.length}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+            Trusted Memory Rate
+          </p>
+          <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[var(--color-teal)]">
+            {trustRatePct}%
+            <span className="ml-1.5 text-xs font-normal text-[var(--color-subtext0)]">
+              ({verifiedMemoriesCount}/{memories.length})
+            </span>
+          </p>
         </div>
       </div>
 

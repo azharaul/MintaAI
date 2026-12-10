@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Knowledge Hub KPI Strip & Knowledge Bundle JSON Export (`CP-0046`):**
+  - Upgraded `/knowledge` (`KnowledgeWorkspaceClient`) with a 4-card Knowledge Hub KPI Strip (`Obsidian Vault`, `Indexed Notes (FTS5)`, `Persistent Memories`, `Trusted Memory Rate`) and 1-click **Export JSON** downloading the project's vault mapping, notes catalog, and persistent memories.
 - **Post-MVP Shared OWASP CSV Utility + Unit Tests & Batch Backup Verification (`CP-0045`):**
   - Extracted `escapeCsvCell` (RFC-4180 + OWASP CSV formula-injection mitigation) into `@mintaai/shared` (`packages/shared/src/csv.ts`) with 4 unit tests in `packages/shared/src/__tests__/csv.test.ts` (bringing monorepo Vitest suite to **51/51 passing**) and wired `/api/activity/export` to use it.
   - Upgraded `/settings` `BackupPanel` (`apps/web/src/app/settings/backup-panel.tsx`) with a total backup count & storage size badge, 1-click **Verify All** batch `PRAGMA integrity_check`, and **Show all / Show fewer** pagination toggle.
