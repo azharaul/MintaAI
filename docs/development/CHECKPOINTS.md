@@ -233,3 +233,29 @@ decisions:
 blockers: []
 next_task: Phase 7 — Stabilization, Full Audit & Release Readiness
 ```
+
+```yaml
+checkpoint_id: CP-0009
+phase: phase-7
+task_id: P7-001..P7-002
+agent: lead-agent
+branch: develop
+baseline_commit: e8e02f6
+status: verified
+verification:
+  lint: passed
+  typecheck: passed
+  unit_tests: passed (23/23 @mintaai/shared)
+  integration_tests: passed (7/7 @mintaai/database, 12/12 @mintaai/core)
+  e2e_tests: passed (18/18 SSR routes 200 OK + Phase 1-6 live API smoke tests)
+  build: passed (Next.js 16.5.1 Turbopack, 53 routes, 0 warnings)
+  security_audit: passed (0 unsafe shell calls in apps/web/src and packages)
+summary:
+  - Completed full 42-test monorepo verification and security hygiene audit
+  - Updated README.md with Quick Start, Zed MCP settings.json configuration, and complete Phase 0-7 status
+  - Updated PROGRESS.md, HANDOVER.md, CHANGELOG.md, and .mintaai/state.json for release readiness
+decisions:
+  - Held merge to main pending explicit user approval per repository Git policy
+blockers: []
+next_task: User review & merge approval (develop -> main)
+```

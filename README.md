@@ -2,7 +2,39 @@
 
 > **Build with context.**
 
-**Current Status:** Phase 0 — Discovery and Project Initialization. Application code, runtime commands, screenshots, and integrations are not yet implemented and will be documented here as each phase is verified.
+**Current Status:** Phases 0–7 Complete & Verified on `develop` (`CP-0001..CP-0009`). Full local-first monorepo with Next.js 16 (53 routes), SQLite WAL + FTS5, OpenAI-compatible AI Planner & Chat, Obsidian Vault sync, DAG Task Management, live MCP JSON-RPC 2.0 server, Agent Skills export, Verification Evidence, Persistent Workflows, and Integrations Diagnostics.
+
+## Quick Start
+
+```bash
+# Install dependencies
+npx pnpm install
+
+# Run development server (localhost only: http://127.0.0.1:3000)
+npx pnpm dev
+
+# Quality & Verification Suite
+npx pnpm lint
+npx pnpm typecheck
+npx pnpm --filter @mintaai/shared test
+npx pnpm --filter @mintaai/database test
+npx pnpm --filter @mintaai/core test
+npx pnpm build
+```
+
+### Connecting Zed via MCP
+
+Add MintaAI's live JSON-RPC 2.0 MCP endpoint to your Zed `settings.json`:
+
+```json
+{
+  "context_servers": {
+    "mintaai": {
+      "url": "http://127.0.0.1:3000/api/mcp"
+    }
+  }
+}
+```
 
 ## Overview
 
@@ -42,14 +74,14 @@ MintaAI is **Zed-first, but agent-agnostic and model-agnostic**—prioritizing n
 
 MintaAI is designed to work alongside specialized tools rather than replace them:
 
-| Tool / Layer | Role in the Ecosystem | Relationship to MintaAI |
-| --- | --- | --- |
-| **MintaAI** | Development Control Center | Owns structured project state, specs, tasks, workflow state, verification evidence, and context assembly. |
-| **Obsidian** | Knowledge Management & Second Brain | Stores portable Markdown/YAML notes and long-term project knowledge; MintaAI synchronizes and indexes permitted vault folders safely. |
-| **Zed** | Primary Coding & Implementation Environment | Executes code edits, terminal commands, and agent sessions; connects to MintaAI via MCP and Agent Skills. |
-| **Superpowers** | Software Engineering Methodology | Provides structured engineering workflows (planning, TDD, debugging, review, verification). Used as a development methodology and optional compatibility layer—not a mandatory runtime dependency. |
-| **MCP & Agent Skills** | Integration & Workflow Protocol | Standard transport (MCP) and agent instructions (`AGENTS.md`, Skills) that bridge MintaAI with Zed and other compatible coding agents. |
-| **Git** | Source Code Version Control | Authoritative history for source code and verified development checkpoints. |
+| Tool / Layer           | Role in the Ecosystem                       | Relationship to MintaAI                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MintaAI**            | Development Control Center                  | Owns structured project state, specs, tasks, workflow state, verification evidence, and context assembly.                                                                                          |
+| **Obsidian**           | Knowledge Management & Second Brain         | Stores portable Markdown/YAML notes and long-term project knowledge; MintaAI synchronizes and indexes permitted vault folders safely.                                                              |
+| **Zed**                | Primary Coding & Implementation Environment | Executes code edits, terminal commands, and agent sessions; connects to MintaAI via MCP and Agent Skills.                                                                                          |
+| **Superpowers**        | Software Engineering Methodology            | Provides structured engineering workflows (planning, TDD, debugging, review, verification). Used as a development methodology and optional compatibility layer—not a mandatory runtime dependency. |
+| **MCP & Agent Skills** | Integration & Workflow Protocol             | Standard transport (MCP) and agent instructions (`AGENTS.md`, Skills) that bridge MintaAI with Zed and other compatible coding agents.                                                             |
+| **Git**                | Source Code Version Control                 | Authoritative history for source code and verified development checkpoints.                                                                                                                        |
 
 ## System Architecture (Planned)
 
@@ -71,34 +103,31 @@ flowchart TD
 
 The following baseline stack is planned for implementation (not yet scaffolded in Phase 0):
 
-| Layer | Planned Technology |
-| --- | --- |
-| Frontend & Full-Stack Framework | Next.js, TypeScript |
-| Styling & UI | Tailwind CSS, shadcn/ui, Lucide, Catppuccin Mocha theme |
-| Backend Architecture | Node.js / Next.js Server (Modular Monolith) |
-| Persistence & Search | SQLite, Drizzle ORM, SQLite FTS5 |
-| Validation | Zod |
-| AI Integration | Vercel AI SDK / custom OpenAI-compatible provider adapters |
-| Markdown & Knowledge | `remark` / `unified`, YAML parser, Chokidar |
-| UI Interactions & Diagrams | `dnd-kit` (Kanban), Mermaid |
-| Agent & Tooling Interfaces | Official MCP TypeScript SDK, Commander.js, safe Git CLI adapter |
-| Testing & Tooling | Vitest (unit/integration), Playwright (E2E), pnpm |
+| Layer                           | Planned Technology                                              |
+| ------------------------------- | --------------------------------------------------------------- |
+| Frontend & Full-Stack Framework | Next.js, TypeScript                                             |
+| Styling & UI                    | Tailwind CSS, shadcn/ui, Lucide, Catppuccin Mocha theme         |
+| Backend Architecture            | Node.js / Next.js Server (Modular Monolith)                     |
+| Persistence & Search            | SQLite, Drizzle ORM, SQLite FTS5                                |
+| Validation                      | Zod                                                             |
+| AI Integration                  | Vercel AI SDK / custom OpenAI-compatible provider adapters      |
+| Markdown & Knowledge            | `remark` / `unified`, YAML parser, Chokidar                     |
+| UI Interactions & Diagrams      | `dnd-kit` (Kanban), Mermaid                                     |
+| Agent & Tooling Interfaces      | Official MCP TypeScript SDK, Commander.js, safe Git CLI adapter |
+| Testing & Tooling               | Vitest (unit/integration), Playwright (E2E), pnpm               |
 
 ## Development Roadmap
 
-### Implemented / Active
+### Implemented & Verified (`develop`)
 
-- **Phase 0 — Discovery and Project Initialization *(In Progress)*:** Repository initialization, product and architecture specifications, security baseline, development tracking documents, and root documentation (`README.md`, `AGENTS.md`, `CHANGELOG.md`).
-
-### Planned MVP Phases
-
-- **Phase 1 — Core Application *(Planned)*:** Application scaffold, Catppuccin Mocha design system (`DESIGN.md`), SQLite + Drizzle migrations, project management, repository mapping, dashboard, and settings.
-- **Phase 2 — AI Planning *(Planned)*:** Configurable AI providers (including custom OpenAI-compatible endpoints), AI chat workspace, product discovery, PRD/architecture/task draft generation, and local Markdown document workspace.
-- **Phase 3 — Obsidian Integration *(Planned)*:** Safe vault connection, configurable folder mappings, YAML frontmatter & wikilink handling, file watching, conflict detection, and SQLite FTS5 knowledge search.
-- **Phase 4 — Project and Task Management *(Planned)*:** Backlog, Kanban board, milestones, roadmap, dependency cycle validation, acceptance criteria, traceability, and deterministic task state transitions.
-- **Phase 5 — Zed, MCP, and Skills *(Planned)*:** Local MCP server, core project/task/knowledge tools, Zed configuration and `AGENTS.md` generators, custom Agent Skills, and optional Superpowers compatibility.
-- **Phase 6 — Verification and Persistent Workflow *(Planned)*:** Workflow state machine, verified vs. agent-reported testing evidence, human approval gates, Git integration, session handovers, persistent project memory, and change impact analysis.
-- **Phase 7 — Stabilization *(Planned)*:** Backup/restore, migration safety, accessibility and security review, Windows/cross-platform verification, installation docs, and end-to-end testing.
+- **Phase 0 — Discovery & Initialization (`CP-0001..CP-0002`):** Specs, architecture, ADRs, Hallmark `DESIGN.md`, `SECURITY.md`, and tracking.
+- **Phase 1 — Core Application (`CP-0003`):** 4-package `pnpm` monorepo (`@mintaai/shared`, `@mintaai/database`, `@mintaai/core`, `@mintaai/web`), Catppuccin Mocha App Shell, SQLite WAL + Drizzle, Project Hub, Git detector, Activity timeline, Settings.
+- **Phase 2 — AI Planning (`CP-0004`):** OpenAI-compatible AI Providers with secret redaction, 14-type Specification Manager with approval protection, AI Product Planner, and project-aware Chat Workspace (`/planner`).
+- **Phase 3 — Obsidian Integration & Knowledge FTS5 (`CP-0005`):** Safe vault sync (excluding `.obsidian`/`.git`/`.env`), YAML frontmatter/tag/wikilink parser, SQLite FTS5 instant search with `obsidian://` deep links, atomic note writing, and 9-category Persistent Memory (`/knowledge`, `/projects/[id]/memory`).
+- **Phase 4 — Task & Roadmap Management (`CP-0006`):** Milestones, Tasks (7 statuses, 4 priorities, acceptance criteria), DAG dependency cycle rejection (`409`), single-owner claim/release locks, and deterministic next-task recommendation (`/projects/[id]/tasks`).
+- **Phase 5 — Zed, MCP & Skills (`CP-0007`):** Live MCP JSON-RPC 2.0 endpoint (`/api/mcp`, 6 tools), Agent Sessions, Skills Registry with atomic `.agents/skills/<slug>/SKILL.md` export, Verification Evidence Ledger, and Zed Handover Packet generator (`/agents`, `/projects/[id]/evidence`).
+- **Phase 6 — Persistent Workflow & Integrations (`CP-0008`):** Workflow runs, Git checkpoint ledger, and Live Integrations Hub (`/projects/[id]/workflow`, `/integrations`).
+- **Phase 7 — Stabilization & Audit (`CP-0009`):** Full 42-test monorepo verification, shell-free security audit, 53-route production build, 18/18 SSR route E2E checks, and updated release documentation.
 
 ### Future Phases (Post-MVP, Planned Extension Points Only)
 

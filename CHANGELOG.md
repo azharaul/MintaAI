@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Phase 7 Stabilization & Release Readiness (`P7-001..P7-002`, `CP-0009`):**
+  - Full 42-test monorepo verification (`@mintaai/shared` 23/23, `@mintaai/database` 7/7, `@mintaai/core` 12/12), shell-free security audit (0 unsafe `execSync`/`shell: true` calls), 53-route production build, and 18/18 SSR route E2E checks.
+  - Updated `README.md` with Quick Start commands, Zed MCP configuration, and complete Phase 0–7 roadmap status.
 - **Phase 6 Persistent Workflow, Checkpoints & Integrations Hub (`P6-001..P6-006`, `CP-0008`):**
   - Persistent Workflow Runs (`workflow_runs`) and Checkpoint Ledger (`checkpoints`) with automatic local Git HEAD/branch inspection via shell-free `execFile`.
   - Live Integrations Hub (`/integrations` & `/api/integrations/status`) inspecting SQLite WAL, Zed MCP, AI providers, Obsidian vaults, and local Git workspaces.
