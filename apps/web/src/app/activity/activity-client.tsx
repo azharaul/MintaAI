@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Activity, RotateCw } from "lucide-react";
+import { Activity, Download, RotateCw, Search } from "lucide-react";
 import type { ActivityLog } from "@mintaai/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,12 +17,32 @@ export function ActivityClient({
 }) {
   const [activities, setActivities] = React.useState(initialActivities);
   const [selectedProjectId, setSelectedProjectId] = React.useState<string>("");
+  const [selectedActor, setSelectedActor] = React.useState<string>("");
+  const [searchText, setSearchText] = React.useState<string>("");
   const [loading, setLoading] = React.useState(false);
 
   const projectNames = React.useMemo(
     () => new Map(projects.map((p) => [p.id, p.name])),
     [projects],
   );
+
+  const visibleActivities = React.useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    return activities.filter((item) => {
+      if (selectedActor && item.actorType !== selectedActor) return false;
+      if (!q) return true;
+      return (
+        item.action.toLowerCase().includes(q) ||
+        item.summary.toLowerCase().includes(q) ||
+        item.entityType.toLowerCase().includes(q) ||
+        item.actorType.toLowerCase().includes(q)
+      );
+    });
+  }, [activities, selectedActor, searchText]);
+
+  const exportQuery = selectedProjectId
+    ? `&projectId=${encodeURIComponent(selectedProjectId)}`
+    : "";
 
   async function refresh(projectId = selectedProjectId) {
     setLoading(true);
@@ -48,11 +68,39 @@ export function ActivityClient({
             Activity Log
           </h1>
           <p className="mt-1 text-[length:var(--text-sm)] leading-[var(--leading-sm)] text-[var(--text-subtext)]">
-            Chronological audit trail of local workspace, project, repository, and setting events.
+            Chronological audit trail of local workspace, project, repository,
+            and setting events.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[var(--text-subtext)]"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Filter action or summary..."
+              aria-label="Filter activity events"
+              className="h-9 w-52 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] pl-8 pr-3 text-[length:var(--text-sm)] text-[var(--text-primary)] placeholder:text-[var(--text-subtext)] focus:outline-none"
+            />
+          </div>
+
+          <select
+            aria-label="Filter by actor"
+            value={selectedActor}
+            onChange={(e) => setSelectedActor(e.target.value)}
+            className="h-9 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-3 text-[length:var(--text-sm)] text-[var(--text-primary)]"
+          >
+            <option value="">All Actors</option>
+            <option value="user">user</option>
+            <option value="agent">agent</option>
+            <option value="system">system</option>
+          </select>
+
           <select
             aria-label="Filter by project"
             value={selectedProjectId}
@@ -71,6 +119,22 @@ export function ActivityClient({
             ))}
           </select>
 
+          <a
+            href={`/api/activity/export?format=csv${exportQuery}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-3 text-[length:var(--text-xs)] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-1)]"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            CSV
+          </a>
+
+          <a
+            href={`/api/activity/export?format=json${exportQuery}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-3 text-[length:var(--text-xs)] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-1)]"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            JSON
+          </a>
+
           <Button
             variant="secondary"
             size="md"
@@ -83,20 +147,26 @@ export function ActivityClient({
         </div>
       </div>
 
-      {activities.length === 0 ? (
+      {visibleActivities.length === 0 ? (
         <EmptyState
-          title="No activity recorded"
-          description="Events appear here automatically whenever you create or update projects, repositories, or settings."
+          title="No matching activity recorded"
+          description="Events appear here automatically whenever you create or update projects, repositories, tasks, or settings."
           icon={<Activity className="h-5 w-5" aria-hidden="true" />}
         />
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>Timeline ({activities.length})</CardTitle>
+            <CardTitle>
+              Timeline ({visibleActivities.length}
+              {visibleActivities.length !== activities.length
+                ? ` of ${activities.length}`
+                : ""}
+              )
+            </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-[var(--surface-0)]">
-              {activities.map((item) => (
+              {visibleActivities.map((item) => (
                 <div
                   key={item.id}
                   className="flex flex-wrap items-start justify-between gap-3 px-4 py-3"

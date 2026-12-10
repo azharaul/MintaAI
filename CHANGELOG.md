@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Activity Audit Filtering & CSV/JSON Export (`CP-0019`):**
+  - Added `GET /api/activity/export?format=csv|json&projectId=...` exporting up to 500 recent audit log rows as RFC-4180 escaped CSV or formatted JSON attachments.
+  - Upgraded `/activity` (`apps/web/src/app/activity/activity-client.tsx`) with live action/summary text search, actor filtering (`user`, `agent`, `system`), and one-click CSV/JSON export links.
 - **Post-MVP Project Detail Control-Plane Summary Strip & Full E2E Smoke Verification (`CP-0018`):**
   - Upgraded `/projects/[id]` (`apps/web/src/app/projects/[id]/page.tsx`) with a live 4-card Project Control-Plane Summary Strip showing Recommended Next Task, Verified Memory count, Latest Checkpoint (`HEAD` SHA), and Enabled Skills with direct links to `AGENTS.md JSON` and the Project Context Packet.
   - Verified full live HTTP E2E across `/projects/[id]`, `/api/projects/[id]/context`, `/api/projects/[id]/agents-md`, `/api/tasks/[taskId]/impact`, and `/api/mcp` (`tools/list` = 8 tools).
