@@ -1,0 +1,87 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Catppuccin Mocha · v2.0.0 */
+/* Critique: Compact Catppuccin Mocha developer workspace; Mauve accent reserved for primary actions and focus; tabular-nums tables before cards. */
+/* Waivers: none */
+
+:root {
+  /* === Catppuccin Mocha Core Surfaces === */
+  --bg-crust: #11111b;
+  --bg-mantle: #181825;
+  --bg-base: #1e1e2e;
+  --surface-0: #313244;
+  --surface-1: #45475a;
+  --surface-2: #585b70;
+
+  /* === Typography & Foreground === */
+  --text-primary: #cdd6f4;
+  --text-subtext: #a6adc8;
+  --text-muted: #585b70;
+
+  /* === Accents === */
+  --accent-primary: #cba6f7;
+  --accent-secondary: #b4befe;
+  --accent-info: #89b4fa;
+
+  /* === Semantic Status === */
+  --status-success: #a6e3a1;
+  --status-warning: #f9e2af;
+  --status-danger: #f38ba8;
+
+  /* === Semantic Surface Mappings === */
+  --background: var(--bg-base);
+  --foreground: var(--text-primary);
+  --card: var(--bg-mantle);
+  --card-foreground: var(--text-primary);
+  --popover: var(--bg-mantle);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-primary);
+  --primary-foreground: var(--bg-crust);
+  --secondary: var(--surface-0);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-0);
+  --muted-foreground: var(--text-subtext);
+  --accent: var(--surface-1);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--status-danger);
+  --destructive-foreground: var(--bg-crust);
+  --border: var(--surface-0);
+  --input: var(--surface-0);
+  --ring: var(--accent-primary);
+
+  /* === Typography Families === */
+  --font-sans: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* === Fixed App-Screen Type Scale === */
+  --text-xs: 0.75rem;
+  --leading-xs: 1rem;
+  --text-sm: 0.8125rem;
+  --leading-sm: 1.25rem;
+  --text-base: 0.875rem;
+  --leading-base: 1.25rem;
+  --text-md: 1rem;
+  --leading-md: 1.5rem;
+  --text-lg: 1.125rem;
+  --leading-lg: 1.625rem;
+  --text-xl: 1.25rem;
+  --leading-xl: 1.75rem;
+
+  /* === Spacing Scale (4px Base Grid) === */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* === Border Radius === */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-full: 9999px;
+
+  /* === Motion === */
+  --dur-micro: 100ms;
+  --dur-short: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}

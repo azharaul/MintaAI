@@ -1,0 +1,112 @@
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { createClient, type Client } from "@libsql/client";
+import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
+import * as schema from "./schema";
+
+export type AppDatabase = LibSQLDatabase<typeof schema> & {
+  $client: Client;
+};
+
+const SCHEMA_DDL_STATEMENTS: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS projects (
+    id TEXT PRIMARY KEY NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    description TEXT,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'archived')),
+    local_workspace_path TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    archived_at TEXT
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_projects_status ON projects (status);`,
+  `CREATE INDEX IF NOT EXISTS idx_projects_updated_at ON projects (updated_at DESC);`,
+
+  `CREATE TABLE IF NOT EXISTS project_repositories (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    local_path TEXT NOT NULL,
+    default_branch TEXT NOT NULL DEFAULT 'main',
+    remote_url TEXT,
+    is_primary INTEGER NOT NULL DEFAULT 0 CHECK (is_primary IN (0, 1)),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (project_id, local_path)
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_project_repositories_project_id ON project_repositories (project_id);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS uq_project_repositories_primary ON project_repositories (project_id) WHERE is_primary = 1;`,
+
+  `CREATE TABLE IF NOT EXISTS activity_logs (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+    actor_type TEXT NOT NULL CHECK (actor_type IN ('user', 'system', 'agent')),
+    actor_id TEXT,
+    action TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT,
+    summary TEXT NOT NULL,
+    metadata_json TEXT,
+    created_at TEXT NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_activity_logs_project_created ON activity_logs (project_id, created_at DESC);`,
+  `CREATE INDEX IF NOT EXISTS idx_activity_logs_entity ON activity_logs (entity_type, entity_id);`,
+  `CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at ON activity_logs (created_at DESC);`,
+
+  `CREATE TABLE IF NOT EXISTS application_settings (
+    key TEXT PRIMARY KEY NOT NULL,
+    value_json TEXT NOT NULL,
+    scope TEXT NOT NULL DEFAULT 'global' CHECK (scope IN ('global', 'ui', 'workspace', 'security')),
+    updated_at TEXT NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_application_settings_scope ON application_settings (scope);`,
+];
+
+export function resolveDatabaseUrl(dbPath?: string): string {
+  const raw = dbPath ?? process.env.MINTAAI_DB_PATH ?? "./data/mintaai.db";
+
+  if (raw === ":memory:" || raw === "file::memory:") {
+    return ":memory:";
+  }
+
+  if (raw.startsWith("file:")) {
+    const filePart = raw.slice("file:".length);
+    if (filePart === ":memory:" || filePart.startsWith("?")) {
+      return raw;
+    }
+    const resolved = path.resolve(/*turbopackIgnore: true*/ filePart);
+    fs.mkdirSync(path.dirname(resolved), { recursive: true });
+    return pathToFileURL(resolved).href;
+  }
+
+  const resolved = path.resolve(/*turbopackIgnore: true*/ raw);
+  fs.mkdirSync(path.dirname(resolved), { recursive: true });
+  return pathToFileURL(resolved).href;
+}
+
+export async function applyPragmas(client: Client): Promise<void> {
+  await client.execute("PRAGMA journal_mode = WAL;");
+  await client.execute("PRAGMA foreign_keys = ON;");
+  await client.execute("PRAGMA busy_timeout = 5000;");
+}
+
+export async function ensureSchema(db: AppDatabase): Promise<void> {
+  for (const statement of SCHEMA_DDL_STATEMENTS) {
+    await db.$client.execute(statement);
+  }
+}
+
+export async function createDatabase(dbPath?: string): Promise<AppDatabase> {
+  const url = resolveDatabaseUrl(dbPath);
+  const client = createClient({ url });
+  await applyPragmas(client);
+  const db = drizzle(client, { schema }) as AppDatabase;
+  await ensureSchema(db);
+  return db;
+}
+
+export function closeDatabase(db: AppDatabase): void {
+  db.$client.close();
+}

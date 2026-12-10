@@ -3,18 +3,20 @@ id: dev-handover
 title: MintaAI Session Handover
 type: handover
 status: active
-updated: 2026-12-10T16:51:00Z
+updated: 2026-12-10T17:22:00Z
 ---
 
 # MintaAI — Latest Session Handover
 
-- **Current Development Phase:** Phase 0 completed; ready for Phase 1 (`P1-001`).
-- **Active Branch:** `develop` (branched from `main` at `78535b6be3f9aba21f230704f25cd6997a5e5dea`).
-- **Completed Tasks:** `INIT-001` through `INIT-006`.
-- **Incomplete Tasks:** `P1-001` through `P1-007` (Phase 1 Core Application).
-- **Current Blockers:** None (intermittent Tailscale/BakpaoToba connection drops resolved; `pnpm` is invoked via `npx -y pnpm` or `npx pnpm` as `pnpm` is not globally on PATH).
-- **Important Architectural Decisions:**
-  - `ADR-001`: Modular monolith with lean 4-package Phase 1 workspace (`apps/web`, `packages/shared`, `packages/database`, `packages/core`).
-  - `ADR-002`: Strict single-source-of-truth boundaries (Obsidian Markdown vs SQLite vs Git vs derived FTS5).
-  - `ADR-003`: Driver-isolated Drizzle ORM with Node v26.13.0 / Windows fallback strategy (`better-sqlite3` -> `@libsql/client` local `file:` -> `node:sqlite`).
-- **Next Recommended Task:** `P1-001` — Scaffold `pnpm` workspace, Next.js + Tailwind + shadcn/ui in `apps/web`, and shared TypeScript/Vitest configuration.
+- **Current Development Phase:** Phase 1 (Core Application) completed and verified; ready for Phase 2.
+- **Active Branch:** `develop`.
+- **Completed Tasks:** `INIT-001..INIT-006`, `P1-001..P1-007`.
+- **Incomplete Tasks:** Phase 2 backlog (to be decomposed from `docs/product/PRD.md` and `docs/development/ROADMAP.md`).
+- **Current Blockers:** None. Note: `pnpm` is invoked via `npx pnpm`, and `pnpm-workspace.yaml` sets `strictDepBuilds: false` for pnpm v12 compatibility on Windows.
+- **Verification Summary:**
+  - `npx pnpm lint`: passed (0 errors, 0 warnings)
+  - `npx pnpm typecheck`: passed across all 4 workspace packages
+  - `npx pnpm test`: 24/24 tests passing (`@mintaai/shared` 13, `@mintaai/database` 7, `@mintaai/core` 4)
+  - `npx pnpm build`: Next.js 16.5.1 (Turbopack) production build passed cleanly (18 routes, 0 warnings)
+  - Live HTTP E2E smoke test: `/api/health`, `/api/projects`, `/api/git/inspect`, `/api/projects/[id]/repositories`, `/api/settings`, `/api/activity`, and all 9 SSR pages verified 200/201 OK.
+- **Next Recommended Task:** Define and begin Phase 2 — Project Workspace Modules (Requirements, Architecture, Tasks, Decisions, Roadmap backed by SQLite + local Markdown files).

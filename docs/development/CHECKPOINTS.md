@@ -3,7 +3,7 @@ id: dev-checkpoints
 title: MintaAI Git Checkpoints
 type: checkpoints
 status: active
-updated: 2026-12-10T16:51:00Z
+updated: 2026-12-10T17:22:00Z
 ---
 
 # MintaAI — Checkpoints
@@ -80,4 +80,32 @@ decisions:
   - Lean 4-package Phase 1 monorepo (no empty placeholder packages)
 blockers: []
 next_task: P1-001
+```
+
+```yaml
+checkpoint_id: CP-0003
+phase: phase-1
+task_id: P1-001..P1-007
+agent: lead-agent
+branch: develop
+baseline_commit: 7fc8c9c
+status: verified
+verification:
+  lint: passed
+  typecheck: passed
+  unit_tests: passed (13/13 @mintaai/shared)
+  integration_tests: passed (7/7 @mintaai/database, 4/4 @mintaai/core)
+  e2e_tests: passed (live HTTP smoke test across API + 9 SSR routes)
+  build: passed (Next.js 16.5.1 Turbopack, 18 routes, 0 warnings)
+summary:
+  - Completed Phase 1 monorepo implementation (@mintaai/shared, @mintaai/database, @mintaai/core, @mintaai/web)
+  - Added canonical path security validator, sensitive-path exclusions, and Git remote URL credential sanitization
+  - Added Drizzle ORM + @libsql/client SQLite persistence with WAL, foreign keys ON, and idempotent schema bootstrap
+  - Added ProjectService, ActivityService, SettingsService, and shell-free execFile Git repo detector
+  - Added Catppuccin Mocha App Shell, collapsible sidebar, Ctrl+K command palette, full Phase 1 API routes, and Overview/Projects/Project Detail/Activity/Settings + honest Phase 2-6 planned pages
+decisions:
+  - Extensionless relative imports across workspace packages for Turbopack + Vitest + tsc compatibility
+  - pnpm-workspace.yaml strictDepBuilds: false for pnpm v12 compatibility on Windows
+blockers: []
+next_task: Phase 2 planning
 ```

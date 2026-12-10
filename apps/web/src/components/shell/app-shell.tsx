@@ -1,0 +1,199 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ChevronRight, Menu, Search } from "lucide-react";
+import { Sidebar } from "./sidebar";
+import { CommandPalette } from "./command-palette";
+
+const SIDEBAR_STORAGE_KEY = "mintaai.sidebar.collapsed";
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  const tagName = target.tagName.toLowerCase();
+  if (tagName === "input" || tagName === "textarea" || tagName === "select") {
+    return true;
+  }
+  return target.isContentEditable;
+}
+
+interface BreadcrumbSegment {
+  label: string;
+  href?: string;
+}
+
+function buildBreadcrumbs(pathname: string): BreadcrumbSegment[] {
+  if (pathname === "/") {
+    return [{ label: "MintaAI", href: "/" }, { label: "Overview" }];
+  }
+
+  const segments = pathname.split("/").filter(Boolean);
+  const crumbs: BreadcrumbSegment[] = [{ label: "MintaAI", href: "/" }];
+
+  let currentPath = "";
+  segments.forEach((segment, index) => {
+    currentPath += `/${segment}`;
+    const isLast = index === segments.length - 1;
+    const formatted =
+      segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, " ");
+    crumbs.push({
+      label: formatted,
+      href: isLast ? undefined : currentPath,
+    });
+  });
+
+  return crumbs;
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() ?? "/";
+  const [collapsed, setCollapsed] = React.useState(false);
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [paletteOpen, setPaletteOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      try {
+        const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+        if (saved === "true") {
+          setCollapsed(true);
+        }
+      } catch {
+        // Ignore storage access errors in restricted contexts
+      }
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, []);
+
+  const handleToggleCollapse = React.useCallback(() => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage access errors
+      }
+      return next;
+    });
+  }, []);
+
+  React.useEffect(() => {
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      const isModifier = event.ctrlKey || event.metaKey;
+
+      if (isModifier && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+        return;
+      }
+
+      if (event.key === "Escape") {
+        setPaletteOpen(false);
+        setMobileOpen(false);
+        return;
+      }
+
+      if (isEditableElement(event.target)) {
+        return;
+      }
+
+      if (isModifier && event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        handleToggleCollapse();
+      }
+    };
+
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, [handleToggleCollapse]);
+
+  const breadcrumbs = React.useMemo(
+    () => buildBreadcrumbs(pathname),
+    [pathname],
+  );
+
+  return (
+    <div className="flex min-h-dvh w-full bg-[var(--bg-base)] text-[var(--text-primary)]">
+      <Sidebar
+        collapsed={collapsed}
+        onToggleCollapse={handleToggleCollapse}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+      />
+
+      <div className="flex flex-1 flex-col min-w-0">
+        {/* Top Bar (48px) */}
+        <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[var(--surface-0)] bg-[var(--bg-mantle)] px-4 lg:px-6">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              className="inline-flex lg:hidden h-8 w-8 items-center justify-center rounded-[var(--radius-md)] text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]"
+            >
+              <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            <nav
+              aria-label="Breadcrumb"
+              className="flex items-center gap-1.5 min-w-0"
+            >
+              {breadcrumbs.map((crumb, idx) => (
+                <React.Fragment key={`${crumb.label}-${idx}`}>
+                  {idx > 0 ? (
+                    <ChevronRight
+                      className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  {crumb.href ? (
+                    <Link
+                      href={crumb.href}
+                      className="truncate text-[length:var(--text-sm)] text-[var(--text-subtext)] hover:text-[var(--text-primary)]"
+                    >
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span className="truncate text-[length:var(--text-sm)] font-medium text-[var(--text-primary)]">
+                      {crumb.label}
+                    </span>
+                  )}
+                </React.Fragment>
+              ))}
+            </nav>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Open command palette"
+            className="inline-flex h-8 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-2.5 text-[length:var(--text-sm)] text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)] transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-standard)]"
+          >
+            <Search
+              className="h-3.5 w-3.5 shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline">Search</span>
+            <kbd className="rounded-[var(--radius-sm)] border border-[var(--surface-2)] bg-[var(--bg-mantle)] px-1.5 py-0.5 font-mono text-[length:var(--text-xs)] text-[var(--accent-secondary)]">
+              Ctrl+K
+            </kbd>
+          </button>
+        </header>
+
+        {/* Main Workspace Canvas */}
+        <main className="flex-1 min-w-0">
+          <div className="mx-auto w-full max-w-[1440px] px-4 py-6 lg:px-8">
+            {children}
+          </div>
+        </main>
+      </div>
+
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+    </div>
+  );
+}
