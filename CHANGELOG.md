@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Headless CLI Handover, Evidence & Checkpoints Commands (`CP-0031`):**
+  - Extended `scripts/mintaai-cli.mjs` (`npx pnpm cli`) with `handover <projectId>`, `evidence <projectId>`, and `checkpoints <projectId>` subcommands for pipe-friendly terminal workflows.
 - **Post-MVP Live MCP Tool Playground & AGENTS.md Copy (`CP-0030`):**
   - Added an interactive **MCP Tool Playground (`tools/call`)** in `/agents` (`AgentsHubClient`) supporting all 8 live MCP tools with auto-populated JSON templates, plus 1-click **Copy JSON** and **Copy AGENTS.md** buttons.
 - **Post-MVP Projects Hub Live Search & 1-Click Module Links (`CP-0029`):**

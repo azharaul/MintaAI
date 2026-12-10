@@ -25,6 +25,9 @@ Commands:
   search <query>                  Search projects, tasks, FTS5 notes & memories
   backup                          Create WAL-safe SQLite backup and run PRAGMA integrity_check
   agents-md <projectId> [--export] Preview or atomically export AGENTS.md to project workspace
+  handover <projectId>            Print copy-ready Zed Handover Markdown packet
+  evidence <projectId>            List verification evidence runs for a project
+  checkpoints <projectId>         List recorded Git checkpoints for a project
   mcp-tools                       List live MCP JSON-RPC 2.0 tools from /api/mcp
 `);
 }
@@ -161,6 +164,50 @@ async function main() {
         );
         console.log(res.bundle?.markdown ?? "");
       }
+      return;
+    }
+
+    case "handover": {
+      const projectId = args[0];
+      if (!projectId) throw new Error("Usage: handover <projectId>");
+      const data = await fetchJson(
+        `/api/projects/${encodeURIComponent(projectId)}/zed/handover`,
+      );
+      console.log(data.handover?.markdown ?? JSON.stringify(data, null, 2));
+      return;
+    }
+
+    case "evidence": {
+      const projectId = args[0];
+      if (!projectId) throw new Error("Usage: evidence <projectId>");
+      const data = await fetchJson(
+        `/api/projects/${encodeURIComponent(projectId)}/evidence`,
+      );
+      for (const ev of data.evidence ?? []) {
+        console.log(
+          `[${ev.status.toUpperCase()}] (${ev.kind}) ${ev.summary}${ev.command ? ` — $ ${ev.command}` : ""}`,
+        );
+      }
+      if (!data.evidence?.length)
+        console.log("No verification evidence found.");
+      return;
+    }
+
+    case "checkpoints": {
+      const projectId = args[0];
+      if (!projectId) throw new Error("Usage: checkpoints <projectId>");
+      const data = await fetchJson(
+        `/api/projects/${encodeURIComponent(projectId)}/checkpoints`,
+      );
+      for (const cp of data.checkpoints ?? []) {
+        const ref = cp.commitSha
+          ? ` (${cp.branch ? `${cp.branch}@${cp.commitSha}` : cp.commitSha})`
+          : "";
+        console.log(
+          `${cp.code}\t[${cp.verificationStatus}]\t${cp.phase}${ref} — ${cp.summary}`,
+        );
+      }
+      if (!data.checkpoints?.length) console.log("No checkpoints found.");
       return;
     }
 
