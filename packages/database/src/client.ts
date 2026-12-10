@@ -212,6 +212,51 @@ const SCHEMA_DDL_STATEMENTS: readonly string[] = [
     PRIMARY KEY (task_id, depends_on_task_id)
   );`,
   `CREATE INDEX IF NOT EXISTS idx_task_deps_depends_on ON task_dependencies (depends_on_task_id);`,
+
+  `CREATE TABLE IF NOT EXISTS agent_sessions (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+    agent_name TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'developer',
+    client_type TEXT NOT NULL DEFAULT 'zed',
+    status TEXT NOT NULL DEFAULT 'running',
+    current_task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL,
+    summary TEXT,
+    started_at TEXT NOT NULL,
+    last_heartbeat_at TEXT NOT NULL,
+    ended_at TEXT
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_agent_sessions_project_status ON agent_sessions (project_id, status);`,
+  `CREATE INDEX IF NOT EXISTS idx_agent_sessions_heartbeat ON agent_sessions (last_heartbeat_at DESC);`,
+
+  `CREATE TABLE IF NOT EXISTS skills (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+    slug TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    instructions_md TEXT NOT NULL,
+    tags_json TEXT NOT NULL DEFAULT '[]',
+    is_enabled INTEGER NOT NULL DEFAULT 1 CHECK (is_enabled IN (0, 1)),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_skills_project_id ON skills (project_id);`,
+
+  `CREATE TABLE IF NOT EXISTS verification_evidence (
+    id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL,
+    kind TEXT NOT NULL,
+    status TEXT NOT NULL,
+    command TEXT,
+    summary TEXT NOT NULL,
+    output_excerpt TEXT,
+    recorded_by TEXT NOT NULL DEFAULT 'lead-agent',
+    created_at TEXT NOT NULL
+  );`,
+  `CREATE INDEX IF NOT EXISTS idx_evidence_project_created ON verification_evidence (project_id, created_at DESC);`,
+  `CREATE INDEX IF NOT EXISTS idx_evidence_task_id ON verification_evidence (task_id);`,
 ];
 
 export function resolveDatabaseUrl(dbPath?: string): string {

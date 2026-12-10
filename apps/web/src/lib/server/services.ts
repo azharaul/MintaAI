@@ -1,5 +1,6 @@
 import {
   ActivityService,
+  AgentRuntimeService,
   ChatService,
   KnowledgeService,
   PlannerService,
@@ -22,6 +23,7 @@ export interface AppServices {
   planner: PlannerService;
   knowledge: KnowledgeService;
   tasks: TaskService;
+  agents: AgentRuntimeService;
 }
 
 const globalForMintaAI = globalThis as unknown as {
@@ -39,6 +41,7 @@ async function initServices(): Promise<AppServices> {
   const planner = new PlannerService(db, activity, providers, specs);
   const knowledge = new KnowledgeService(db, activity);
   const tasks = new TaskService(db, activity);
+  const agents = new AgentRuntimeService(db, activity, tasks, knowledge);
   return {
     db,
     projects,
@@ -50,6 +53,7 @@ async function initServices(): Promise<AppServices> {
     planner,
     knowledge,
     tasks,
+    agents,
   };
 }
 

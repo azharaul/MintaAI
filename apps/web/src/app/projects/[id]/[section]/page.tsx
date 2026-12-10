@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { SpecDocType } from "@mintaai/shared";
+import { ProjectEvidenceClient } from "@/components/agents/project-evidence-client";
 import { ProjectMemoryClient } from "@/components/knowledge/project-memory-client";
 import { ProjectTasksClient } from "@/components/tasks/project-tasks-client";
 import { PlannedFeatureView } from "@/components/planned/planned-feature-view";
@@ -66,6 +67,27 @@ export default async function ProjectSectionPage({
         initialMilestones={initialMilestones}
         initialTasks={initialTasks}
         initialRecommendation={initialRecommendation}
+      />
+    );
+  }
+
+  if (section === "evidence") {
+    const { projects, agents } = await getServices();
+    const project = await projects.getProjectById(id);
+    if (!project) {
+      notFound();
+    }
+    const [initialEvidence, handover] = await Promise.all([
+      agents.listEvidence(id),
+      agents.generateZedHandover(id),
+    ]);
+    return (
+      <ProjectEvidenceClient
+        projectId={project.id}
+        projectName={project.name}
+        initialEvidence={initialEvidence}
+        initialHandoverMd={handover.markdown}
+        initialZedConfigJson={handover.zedMcpConfigJson}
       />
     );
   }

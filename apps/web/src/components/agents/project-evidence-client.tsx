@@ -1,0 +1,249 @@
+"use client";
+
+import { useState } from "react";
+import {
+  CheckCircle2,
+  Copy,
+  FileCode2,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
+import type {
+  EvidenceKind,
+  EvidenceStatus,
+  VerificationEvidence,
+} from "@mintaai/shared";
+
+const EVIDENCE_KINDS: EvidenceKind[] = [
+  "lint",
+  "typecheck",
+  "unit_test",
+  "integration_test",
+  "e2e_test",
+  "build",
+  "security_check",
+  "manual_review",
+];
+
+interface ProjectEvidenceClientProps {
+  projectId: string;
+  projectName: string;
+  initialEvidence: VerificationEvidence[];
+  initialHandoverMd: string;
+  initialZedConfigJson: string;
+}
+
+export function ProjectEvidenceClient({
+  projectId,
+  projectName,
+  initialEvidence,
+  initialHandoverMd,
+  initialZedConfigJson,
+}: ProjectEvidenceClientProps) {
+  const [evidence, setEvidence] =
+    useState<VerificationEvidence[]>(initialEvidence);
+  const [handoverMd, setHandoverMd] = useState(initialHandoverMd);
+  const [kind, setKind] = useState<EvidenceKind>("build");
+  const [status, setStatus] = useState<EvidenceStatus>("passed");
+  const [command, setCommand] = useState("");
+  const [summary, setSummary] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  async function handleRecord(e: React.FormEvent) {
+    e.preventDefault();
+    if (!summary.trim()) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/evidence`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind,
+          status,
+          command: command.trim() || null,
+          summary: summary.trim(),
+          recordedBy: "user",
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.evidence) {
+        setEvidence((prev) => [json.evidence, ...prev]);
+        setCommand("");
+        setSummary("");
+        const hRes = await fetch(`/api/projects/${projectId}/zed/handover`);
+        const hJson = await hRes.json();
+        if (hJson.handover?.markdown) {
+          setHandoverMd(hJson.handover.markdown);
+        }
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleCopyHandover() {
+    try {
+      await navigator.clipboard.writeText(handoverMd);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
+          {projectName} — Verification Evidence &amp; Zed Handover
+        </h1>
+        <p className="mt-1 text-sm text-[var(--color-subtext0)]">
+          Audit ledger of real verification runs and copy-ready Zed session
+          handover packets.
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Record Evidence + Ledger */}
+        <div className="space-y-4 lg:col-span-7">
+          <form
+            onSubmit={handleRecord}
+            className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-3"
+          >
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[var(--color-green)]" />
+              <h2 className="text-base font-semibold text-[var(--color-text)]">
+                Record Verification Evidence
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <select
+                value={kind}
+                onChange={(e) => setKind(e.target.value as EvidenceKind)}
+                className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
+              >
+                {EVIDENCE_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {k}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as EvidenceStatus)}
+                className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
+              >
+                <option value="passed">passed</option>
+                <option value="failed">failed</option>
+                <option value="skipped">skipped</option>
+              </select>
+            </div>
+
+            <input
+              type="text"
+              value={command}
+              onChange={(e) => setCommand(e.target.value)}
+              placeholder="Command run (e.g., pnpm lint && pnpm build)"
+              className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 font-mono text-xs text-[var(--color-text)]"
+            />
+
+            <input
+              type="text"
+              required
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              placeholder="Verification summary (e.g., 41 routes built, 0 errors)"
+              className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-text)]"
+            />
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-[var(--color-green)] px-4 py-2 text-xs font-semibold text-[var(--color-crust)] hover:opacity-90 disabled:opacity-50"
+            >
+              {saving ? "Recording..." : "Record Evidence"}
+            </button>
+          </form>
+
+          <div className="space-y-2.5">
+            {evidence.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-8 text-center text-sm text-[var(--color-subtext0)]">
+                No verification evidence recorded for {projectName} yet.
+              </div>
+            ) : (
+              evidence.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4 flex items-start justify-between gap-3"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      {ev.status === "passed" ? (
+                        <CheckCircle2 className="h-4 w-4 text-[var(--color-green)]" />
+                      ) : (
+                        <XCircle className="h-4 w-4 text-[var(--color-red)]" />
+                      )}
+                      <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5 text-[11px] font-medium uppercase text-[var(--color-lavender)]">
+                        {ev.kind}
+                      </span>
+                      <span className="text-xs text-[var(--color-overlay1)]">
+                        by {ev.recordedBy}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[var(--color-text)]">
+                      {ev.summary}
+                    </p>
+                    {ev.command && (
+                      <p className="font-mono text-[11px] text-[var(--color-subtext0)]">
+                        $ {ev.command}
+                      </p>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-[var(--color-overlay1)]">
+                    {new Date(ev.createdAt).toLocaleString()}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Zed Handover Packet */}
+        <div className="space-y-4 lg:col-span-5">
+          <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileCode2 className="h-4 w-4 text-[var(--color-mauve)]" />
+                <h2 className="text-base font-semibold text-[var(--color-text)]">
+                  Zed Handover Packet
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyHandover}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2.5 py-1 text-xs text-[var(--color-text)] hover:bg-[var(--color-surface1)]"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {copied ? "Copied!" : "Copy Markdown"}
+              </button>
+            </div>
+            <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-3 font-mono text-xs text-[var(--color-subtext1)]">
+              {handoverMd}
+            </pre>
+          </div>
+
+          <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-subtext0)]">
+              Zed MCP Context Server Config
+            </h3>
+            <pre className="overflow-auto rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-3 font-mono text-xs text-[var(--color-lavender)]">
+              {initialZedConfigJson}
+            </pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

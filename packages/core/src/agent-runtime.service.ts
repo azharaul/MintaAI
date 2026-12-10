@@ -1,0 +1,533 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  createAgentSessionRow,
+  createEvidenceRow,
+  createSkillRow,
+  deleteSkillRow,
+  getAgentSessionById,
+  getProjectById as getProjectByIdRepo,
+  getSkillById,
+  getSkillBySlug,
+  listAgentSessions,
+  listEvidenceByProject,
+  listProjects,
+  listSkillRows,
+  updateAgentSessionRow,
+  type AppDatabase,
+} from '@mintaai/database';
+import {
+  createAgentSessionInputSchema,
+  createEvidenceInputSchema,
+  createSkillInputSchema,
+  formatSkillMarkdown,
+  generateId,
+  mcpJsonRpcRequestSchema,
+  nowUtc,
+  updateAgentSessionInputSchema,
+  validatePathWithinRoot,
+  type AgentSession,
+  type AgentSessionStatus,
+  type CreateAgentSessionInput,
+  type CreateEvidenceInput,
+  type CreateSkillInput,
+  type SkillRecord,
+  type UpdateAgentSessionInput,
+  type VerificationEvidence,
+} from '@mintaai/shared';
+import { ActivityService } from './activity.service';
+import { CoreServiceError } from './errors';
+import { resolveExistingDirectory } from './git-detector';
+import { KnowledgeService } from './knowledge.service';
+import { TaskService } from './task.service';
+
+export interface ZedHandoverPacket {
+  projectId: string;
+  projectName: string;
+  generatedAt: string;
+  markdown: string;
+  zedMcpConfigJson: string;
+}
+
+export interface McpJsonRpcResponse {
+  jsonrpc: '2.0';
+  id: string | number | null;
+  result?: unknown;
+  error?: { code: number; message: string };
+}
+
+const MCP_TOOLS = [
+  {
+    name: 'mintaai_list_projects',
+    description: 'List all registered local projects in MintaAI.',
+    inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'mintaai_get_next_task',
+    description: 'Return the deterministically recommended next unblocked task for a project.',
+    inputSchema: {
+      type: 'object',
+      properties: { projectId: { type: 'string' } },
+      required: ['projectId'],
+    },
+  },
+  {
+    name: 'mintaai_claim_task',
+    description: 'Claim an unblocked task with single-owner lock protection.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        taskId: { type: 'string' },
+        owner: { type: 'string' },
+      },
+      required: ['taskId', 'owner'],
+    },
+  },
+  {
+    name: 'mintaai_search_knowledge',
+    description: 'Search indexed Obsidian vault Markdown notes via SQLite FTS5.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string' },
+        projectId: { type: 'string' },
+      },
+      required: ['query'],
+    },
+  },
+  {
+    name: 'mintaai_record_memory',
+    description: 'Record a structured persistent memory item with provenance.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        category: { type: 'string' },
+        title: { type: 'string' },
+        content: { type: 'string' },
+        provenance: { type: 'string' },
+      },
+      required: ['category', 'title', 'content'],
+    },
+  },
+  {
+    name: 'mintaai_record_evidence',
+    description: 'Record a verification evidence entry (lint, typecheck, test, build) for a project/task.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        taskId: { type: 'string' },
+        kind: { type: 'string' },
+        status: { type: 'string' },
+        command: { type: 'string' },
+        summary: { type: 'string' },
+      },
+      required: ['projectId', 'kind', 'status', 'summary'],
+    },
+  },
+] as const;
+
+export class AgentRuntimeService {
+  private readonly activity: ActivityService;
+  private readonly tasks: TaskService;
+  private readonly knowledge: KnowledgeService;
+
+  constructor(
+    private readonly db: AppDatabase,
+    activityService?: ActivityService,
+    taskService?: TaskService,
+    knowledgeService?: KnowledgeService,
+  ) {
+    this.activity = activityService ?? new ActivityService(db);
+    this.tasks = taskService ?? new TaskService(db, this.activity);
+    this.knowledge = knowledgeService ?? new KnowledgeService(db, this.activity);
+  }
+
+  // --- Agent Sessions ---
+
+  async listSessions(options: {
+    projectId?: string;
+    status?: AgentSessionStatus;
+  } = {}): Promise<AgentSession[]> {
+    return listAgentSessions(this.db, options);
+  }
+
+  async createSession(input: CreateAgentSessionInput): Promise<AgentSession> {
+    const parsed = createAgentSessionInputSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid agent session payload', 400, {
+        issues: parsed.error.issues,
+      });
+    }
+
+    const session = await createAgentSessionRow(this.db, {
+      id: generateId('ags'),
+      projectId: parsed.data.projectId ?? null,
+      agentName: parsed.data.agentName,
+      role: parsed.data.role,
+      clientType: parsed.data.clientType,
+      currentTaskId: parsed.data.currentTaskId ?? null,
+      summary: parsed.data.summary ?? null,
+    });
+
+    await this.activity.record({
+      projectId: session.projectId,
+      actorType: 'agent',
+      action: 'agent.session_started',
+      entityType: 'agent_session',
+      entityId: session.id,
+      summary: `Agent "${session.agentName}" (${session.clientType}) started session`,
+    });
+
+    return session;
+  }
+
+  async updateSession(id: string, input: UpdateAgentSessionInput): Promise<AgentSession> {
+    const parsed = updateAgentSessionInputSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid session update payload', 400, {
+        issues: parsed.error.issues,
+      });
+    }
+
+    const existing = await getAgentSessionById(this.db, id);
+    if (!existing) {
+      throw new CoreServiceError('NOT_FOUND', `Agent session "${id}" was not found`, 404);
+    }
+
+    const endedAt =
+      parsed.data.status === 'completed' || parsed.data.status === 'failed'
+        ? nowUtc()
+        : existing.endedAt;
+
+    const updated = await updateAgentSessionRow(this.db, id, {
+      ...parsed.data,
+      endedAt,
+    });
+    return updated!;
+  }
+
+  // --- Skills Registry ---
+
+  async listSkills(projectId?: string): Promise<SkillRecord[]> {
+    return listSkillRows(this.db, projectId);
+  }
+
+  async createSkill(input: CreateSkillInput): Promise<SkillRecord> {
+    const parsed = createSkillInputSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid skill payload', 400, {
+        issues: parsed.error.issues,
+      });
+    }
+
+    const existingSlug = await getSkillBySlug(this.db, parsed.data.slug);
+    if (existingSlug) {
+      throw new CoreServiceError(
+        'CONFLICT',
+        `A skill with slug "${parsed.data.slug}" already exists`,
+        409,
+      );
+    }
+
+    const skill = await createSkillRow(this.db, {
+      id: generateId('skl'),
+      projectId: parsed.data.projectId ?? null,
+      slug: parsed.data.slug,
+      name: parsed.data.name,
+      description: parsed.data.description,
+      instructionsMd: parsed.data.instructionsMd,
+      tagsJson: JSON.stringify(parsed.data.tags),
+      isEnabled: parsed.data.isEnabled,
+    });
+
+    await this.activity.record({
+      projectId: skill.projectId,
+      actorType: 'user',
+      action: 'skill.created',
+      entityType: 'skill',
+      entityId: skill.id,
+      summary: `Registered skill "${skill.slug}"`,
+    });
+
+    return skill;
+  }
+
+  async deleteSkill(id: string): Promise<void> {
+    const existing = await getSkillById(this.db, id);
+    if (!existing) {
+      throw new CoreServiceError('NOT_FOUND', `Skill "${id}" was not found`, 404);
+    }
+    await deleteSkillRow(this.db, id);
+  }
+
+  async exportSkillToWorkspace(
+    skillId: string,
+    projectId: string,
+  ): Promise<{ exportedPath: string }> {
+    const skill = await getSkillById(this.db, skillId);
+    if (!skill) {
+      throw new CoreServiceError('NOT_FOUND', `Skill "${skillId}" was not found`, 404);
+    }
+    const project = await getProjectByIdRepo(this.db, projectId);
+    if (!project || !project.localWorkspacePath) {
+      throw new CoreServiceError(
+        'VALIDATION_ERROR',
+        'Project must have a configured local workspace path to export skills',
+        400,
+      );
+    }
+
+    const workspaceRoot = await resolveExistingDirectory(project.localWorkspacePath);
+    const targetPath = await validatePathWithinRoot(
+      workspaceRoot,
+      path.join('.agents', 'skills', skill.slug, 'SKILL.md'),
+    );
+    await fs.promises.mkdir(path.dirname(targetPath), { recursive: true });
+    const content = formatSkillMarkdown(skill);
+    const tmpFile = `${targetPath}.${generateId('tmp')}.part`;
+    await fs.promises.writeFile(tmpFile, content, 'utf8');
+    await fs.promises.rename(tmpFile, targetPath);
+
+    await this.activity.record({
+      projectId,
+      actorType: 'user',
+      action: 'skill.exported',
+      entityType: 'skill',
+      entityId: skill.id,
+      summary: `Exported skill "${skill.slug}" to .agents/skills/${skill.slug}/SKILL.md`,
+    });
+
+    return { exportedPath: targetPath };
+  }
+
+  // --- Verification Evidence ---
+
+  async listEvidence(projectId: string, taskId?: string): Promise<VerificationEvidence[]> {
+    return listEvidenceByProject(this.db, projectId, taskId);
+  }
+
+  async recordEvidence(
+    projectId: string,
+    input: CreateEvidenceInput,
+  ): Promise<VerificationEvidence> {
+    const parsed = createEvidenceInputSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid verification evidence payload', 400, {
+        issues: parsed.error.issues,
+      });
+    }
+
+    const project = await getProjectByIdRepo(this.db, projectId);
+    if (!project) {
+      throw new CoreServiceError('NOT_FOUND', `Project "${projectId}" was not found`, 404);
+    }
+
+    const record = await createEvidenceRow(this.db, {
+      id: generateId('evd'),
+      projectId,
+      taskId: parsed.data.taskId ?? null,
+      kind: parsed.data.kind,
+      status: parsed.data.status,
+      command: parsed.data.command ?? null,
+      summary: parsed.data.summary,
+      outputExcerpt: parsed.data.outputExcerpt ?? null,
+      recordedBy: parsed.data.recordedBy,
+    });
+
+    await this.activity.record({
+      projectId,
+      actorType: 'agent',
+      action: 'evidence.recorded',
+      entityType: 'verification_evidence',
+      entityId: record.id,
+      summary: `Recorded ${record.kind} (${record.status}): ${record.summary}`,
+    });
+
+    return record;
+  }
+
+  // --- Zed Handover Packet ---
+
+  async generateZedHandover(projectId: string): Promise<ZedHandoverPacket> {
+    const project = await getProjectByIdRepo(this.db, projectId);
+    if (!project) {
+      throw new CoreServiceError('NOT_FOUND', `Project "${projectId}" was not found`, 404);
+    }
+
+    const [recommendation, tasks, memories, evidence, allSkills] = await Promise.all([
+      this.tasks.recommendNextTask(projectId),
+      this.tasks.listTasks(projectId),
+      this.knowledge.listMemories({ projectId }),
+      this.listEvidence(projectId),
+      this.listSkills(),
+    ]);
+
+    const inProgress = tasks.filter((t) => t.status === 'in_progress');
+    const verifiedMemories = memories
+      .filter((m) => m.verificationStatus === 'verified' || m.verificationStatus === 'human_confirmed')
+      .slice(0, 8);
+    const recentEvidence = evidence.slice(0, 6);
+    const activeSkills = allSkills.filter((s) => s.isEnabled).slice(0, 8);
+
+    const lines: string[] = [
+      `# Zed Session Handover — ${project.name}`,
+      '',
+      `- **Project ID:** \`${project.id}\``,
+      `- **Workspace Path:** \`${project.localWorkspacePath ?? 'Not configured'}\``,
+      `- **Generated At:** ${nowUtc()}`,
+      '',
+      '## Recommended Next Task',
+      recommendation.task
+        ? `- **${recommendation.task.code}** — ${recommendation.task.title} (priority: ${recommendation.task.priority}, score: ${recommendation.score})`
+        : '- No unclaimed unblocked tasks currently queued.',
+      '',
+      '## Active In-Progress Tasks',
+      ...(inProgress.length > 0
+        ? inProgress.map((t) => `- **${t.code}** — ${t.title} (owner: ${t.claimedBy ?? 'unassigned'})`)
+        : ['- None']),
+      '',
+      '## Verified Project Memory',
+      ...(verifiedMemories.length > 0
+        ? verifiedMemories.map((m) => `- **[${m.category}] ${m.title}:** ${m.content}`)
+        : ['- No verified memory entries yet.']),
+      '',
+      '## Recent Verification Evidence',
+      ...(recentEvidence.length > 0
+        ? recentEvidence.map((e) => `- **[${e.status.toUpperCase()}] ${e.kind}:** ${e.summary}`)
+        : ['- No verification evidence recorded yet.']),
+      '',
+      '## Available Skills',
+      ...(activeSkills.length > 0
+        ? activeSkills.map((s) => `- \`${s.slug}\`: ${s.description}`)
+        : ['- None registered yet.']),
+    ];
+
+    const zedMcpConfigJson = JSON.stringify(
+      {
+        context_servers: {
+          mintaai: {
+            url: 'http://127.0.0.1:3000/api/mcp',
+          },
+        },
+      },
+      null,
+      2,
+    );
+
+    return {
+      projectId: project.id,
+      projectName: project.name,
+      generatedAt: nowUtc(),
+      markdown: lines.join('\n'),
+      zedMcpConfigJson,
+    };
+  }
+
+  // --- MCP JSON-RPC 2.0 Dispatcher ---
+
+  async handleMcpRequest(rawPayload: unknown): Promise<McpJsonRpcResponse> {
+    const parsed = mcpJsonRpcRequestSchema.safeParse(rawPayload);
+    if (!parsed.success) {
+      return {
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: -32600, message: 'Invalid JSON-RPC 2.0 request envelope' },
+      };
+    }
+
+    const { id = null, method, params = {} } = parsed.data;
+
+    try {
+      if (method === 'initialize') {
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: {
+            protocolVersion: '2024-11-05',
+            serverInfo: { name: 'mintaai-mcp', version: '0.5.0' },
+            capabilities: { tools: {} },
+          },
+        };
+      }
+
+      if (method === 'tools/list') {
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: { tools: MCP_TOOLS },
+        };
+      }
+
+      if (method === 'tools/call') {
+        const toolName = String(params.name ?? '');
+        const args = (params.arguments ?? {}) as Record<string, unknown>;
+        const data = await this.dispatchMcpTool(toolName, args);
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: {
+            content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+          },
+        };
+      }
+
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32601, message: `Method not found: ${method}` },
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Internal MCP execution error';
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32000, message: msg },
+      };
+    }
+  }
+
+  private async dispatchMcpTool(
+    name: string,
+    args: Record<string, unknown>,
+  ): Promise<unknown> {
+    switch (name) {
+      case 'mintaai_list_projects':
+        return { projects: await listProjects(this.db) };
+      case 'mintaai_get_next_task':
+        return this.tasks.recommendNextTask(String(args.projectId ?? ''));
+      case 'mintaai_claim_task':
+        return this.tasks.claimTask(String(args.taskId ?? ''), {
+          owner: String(args.owner ?? 'mcp-agent'),
+        });
+      case 'mintaai_search_knowledge':
+        return {
+          results: await this.knowledge.searchKnowledge(
+            String(args.query ?? ''),
+            args.projectId ? String(args.projectId) : undefined,
+          ),
+        };
+      case 'mintaai_record_memory':
+        return this.knowledge.createMemory({
+          projectId: args.projectId ? String(args.projectId) : null,
+          category: String(args.category ?? 'domain_fact') as never,
+          title: String(args.title ?? ''),
+          content: String(args.content ?? ''),
+          provenance: String(args.provenance ?? 'mcp:agent'),
+          verificationStatus: 'agent_reported',
+        });
+      case 'mintaai_record_evidence':
+        return this.recordEvidence(String(args.projectId ?? ''), {
+          taskId: args.taskId ? String(args.taskId) : null,
+          kind: String(args.kind ?? 'unit_test') as never,
+          status: String(args.status ?? 'passed') as never,
+          command: args.command ? String(args.command) : null,
+          summary: String(args.summary ?? ''),
+          recordedBy: 'mcp-agent',
+        });
+      default:
+        throw new CoreServiceError('NOT_FOUND', `Unknown MCP tool "${name}"`, 404);
+    }
+  }
+}

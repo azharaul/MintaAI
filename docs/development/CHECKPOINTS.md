@@ -183,3 +183,28 @@ decisions:
 blockers: []
 next_task: Phase 5 — Zed, MCP Server, Skills & Multi-Agent Runtime
 ```
+
+```yaml
+checkpoint_id: CP-0007
+phase: phase-5
+task_id: P5-001..P5-006
+agent: lead-agent
+branch: develop
+baseline_commit: d81badf
+status: verified
+verification:
+  lint: passed
+  typecheck: passed
+  unit_tests: passed (22/22 @mintaai/shared)
+  integration_tests: passed (7/7 @mintaai/database, 11/11 @mintaai/core)
+  e2e_tests: passed (live Phase 5 HTTP smoke test: agent sessions, skill register + .agents/skills export, evidence ledger, Zed handover packet, MCP JSON-RPC 2.0 6 tools, SSR 200 on /agents & /projects/[id]/evidence)
+  build: passed (Next.js 16.5.1 Turbopack, 49 routes, 0 warnings)
+summary:
+  - Implemented Agent Sessions lifecycle, Reusable Skills Registry with atomic .agents/skills/<slug>/SKILL.md export, Verification Evidence Ledger, and Zed Handover Packet generator
+  - Implemented live MCP JSON-RPC 2.0 HTTP endpoint (/api/mcp) exposing 6 MintaAI tools
+  - Activated /agents and /projects/[id]/evidence UI routes
+decisions:
+  - MCP endpoint adheres to JSON-RPC 2.0 (initialize, tools/list, tools/call) on localhost-only Next.js API route
+blockers: []
+next_task: Phase 6 — Persistent Workflow, Checkpoints & Integrations Hub
+```

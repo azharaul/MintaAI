@@ -1,0 +1,573 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Bot,
+  CheckCircle2,
+  Download,
+  Plug,
+  Plus,
+  ShieldAlert,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import type {
+  AgentSession,
+  AgentSessionStatus,
+  Project,
+  SkillRecord,
+} from "@mintaai/shared";
+
+interface AgentsHubClientProps {
+  projects: Project[];
+  initialSessions: AgentSession[];
+  initialSkills: SkillRecord[];
+}
+
+const SESSION_STATUSES: AgentSessionStatus[] = [
+  "idle",
+  "running",
+  "blocked",
+  "completed",
+  "failed",
+];
+
+export function AgentsHubClient({
+  projects,
+  initialSessions,
+  initialSkills,
+}: AgentsHubClientProps) {
+  const [tab, setTab] = useState<"sessions" | "skills" | "mcp">("sessions");
+  const [sessions, setSessions] = useState<AgentSession[]>(initialSessions);
+  const [skills, setSkills] = useState<SkillRecord[]>(initialSkills);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  // New Session form
+  const [agentName, setAgentName] = useState("zed-lead-agent");
+  const [role, setRole] = useState("fullstack-engineer");
+  const [clientType, setClientType] = useState<
+    "zed" | "mcp" | "web" | "cli" | "subagent"
+  >("zed");
+  const [sessionProjectId, setSessionProjectId] = useState(
+    projects[0]?.id ?? "",
+  );
+  const [sessionSummary, setSessionSummary] = useState("");
+  const [busySession, setBusySession] = useState(false);
+
+  // New Skill form
+  const [skillSlug, setSkillSlug] = useState("");
+  const [skillName, setSkillName] = useState("");
+  const [skillDesc, setSkillDesc] = useState("");
+  const [skillBody, setSkillBody] = useState("");
+  const [exportProjectId, setExportProjectId] = useState(
+    projects.find((p) => Boolean(p.localWorkspacePath))?.id ?? "",
+  );
+  const [busySkill, setBusySkill] = useState(false);
+
+  // MCP Inspector
+  const [mcpOutput, setMcpOutput] = useState<string>("");
+  const [mcpBusy, setMcpBusy] = useState(false);
+
+  async function handleCreateSession(e: React.FormEvent) {
+    e.preventDefault();
+    setBusySession(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const res = await fetch("/api/agents/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: sessionProjectId || null,
+          agentName: agentName.trim(),
+          role: role.trim(),
+          clientType,
+          summary: sessionSummary.trim() || null,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErrorMsg(json.message ?? "Failed to start session");
+        return;
+      }
+      setSessions((prev) => [json.session, ...prev]);
+      setSessionSummary("");
+      setInfoMsg(`Started agent session "${json.session.agentName}".`);
+    } catch {
+      setErrorMsg("Network error starting agent session.");
+    } finally {
+      setBusySession(false);
+    }
+  }
+
+  async function handleUpdateSessionStatus(
+    id: string,
+    status: AgentSessionStatus,
+  ) {
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/agents/sessions/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setSessions((prev) =>
+          prev.map((s) => (s.id === id ? json.session : s)),
+        );
+      }
+    } catch {
+      setErrorMsg("Failed to update session status.");
+    }
+  }
+
+  async function handleCreateSkill(e: React.FormEvent) {
+    e.preventDefault();
+    setBusySkill(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const res = await fetch("/api/skills", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug: skillSlug.trim().toLowerCase(),
+          name: skillName.trim(),
+          description: skillDesc.trim(),
+          instructionsMd: skillBody.trim(),
+          tags: [],
+          isEnabled: true,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErrorMsg(json.message ?? "Failed to register skill");
+        return;
+      }
+      setSkills((prev) => [json.skill, ...prev]);
+      setSkillSlug("");
+      setSkillName("");
+      setSkillDesc("");
+      setSkillBody("");
+      setInfoMsg(`Registered skill "${json.skill.slug}".`);
+    } catch {
+      setErrorMsg("Network error registering skill.");
+    } finally {
+      setBusySkill(false);
+    }
+  }
+
+  async function handleExportSkill(skillId: string) {
+    if (!exportProjectId) {
+      setErrorMsg(
+        "Select a project with a configured local workspace path first.",
+      );
+      return;
+    }
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const res = await fetch(`/api/skills/${skillId}/export`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: exportProjectId }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErrorMsg(json.message ?? "Export failed");
+        return;
+      }
+      setInfoMsg(`Exported SKILL.md to ${json.exportedPath}`);
+    } catch {
+      setErrorMsg("Network error exporting skill.");
+    }
+  }
+
+  async function handleDeleteSkill(skillId: string) {
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/skills/${skillId}`, { method: "DELETE" });
+      if (res.ok) {
+        setSkills((prev) => prev.filter((s) => s.id !== skillId));
+      }
+    } catch {
+      setErrorMsg("Failed to delete skill.");
+    }
+  }
+
+  async function handleTestMcp(method: "initialize" | "tools/list") {
+    setMcpBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: Date.now(),
+          method,
+        }),
+      });
+      const json = await res.json();
+      setMcpOutput(JSON.stringify(json, null, 2));
+    } catch {
+      setErrorMsg("Failed to call /api/mcp.");
+    } finally {
+      setMcpBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
+          Agents, Skills &amp; MCP Runtime
+        </h1>
+        <p className="mt-1 text-sm text-[var(--color-subtext0)]">
+          Coordinate Zed and MCP agent sessions, manage reusable Agent Skills,
+          and inspect the live JSON-RPC 2.0 MCP endpoint.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-2 border-b border-[var(--color-surface1)] pb-3">
+        <button
+          type="button"
+          onClick={() => setTab("sessions")}
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${
+            tab === "sessions"
+              ? "bg-[var(--color-mauve)] text-[var(--color-crust)]"
+              : "bg-[var(--color-surface0)] text-[var(--color-subtext1)] hover:bg-[var(--color-surface1)]"
+          }`}
+        >
+          <Bot className="h-4 w-4" />
+          Agent Sessions ({sessions.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("skills")}
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${
+            tab === "skills"
+              ? "bg-[var(--color-mauve)] text-[var(--color-crust)]"
+              : "bg-[var(--color-surface0)] text-[var(--color-subtext1)] hover:bg-[var(--color-surface1)]"
+          }`}
+        >
+          <Sparkles className="h-4 w-4" />
+          Skills Registry ({skills.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("mcp")}
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${
+            tab === "mcp"
+              ? "bg-[var(--color-mauve)] text-[var(--color-crust)]"
+              : "bg-[var(--color-surface0)] text-[var(--color-subtext1)] hover:bg-[var(--color-surface1)]"
+          }`}
+        >
+          <Plug className="h-4 w-4" />
+          MCP Bridge (/api/mcp)
+        </button>
+      </div>
+
+      {errorMsg && (
+        <div className="flex items-center gap-2 rounded-lg border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-4 py-3 text-sm text-[var(--color-red)]">
+          <ShieldAlert className="h-4 w-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {infoMsg && (
+        <div className="flex items-center gap-2 rounded-lg border border-[var(--color-green)]/40 bg-[var(--color-green)]/10 px-4 py-3 text-sm text-[var(--color-green)]">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{infoMsg}</span>
+        </div>
+      )}
+
+      {tab === "sessions" && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={handleCreateSession}
+            className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-3 lg:col-span-5"
+          >
+            <h2 className="text-base font-semibold text-[var(--color-text)]">
+              Register Agent Session
+            </h2>
+            <input
+              type="text"
+              required
+              value={agentName}
+              onChange={(e) => setAgentName(e.target.value)}
+              placeholder="Agent name"
+              className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-text)]"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                required
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                placeholder="Role"
+                className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
+              />
+              <select
+                value={clientType}
+                onChange={(e) =>
+                  setClientType(
+                    e.target.value as "zed" | "mcp" | "web" | "cli" | "subagent",
+                  )
+                }
+                className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
+              >
+                <option value="zed">Zed</option>
+                <option value="mcp">MCP Client</option>
+                <option value="subagent">Subagent</option>
+                <option value="cli">CLI</option>
+                <option value="web">Web</option>
+              </select>
+            </div>
+            <select
+              value={sessionProjectId}
+              onChange={(e) => setSessionProjectId(e.target.value)}
+              className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
+            >
+              <option value="">Workspace-wide</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={sessionSummary}
+              onChange={(e) => setSessionSummary(e.target.value)}
+              placeholder="Focus / current objective"
+              className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
+            />
+            <button
+              type="submit"
+              disabled={busySession}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--color-mauve)] px-4 py-2 text-sm font-medium text-[var(--color-crust)] hover:opacity-90 disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" />
+              {busySession ? "Starting..." : "Start Session"}
+            </button>
+          </form>
+
+          <div className="space-y-3 lg:col-span-7">
+            {sessions.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-8 text-center text-sm text-[var(--color-subtext0)]">
+                No agent sessions recorded yet.
+              </div>
+            ) : (
+              sessions.map((s) => (
+                <div
+                  key={s.id}
+                  className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4 flex items-start justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-[var(--color-text)]">
+                        {s.agentName}
+                      </span>
+                      <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5 text-[11px] uppercase text-[var(--color-lavender)]">
+                        {s.clientType}
+                      </span>
+                      <span className="text-xs text-[var(--color-subtext0)]">
+                        {s.role}
+                      </span>
+                    </div>
+                    {s.summary && (
+                      <p className="mt-1 text-xs text-[var(--color-subtext1)]">
+                        {s.summary}
+                      </p>
+                    )}
+                    <p className="mt-1 text-[11px] text-[var(--color-overlay1)]">
+                      Heartbeat: {new Date(s.lastHeartbeatAt).toLocaleString()}
+                    </p>
+                  </div>
+
+                  <select
+                    aria-label="Session status"
+                    value={s.status}
+                    onChange={(e) =>
+                      handleUpdateSessionStatus(
+                        s.id,
+                        e.target.value as AgentSessionStatus,
+                      )
+                    }
+                    className="rounded border border-[var(--color-surface1)] bg-[var(--color-base)] px-2 py-1 text-xs text-[var(--color-text)]"
+                  >
+                    {SESSION_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === "skills" && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={handleCreateSkill}
+            className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-3 lg:col-span-5"
+          >
+            <h2 className="text-base font-semibold text-[var(--color-text)]">
+              Create Reusable Skill
+            </h2>
+            <input
+              type="text"
+              required
+              value={skillSlug}
+              onChange={(e) => setSkillSlug(e.target.value)}
+              placeholder="kebab-case-slug (e.g., verify-release)"
+              className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 font-mono text-xs text-[var(--color-text)]"
+            />
+            <input
+              type="text"
+              required
+              value={skillName}
+              onChange={(e) => setSkillName(e.target.value)}
+              placeholder="Display Name"
+              className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-text)]"
+            />
+            <input
+              type="text"
+              required
+              value={skillDesc}
+              onChange={(e) => setSkillDesc(e.target.value)}
+              placeholder="Short description"
+              className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
+            />
+            <textarea
+              required
+              rows={5}
+              value={skillBody}
+              onChange={(e) => setSkillBody(e.target.value)}
+              placeholder="Markdown instructions for the agent..."
+              className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 font-mono text-xs text-[var(--color-text)]"
+            />
+            <button
+              type="submit"
+              disabled={busySkill}
+              className="w-full rounded-lg bg-[var(--color-teal)] px-4 py-2 text-sm font-medium text-[var(--color-crust)] hover:opacity-90 disabled:opacity-50"
+            >
+              {busySkill ? "Saving..." : "Register Skill"}
+            </button>
+          </form>
+
+          <div className="space-y-4 lg:col-span-7">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-[var(--color-text)]">
+                Registered Skills
+              </h2>
+              <select
+                value={exportProjectId}
+                onChange={(e) => setExportProjectId(e.target.value)}
+                className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-1.5 text-xs text-[var(--color-text)]"
+              >
+                <option value="">Export target project...</option>
+                {projects
+                  .filter((p) => Boolean(p.localWorkspacePath))
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            {skills.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--color-surface1)] p-8 text-center text-sm text-[var(--color-subtext0)]">
+                No skills registered yet.
+              </div>
+            ) : (
+              skills.map((sk) => (
+                <div
+                  key={sk.id}
+                  className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="font-mono text-xs text-[var(--color-mauve)]">
+                        {sk.slug}
+                      </span>
+                      <h3 className="text-sm font-semibold text-[var(--color-text)]">
+                        {sk.name}
+                      </h3>
+                      <p className="text-xs text-[var(--color-subtext0)]">
+                        {sk.description}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleExportSkill(sk.id)}
+                        className="inline-flex items-center gap-1 rounded border border-[var(--color-surface1)] px-2.5 py-1 text-xs text-[var(--color-sapphire)] hover:bg-[var(--color-surface0)]"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Export SKILL.md
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSkill(sk.id)}
+                        className="rounded p-1.5 text-[var(--color-overlay1)] hover:text-[var(--color-red)]"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === "mcp" && (
+        <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-[var(--color-text)]">
+                Live MCP JSON-RPC 2.0 Endpoint
+              </h2>
+              <p className="font-mono text-xs text-[var(--color-lavender)]">
+                POST http://127.0.0.1:3000/api/mcp
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={mcpBusy}
+                onClick={() => handleTestMcp("initialize")}
+                className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)]"
+              >
+                Test initialize
+              </button>
+              <button
+                type="button"
+                disabled={mcpBusy}
+                onClick={() => handleTestMcp("tools/list")}
+                className="rounded-lg bg-[var(--color-mauve)] px-3 py-1.5 text-xs font-medium text-[var(--color-crust)] hover:opacity-90"
+              >
+                Call tools/list
+              </button>
+            </div>
+          </div>
+
+          {mcpOutput && (
+            <pre className="max-h-96 overflow-auto rounded-lg border border-[var(--color-surface1)] bg-[var(--color-crust)] p-4 font-mono text-xs text-[var(--color-subtext1)]">
+              {mcpOutput}
+            </pre>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

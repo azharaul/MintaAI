@@ -462,3 +462,107 @@ export const taskDependencies = sqliteTable(
 export type MilestoneRow = typeof milestones.$inferSelect;
 export type TaskRow = typeof tasks.$inferSelect;
 export type TaskDependencyRow = typeof taskDependencies.$inferSelect;
+
+export type AgentSessionStatus =
+  "idle" | "running" | "blocked" | "completed" | "failed";
+export type AgentClientType = "zed" | "mcp" | "web" | "cli" | "subagent";
+export type EvidenceKind =
+  | "lint"
+  | "typecheck"
+  | "unit_test"
+  | "integration_test"
+  | "e2e_test"
+  | "build"
+  | "security_check"
+  | "manual_review";
+export type EvidenceStatus = "passed" | "failed" | "skipped";
+
+export const agentSessions = sqliteTable(
+  "agent_sessions",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id").references(() => projects.id, {
+      onDelete: "cascade",
+    }),
+    agentName: text("agent_name").notNull(),
+    role: text("role").notNull().default("developer"),
+    clientType: text("client_type")
+      .$type<AgentClientType>()
+      .notNull()
+      .default("zed"),
+    status: text("status")
+      .$type<AgentSessionStatus>()
+      .notNull()
+      .default("running"),
+    currentTaskId: text("current_task_id").references(() => tasks.id, {
+      onDelete: "set null",
+    }),
+    summary: text("summary"),
+    startedAt: text("started_at").notNull(),
+    lastHeartbeatAt: text("last_heartbeat_at").notNull(),
+    endedAt: text("ended_at"),
+  },
+  (table) => [
+    index("idx_agent_sessions_project_status").on(
+      table.projectId,
+      table.status,
+    ),
+    index("idx_agent_sessions_heartbeat").on(desc(table.lastHeartbeatAt)),
+  ],
+);
+
+export const skills = sqliteTable(
+  "skills",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id").references(() => projects.id, {
+      onDelete: "cascade",
+    }),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    instructionsMd: text("instructions_md").notNull(),
+    tagsJson: text("tags_json").notNull().default("[]"),
+    isEnabled: integer("is_enabled", { mode: "boolean" })
+      .notNull()
+      .default(true),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("uq_skills_slug").on(table.slug),
+    index("idx_skills_project_id").on(table.projectId),
+    check("chk_skills_is_enabled", sql`${table.isEnabled} IN (0, 1)`),
+  ],
+);
+
+export const verificationEvidence = sqliteTable(
+  "verification_evidence",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    taskId: text("task_id").references(() => tasks.id, {
+      onDelete: "set null",
+    }),
+    kind: text("kind").$type<EvidenceKind>().notNull(),
+    status: text("status").$type<EvidenceStatus>().notNull(),
+    command: text("command"),
+    summary: text("summary").notNull(),
+    outputExcerpt: text("output_excerpt"),
+    recordedBy: text("recorded_by").notNull().default("lead-agent"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("idx_evidence_project_created").on(
+      table.projectId,
+      desc(table.createdAt),
+    ),
+    index("idx_evidence_task_id").on(table.taskId),
+  ],
+);
+
+export type AgentSessionRow = typeof agentSessions.$inferSelect;
+export type SkillRow = typeof skills.$inferSelect;
+export type VerificationEvidenceRow = typeof verificationEvidence.$inferSelect;

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Phase 5 Zed, MCP Server, Skills & Multi-Agent Runtime (`P5-001..P5-006`, `CP-0007`):**
+  - Agent Sessions (`agent_sessions`), Skills Registry (`skills` with atomic `.agents/skills/<slug>/SKILL.md` workspace export), and Verification Evidence Ledger (`verification_evidence`).
+  - Live MCP JSON-RPC 2.0 HTTP endpoint (`/api/mcp`) exposing 6 tools (`mintaai_list_projects`, `mintaai_get_next_task`, `mintaai_claim_task`, `mintaai_search_knowledge`, `mintaai_record_memory`, `mintaai_record_evidence`).
+  - Zed Handover Packet generator (`/api/projects/[id]/zed/handover`) and live UI at `/agents` and `/projects/[id]/evidence`.
 - **Phase 4 Task & Roadmap Management (`P4-001..P4-006`, `CP-0006`):**
   - Milestones, Tasks (7 statuses, 4 priorities, acceptance criteria), and DAG Task Dependencies (`milestones`, `tasks`, `task_dependencies`) with deterministic cycle detection & 409 rejection.
   - Single-owner task claim/release locking, blocked-dependency guard, and deterministic next-task recommendation engine (`/api/projects/[id]/tasks/next`).

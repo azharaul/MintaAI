@@ -1,16 +1,21 @@
-import { PlannedFeatureView } from "@/components/planned/planned-feature-view";
+import { AgentsHubClient } from "@/components/agents/agents-hub-client";
+import { getServices } from "@/lib/server/services";
 
-export default function AgentsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function AgentsPage() {
+  const { projects, agents } = await getServices();
+  const [projectList, initialSessions, initialSkills] = await Promise.all([
+    projects.listProjects(),
+    agents.listSessions(),
+    agents.listSkills(),
+  ]);
+
   return (
-    <PlannedFeatureView
-      title="Agents & Orchestration"
-      phase="Planned in Phase 5"
-      description="Multi-agent registry, task assignment contracts, and execution observability."
-      capabilities={[
-        "Subagent lane tracking with explicit allowed_paths boundaries",
-        "Evidence-backed checkpoint and QA verification logs",
-        "Live execution status and handover summaries",
-      ]}
+    <AgentsHubClient
+      projects={projectList}
+      initialSessions={initialSessions}
+      initialSkills={initialSkills}
     />
   );
 }

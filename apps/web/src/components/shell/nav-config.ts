@@ -63,8 +63,8 @@ export const WORKSPACE_NAV_ITEMS: NavItem[] = [
     label: "Agents",
     href: "/agents",
     icon: Bot,
-    plannedPhase: "Planned in Phase 5",
-    description: "Subagent lanes, capabilities, and execution status",
+    description:
+      "Agent sessions, reusable skills registry, and live MCP bridge",
   },
   {
     id: "activity",
@@ -152,7 +152,6 @@ export const PROJECT_SUB_NAV_ITEMS: ProjectSubNavItem[] = [
     label: "Evidence",
     segment: "/evidence",
     icon: ShieldCheck,
-    plannedPhase: "Planned in Phase 5",
   },
   {
     id: "workflow",
