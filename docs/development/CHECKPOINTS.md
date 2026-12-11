@@ -568,3 +568,52 @@ summary:
   - Achieved 100% (52/52) Next.js API Route Handler integration test coverage across apps/web
 next_task: Continuity Sync (CP-0084)
 ```
+
+```yaml
+checkpoint_id: CP-0084
+date: 2026-12-11
+branch: develop
+commit: 467f85e
+phase: phase-8-mcp-cli-api-hardening
+status: verified
+summary:
+  - Synchronized all 9 continuity docs with CP-0081..CP-0083
+next_task: P8-011 (Workspace Accessibility & Explicit API Error Surfacing)
+```
+
+```yaml
+checkpoint_id: CP-0085
+date: 2026-12-11
+branch: develop
+commit: 378b720
+phase: phase-8-mcp-cli-api-hardening
+status: verified
+verification:
+  lint: passed (0 errors)
+  typecheck: passed (0 errors)
+  tests: passed (184/184 across 32 files)
+  build: passed (Next.js 16.5.1 Turbopack, 62 routes + Proxy middleware, 0 warnings)
+  smoke: passed (21/21 SSR routes, CSRF 403, CSP, WAL backup/verify/restore/export, 24 MCP tools, 20 CLI commands)
+summary:
+  - Added role="alert"/role="status" banners, descriptive form aria-label attributes, and explicit API error surfacing across ProjectMemoryClient, KnowledgeWorkspaceClient, AgentsHubClient, ProjectTasksClient, IntegrationsClient, and ActivityClient
+next_task: P8-012 (22-Command Headless CLI & Quick-Copy/Backup Alert Roles)
+```
+
+```yaml
+checkpoint_id: CP-0086
+date: 2026-12-11
+branch: develop
+commit: ff1056c
+phase: phase-8-mcp-cli-api-hardening
+status: verified
+verification:
+  lint: passed (0 errors)
+  typecheck: passed (0 errors)
+  tests: passed (184/184 across 32 files)
+  build: passed (Next.js 16.5.1 Turbopack, 62 routes + Proxy middleware, 0 warnings)
+  smoke: passed (21/21 SSR routes, CSRF 403, CSP, WAL backup/verify/restore/export, 24 MCP tools, 22 CLI commands)
+summary:
+  - Expanded Headless CLI (scripts/mintaai-cli.mjs) to 22 commands with memories [projectId] [category] and sessions [projectId] [status], updated OperatorReferencePanel, headless-cli.test.ts, and smoke-e2e.mjs
+  - Hardened ProjectContextQuickCopy (res.ok guard + inline alert) and BackupPanel (role=alert/status)
+next_task: Final Continuity Sync (CP-0087) -> Cross-Device Recovery Handover
+```

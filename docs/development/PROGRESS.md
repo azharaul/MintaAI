@@ -3,14 +3,14 @@ id: dev-progress
 title: MintaAI Development Progress
 type: progress
 status: active
-updated: 2026-12-11T07:10:00Z
+updated: 2026-12-11T07:31:00Z
 ---
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phase 8 — 24-Tool MCP, 20-Command Headless CLI, Hallmark Completion & 100% (52/52) API Route Integration Coverage (`CP-0072..CP-0084`)** — Continuing post-v0.1 hardening on `develop`; ready for `gh` re-auth push to `origin/develop` and user review/approval before merging to `main`.
+- **Current Phase:** **Phase 8 — 24-Tool MCP, 22-Command Headless CLI, Hallmark/A11y Completion & 100% (52/52) API Route Integration Coverage (`CP-0072..CP-0087`)** — Continuing post-v0.1 hardening on `develop`; ready for `gh` re-auth push to `origin/develop` and user review/approval before merging to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
-- **Active Integration Branch:** `develop` (local `CP-0070..CP-0084`, latest code `CP-0083` `16bf93f`, ahead of `origin/develop` `5f390d1`).
+- **Active Integration Branch:** `develop` (local `CP-0070..CP-0087`, latest code `CP-0086` `ff1056c`, ahead of `origin/develop` `5f390d1`).
 
 ## Completed Milestones
 
@@ -85,7 +85,7 @@ updated: 2026-12-11T07:10:00Z
 - [x] **Cross-Device Linux Resume & Hardening (`CP-0070..CP-0071`):**
   - `CP-0070` (`e523b7a`): Resumed on Fedora 45 Linux (`x86_64`), hardened cross-platform path/DB/Git/frontmatter security, added local-only Host/Origin CSRF proxy (`apps/web/src/proxy.ts`) + strict `Content-Security-Policy` + 80 `@mintaai/web` Vitest tests (fixing root `pnpm test` CI -> **157/157 tests across 26 files**), remediated all 1,066 undefined Hallmark CSS variables / 33 tracked-caps / eyebrows / ARIA / Windows placeholders, upgraded MCP JSON-RPC 2.0 from 8 -> **13 live tools** + `notifications/initialized` (`202`) + configurable `MINTAAI_URL`, implemented verified human-in-the-loop WAL Backup Restore (`POST /api/backups/restore` + pre-restore safety backup + `resetServices` + UI), added `.env.example`, `.nvmrc`, and 5 project-local `skills/mintaai-*/SKILL.md`, and verified 62-route build + 21/21 SSR + CSRF/CSP/13-MCP/restore/CLI smoke.
   - `CP-0071` (`010e416`): Synchronized `ROADMAP.md`, `TASKS.md`, `PROGRESS.md`, `HANDOVER.md`, `CHECKPOINTS.md`, `AGENT-REGISTRY.md`, `AGENT-ACTIVITY.md`, `CHANGELOG.md`, `README.md`, and `.mintaai/state.json`.
-- [x] **Phase 8 — Post-v0.1 MCP, CLI & API Route Test Expansion (`CP-0072..CP-0084`):**
+- [x] **Phase 8 — Post-v0.1 MCP, CLI & API Route Test Expansion (`CP-0072..CP-0087`):**
   - `CP-0072` (`f43e6ce`): Expanded live MCP JSON-RPC 2.0 server from 13 -> **16 tools** (`mintaai_list_checkpoints`, `mintaai_record_checkpoint`, `mintaai_list_memories`) and Headless CLI from 16 -> **19 commands** (`backups`, `backup-restore <file> --confirm`, `skills [projectId]`), updated UI & smoke suite.
   - `CP-0073` (`ae556d8`): Expanded live MCP JSON-RPC 2.0 server from 16 -> **20 tools** (`mintaai_create_memory`, `mintaai_list_workflows`, `mintaai_create_workflow`, `mintaai_update_workflow`), added live Next.js Route Handler integration tests (`apps/web/src/__tests__/api-routes.test.ts` — 160/160 Vitest across 27 files), updated sidebar/settings/playground UI & 20-tool E2E smoke.
   - `CP-0074` (`e7a6754`): Synchronized continuity docs (`TASKS.md`, `ROADMAP.md`, `PROGRESS.md`, `HANDOVER.md`, `CHECKPOINTS.md`, `AGENT-ACTIVITY.md`, `CHANGELOG.md`, `README.md`, `.mintaai/state.json`) with `CP-0072..CP-0073`.
@@ -98,7 +98,10 @@ updated: 2026-12-11T07:10:00Z
   - `CP-0081` (`ef01e3c`): Fixed `KnowledgeService.createNoteInVault` subfolder creation inside validated `vaultRootPath`, hardened `ProjectEvidenceClient` with `role="alert"` error banner, 5 `aria-label` attributes, `62 routes` placeholder & `capitalize` badges, and added `api-routes-providers-vault.test.ts` (**177/177 Vitest across 30 files**).
   - `CP-0082` (`0a72a84`): Eliminated remaining CSS `uppercase` pill badges across `project-tasks-client.tsx` & `project-workflow-client.tsx` (zero CSS `uppercase` pill badges left in `apps/web/src/components/`), and added `api-routes-repositories-restore-search.test.ts` (**181/181 Vitest across 31 files**).
   - `CP-0083` (`16bf93f`): Completed **100% (52/52) Next.js API route handler integration coverage** by adding `api-routes-ai-planner-chat.test.ts` testing `/api/providers/[id]/test`, `/api/planner/generate`, `/api/planner/approve`, and `/api/chat/threads/[threadId]/messages` against an isolated loopback OpenAI-compatible mock server (**184/184 Vitest across 32 files**).
-  - `CP-0084`: Synchronized all 9 continuity docs with `CP-0081..CP-0083`.
+  - `CP-0084` (`467f85e`): Synchronized all 9 continuity docs with `CP-0081..CP-0083`.
+  - `CP-0085` (`378b720`): Added `role="alert"`/`role="status"` banners, form `aria-label` attributes, and explicit API error surfacing across 6 workspace clients (`ProjectMemoryClient`, `KnowledgeWorkspaceClient`, `AgentsHubClient`, `ProjectTasksClient`, `IntegrationsClient`, `ActivityClient`).
+  - `CP-0086` (`ff1056c`): Expanded Headless CLI to **22 commands** (`memories [projectId] [category]`, `sessions [projectId] [status]`), hardened `ProjectContextQuickCopy` & `BackupPanel` alert roles, updated `OperatorReferencePanel`, `headless-cli.test.ts`, and live `smoke-e2e.mjs`.
+  - `CP-0087`: Final continuity docs sync across all 9 files for `CP-0085..CP-0086`.
 
 ## Next Action
 

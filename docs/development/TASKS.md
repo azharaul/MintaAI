@@ -43,7 +43,7 @@ updated: 2026-12-11T06:30:00Z
 | CD-006  | Cross-device config (`.env.example`, `.nvmrc`), 5 project-local `skills/mintaai-*/SKILL.md`, and live 13-tool/CSRF/CSP/restore E2E smoke | SA-07 / SA-10      | Completed | CP-0070    |
 | CD-007  | Synchronize all continuity docs (`ROADMAP`, `TASKS`, `PROGRESS`, `HANDOVER`, `CHECKPOINTS`, `AGENT-REGISTRY`, `AGENT-ACTIVITY`, `CHANGELOG`, `README`, `state.json`) | Lead / SA-10       | Completed | CP-0071    |
 
-## Phase 8 — Post-v0.1 MCP, Headless CLI & Route Test Expansion (`In Progress — CP-0072..CP-0084`)
+## Phase 8 — Post-v0.1 MCP, Headless CLI & Route Test Expansion (`Completed — CP-0072..CP-0087`)
 
 | Task ID | Title                                                                                                                            | Owner              | Status    | Checkpoint |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------- | ---------- |
@@ -57,6 +57,8 @@ updated: 2026-12-11T06:30:00Z
 | P8-008  | Fix `createNoteInVault` subfolder creation, harden Evidence UI (`role="alert"` + `aria-label`) & add provider/vault/skills API tests | SA-03 / SA-05 / SA-09 | Completed | CP-0081    |
 | P8-009  | Eliminate remaining CSS `uppercase` pill badges (`tasks`, `workflow`) & add repository/task/restore/search API tests              | SA-03 / SA-09      | Completed | CP-0082    |
 | P8-010  | Complete 100% (52/52) Next.js API route test coverage (provider test, AI planner generate/approve, chat messages via mock LLM)   | SA-09              | Completed | CP-0083    |
+| P8-011  | Add `role="alert"`/`role="status"`, form `aria-label`, and explicit API error surfacing across 6 workspace client modules       | SA-03 / SA-04      | Completed | CP-0085    |
+| P8-012  | Expand Headless CLI to 22 commands (`memories`, `sessions`) + harden quick-copy/backup alert roles & live smoke verification    | SA-03 / SA-08 / SA-09 | Completed | CP-0086    |
 
 ## Next / Backlog
 
