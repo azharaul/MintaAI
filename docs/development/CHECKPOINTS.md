@@ -3,7 +3,7 @@ id: dev-checkpoints
 title: MintaAI Git Checkpoints
 type: checkpoints
 status: active
-updated: 2026-12-11T05:48:00Z
+updated: 2026-12-11T07:45:00Z
 ---
 
 # MintaAI — Checkpoints
@@ -616,4 +616,32 @@ summary:
   - Expanded Headless CLI (scripts/mintaai-cli.mjs) to 22 commands with memories [projectId] [category] and sessions [projectId] [status], updated OperatorReferencePanel, headless-cli.test.ts, and smoke-e2e.mjs
   - Hardened ProjectContextQuickCopy (res.ok guard + inline alert) and BackupPanel (role=alert/status)
 next_task: Final Continuity Sync (CP-0087) -> Cross-Device Recovery Handover
+```
+
+```yaml
+checkpoint_id: CP-0087
+date: 2026-12-11
+branch: develop
+commit: 6717a31
+phase: phase-8-mcp-cli-api-hardening
+remote_sync: synced (origin/develop)
+status: verified
+summary:
+  - Synchronized all 9 continuity docs with CP-0085..CP-0086 and pushed develop to origin/develop
+next_task: Remove GitHub Actions CI workflow per user request (CP-0088)
+```
+
+```yaml
+checkpoint_id: CP-0088
+date: 2026-12-11
+branch: develop
+phase: phase-8-housekeeping
+task_id: CD-008, CD-009
+remote_sync: synced (origin/develop)
+status: verified
+summary:
+  - Removed .github/workflows/ci.yml per explicit user preference (local 5-gate verification only)
+  - Marked CD-008 complete after user pushed develop (6717a31) to origin/develop
+  - Cleaned up stale duplicate P8-008 backlog entry and synced README.md + continuity docs
+next_task: REL-001 (User review & approval for main / v0.1.0 release)
 ```

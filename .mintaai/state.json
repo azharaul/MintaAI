@@ -2,12 +2,12 @@
   "project": "MintaAI",
   "repository": "azharaul/MintaAI",
   "current_phase": "phase-8-mcp-cli-api-hardening",
-  "next_phase": "phase-8-ui-error-audit-and-push-develop",
+  "next_phase": "release-v0.1.0-pending-approval",
   "active_branch": "develop",
-  "latest_checkpoint": "CP-0087",
+  "latest_checkpoint": "CP-0088",
   "latest_code_checkpoint": "CP-0086",
   "latest_code_commit": "ff1056c",
-  "origin_develop_commit": "5f390d1",
+  "origin_develop_commit": "6717a31",
   "completed_tasks": [
     "INIT-001",
     "INIT-002",
@@ -67,6 +67,8 @@
     "CD-005",
     "CD-006",
     "CD-007",
+    "CD-008",
+    "CD-009",
     "P8-001",
     "P8-002",
     "P8-003",
@@ -85,7 +87,8 @@
     "node": "v24.22.1 (Zed bundled)",
     "pnpm": "12.28.0",
     "obsidian_available": false,
-    "github_push_auth": "blocked (gh HTTP 401 Bad credentials)"
+    "github_push_auth": "authenticated",
+    "github_actions_ci": "disabled (removed .github/workflows/ci.yml per user request)"
   },
   "verification": {
     "lint": "passed",
@@ -106,5 +109,5 @@
     "e2e_smoke": "passed (21/21 SSR routes, CSRF Origin 403, CSP header, WAL backup+verify+restore+export, 24 MCP tools + notifications/initialized 202, 22 CLI commands)",
     "security_audit": "passed (0 unsafe shell calls, local-only Host/Origin CSRF proxy, strict CSP, cross-platform canonical path & DB URL hardening, FTS5 hardening, YAML CRLF sanitization, OWASP CSV escaping)"
   },
-  "updated_at": "2026-12-11T07:31:00Z"
+  "updated_at": "2026-12-11T07:45:00Z"
 }

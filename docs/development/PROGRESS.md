@@ -3,14 +3,14 @@ id: dev-progress
 title: MintaAI Development Progress
 type: progress
 status: active
-updated: 2026-12-11T07:31:00Z
+updated: 2026-12-11T07:45:00Z
 ---
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phase 8 — 24-Tool MCP, 22-Command Headless CLI, Hallmark/A11y Completion & 100% (52/52) API Route Integration Coverage (`CP-0072..CP-0087`)** — Continuing post-v0.1 hardening on `develop`; ready for `gh` re-auth push to `origin/develop` and user review/approval before merging to `main`.
-- **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
-- **Active Integration Branch:** `develop` (local `CP-0070..CP-0087`, latest code `CP-0086` `ff1056c`, ahead of `origin/develop` `5f390d1`).
+- **Current Phase:** **Phase 8 — 24-Tool MCP, 22-Command Headless CLI, Hallmark/A11y Completion & 100% (52/52) API Route Integration Coverage (`CP-0072..CP-0088`)** — Synced on `origin/develop`; GitHub Actions CI workflow removed per user request (local 5-gate verification only); awaiting user approval before creating/merging `main` / tagging `v0.1.0`.
+- **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`, local baseline).
+- **Active Integration Branch:** `develop` (synced with `origin/develop`, latest code `CP-0086` `ff1056c`, latest checkpoint `CP-0088`).
 
 ## Completed Milestones
 
@@ -101,8 +101,9 @@ updated: 2026-12-11T07:31:00Z
   - `CP-0084` (`467f85e`): Synchronized all 9 continuity docs with `CP-0081..CP-0083`.
   - `CP-0085` (`378b720`): Added `role="alert"`/`role="status"` banners, form `aria-label` attributes, and explicit API error surfacing across 6 workspace clients (`ProjectMemoryClient`, `KnowledgeWorkspaceClient`, `AgentsHubClient`, `ProjectTasksClient`, `IntegrationsClient`, `ActivityClient`).
   - `CP-0086` (`ff1056c`): Expanded Headless CLI to **22 commands** (`memories [projectId] [category]`, `sessions [projectId] [status]`), hardened `ProjectContextQuickCopy` & `BackupPanel` alert roles, updated `OperatorReferencePanel`, `headless-cli.test.ts`, and live `smoke-e2e.mjs`.
-  - `CP-0087`: Final continuity docs sync across all 9 files for `CP-0085..CP-0086`.
+  - `CP-0087` (`6717a31`): Final continuity docs sync across all 9 files for `CP-0085..CP-0086` (pushed to `origin/develop`).
+  - `CP-0088`: Removed `.github/workflows/ci.yml` per user request (local-only verification gates), marked `CD-008` complete, and cleaned up stale duplicate `P8-008` backlog entry.
 
 ## Next Action
 
-- Continue Phase 8 client UI error-handling / accessibility polish and headless/MCP workflow refinements while Loop is active; re-authenticate `gh` (`gh auth login -h github.com`) to push `develop` (`CP-0070`+) to `origin/develop` before user review/approval for `main` / `v0.1.0`.
+- Await explicit user approval to create/merge `main` from `develop` and tag `v0.1.0` (`REL-001`), or execute any follow-up enhancements requested after UAT.

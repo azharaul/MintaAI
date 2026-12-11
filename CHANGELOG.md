@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **GitHub Actions CI Workflow (`CP-0088`):**
+  - Removed `.github/workflows/ci.yml` per explicit user decision to run all 5 verification gates (`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm smoke`) locally without GitHub Actions CI triggers on push.
+
 ### Added
 
 - **Phase 8 — 22-Command Headless CLI & Workspace Accessibility/Error-Handling Completion (`CP-0085..CP-0087`):**

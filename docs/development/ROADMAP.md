@@ -3,7 +3,7 @@ id: dev-roadmap
 title: MintaAI Development Roadmap
 type: roadmap
 status: active
-updated: 2026-12-11T06:10:00Z
+updated: 2026-12-11T07:45:00Z
 ---
 
 # MintaAI — Development Roadmap
@@ -48,5 +48,5 @@ updated: 2026-12-11T06:10:00Z
 
 ## Phase 8 — Post-v0.1 MCP, CLI & API Test Hardening (`Completed — CP-0072..CP-0087`)
 - Completed: 22-command Headless CLI (`backups`, `backup-restore <file> --confirm`, `workflows <projectId>`, `memories [projectId] [category]`, `sessions [projectId] [status]`, `skills [projectId]`), full workspace `role="alert"`/`role="status"` + `aria-label` accessibility & error surfacing, 24-tool live MCP server (checkpoints, memory list/create, workflows CRUD, task create/release, evidence list, skills list), dynamic MCP count & `MINTAAI_URL` binding across `/integrations` and `/agents`, `/workflow` & `/evidence` accessibility/error alerts, Hallmark badge normalization (zero CSS `uppercase` pills across `apps/web/src/components`), `KnowledgeService.createNoteInVault` subfolder creation fix, subprocess CLI test suite (`headless-cli.test.ts`), and **100% (52/52) Next.js API Route Handler integration coverage** across 5 suites (**184/184 total Vitest across 32 files**).
-- Queued: Route handler integration tests for AI Providers (`/api/providers`), Chat Threads, Vault/Knowledge search & Skills export + remaining UI audit (`P8-008`).
-- Release Gate: Authenticate GitHub CLI (`gh auth login -h github.com`) on this Linux workstation to push `develop` commits (`CP-0070`+) to `origin/develop`, then await explicit user approval before merging `develop` into `main` or tagging `v0.1.0`.
+- Completed (`CP-0088`): Removed `.github/workflows/ci.yml` per user preference (local 5-gate verification only) and synced `develop` with `origin/develop`.
+- Release Gate: Await explicit user approval before creating/merging `main` from `develop` or tagging `v0.1.0`.

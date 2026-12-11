@@ -3,7 +3,7 @@ id: dev-tasks
 title: MintaAI Development Backlog
 type: task-backlog
 status: active
-updated: 2026-12-11T06:30:00Z
+updated: 2026-12-11T07:45:00Z
 ---
 
 # MintaAI — Task Backlog
@@ -64,6 +64,6 @@ updated: 2026-12-11T06:30:00Z
 
 | Task ID | Title                                                                                             | Owner      | Status  | Checkpoint |
 | ------- | ------------------------------------------------------------------------------------------------- | ---------- | ------- | ---------- |
-| CD-008  | Re-authenticate `gh` (`gh auth login -h github.com`) and push `develop` to `origin/develop`       | User/Lead  | Blocked | —          |
-| REL-001 | Review `develop` and approve merge into `main` / tag `v0.1.0`                                     | User       | Pending | —          |
-| P8-008  | Add route handler tests for AI Providers (`/api/providers`), Chat Threads, Vault/Knowledge & Skills export + remaining UI audit | SA-03/SA-09 | Queued  | —          |
+| CD-008  | Re-authenticate `gh` (`gh auth login -h github.com`) and push `develop` to `origin/develop`       | User/Lead  | Completed | CP-0088    |
+| CD-009  | Remove `.github/workflows/ci.yml` per user preference (local-only 5-gate verification)            | Lead       | Completed | CP-0088    |
+| REL-001 | Review `develop` and approve creating/merging `main` / tag `v0.1.0`                               | User       | Pending   | —          |
