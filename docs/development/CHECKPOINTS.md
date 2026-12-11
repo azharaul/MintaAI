@@ -380,3 +380,63 @@ summary:
   - Updated sidebar (20 MCP), OperatorReferencePanel, MCP Playground templates, core tests, and smoke-e2e.mjs
 next_task: Continuity Sync (CP-0074) -> P8-004 (Headless CLI Unit Tests & Expanded API Route Tests)
 ```
+
+```yaml
+checkpoint_id: CP-0074
+phase: phase-8-continuity-sync
+task_id: P8-001..P8-003 (docs sync)
+agent: lead-agent (SA-10)
+branch: develop
+baseline_commit: ae556d8
+commit_sha: e7a6754
+remote_sync: blocked (gh HTTP 401 Bad credentials)
+status: verified
+summary:
+  - Synchronized TASKS.md, ROADMAP.md, PROGRESS.md, HANDOVER.md, CHECKPOINTS.md, AGENT-ACTIVITY.md, CHANGELOG.md, README.md, and .mintaai/state.json with CP-0072..CP-0073
+next_task: P8-004 (Headless CLI Subprocess Tests & Expanded API Route Tests — CP-0075)
+```
+
+```yaml
+checkpoint_id: CP-0075
+phase: phase-8-cli-api-tests
+task_id: P8-004
+agent: lead-agent (SA-05, SA-09)
+branch: develop
+baseline_commit: e7a6754
+commit_sha: e8de2c7
+remote_sync: blocked (gh HTTP 401 Bad credentials)
+status: verified
+verification:
+  lint: passed (0 errors across 4 packages)
+  typecheck: passed (0 errors across 4 packages)
+  tests: passed (166/166 across 28 files: shared 34, database 17, core 26, web 89)
+  build: passed (Next.js 16.5.1 Turbopack, 62 routes + Proxy middleware, 0 warnings)
+summary:
+  - Fixed GET /api/projects to accept includeArchived=1 alongside includeArchived=true
+  - Added full subprocess Headless CLI test suite (apps/web/src/__tests__/headless-cli.test.ts)
+  - Expanded apps/web/src/__tests__/api-routes.test.ts from 3 to 5 live SQLite integration tests
+next_task: P8-005 (24-Tool Live MCP & 20-Command Headless CLI — CP-0076)
+```
+
+```yaml
+checkpoint_id: CP-0076
+phase: phase-8-mcp-24-cli-20
+task_id: P8-005
+agent: lead-agent (SA-03, SA-05, SA-08, SA-09)
+branch: develop
+baseline_commit: e8de2c7
+commit_sha: d75cb3a
+remote_sync: blocked (gh HTTP 401 Bad credentials)
+status: verified
+verification:
+  lint: passed (0 errors across 4 packages)
+  typecheck: passed (0 errors across 4 packages)
+  tests: passed (166/166 across 28 files: shared 34, database 17, core 26, web 89)
+  build: passed (Next.js 16.5.1 Turbopack, 62 routes + Proxy middleware, 0 warnings)
+  smoke: passed (21/21 SSR routes, CSRF 403, CSP, WAL backup/verify/restore/export, 24 MCP tools, 20 CLI commands)
+summary:
+  - Expanded live MCP JSON-RPC 2.0 server from 20 -> 24 tools (mintaai_create_task, mintaai_release_task, mintaai_list_evidence, mintaai_list_skills)
+  - Expanded Headless CLI (scripts/mintaai-cli.mjs) from 19 -> 20 commands (workflows <projectId>)
+  - Updated Sidebar (24 MCP), OperatorReferencePanel, MCP Playground templates, 5 Vitest suites, and smoke-e2e.mjs
+next_task: Continuity Sync (CP-0077) -> P8-006 (Extended API Route Integration Tests & Hallmark Workflow/Integrations Audit)
+```
