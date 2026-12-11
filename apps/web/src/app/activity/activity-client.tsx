@@ -101,7 +101,7 @@ export function ActivityClient({
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Filter action or summary..."
               aria-label="Filter activity events"
-              className="h-9 w-52 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] pl-8 pr-3 text-[length:var(--text-sm)] text-[var(--text-primary)] placeholder:text-[var(--text-subtext)] focus:outline-none"
+              className="h-9 w-52 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] pl-8 pr-3 text-[length:var(--text-sm)] text-[var(--text-primary)] placeholder:text-[var(--text-subtext)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
             />
           </div>
 
@@ -205,7 +205,7 @@ export function ActivityClient({
                   : "border-[var(--surface-1)] bg-[var(--bg-mantle)] hover:border-[var(--surface-2)]"
               }`}
             >
-              <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">
                 {kpi.label}
               </p>
               <p

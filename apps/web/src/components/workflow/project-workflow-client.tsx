@@ -271,7 +271,7 @@ export function ProjectWorkflowClient({
       {/* Workflow & Checkpoint KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Active Runs
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-mauve)]">
@@ -279,7 +279,7 @@ export function ProjectWorkflowClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Completed Runs
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-green)]">
@@ -287,7 +287,7 @@ export function ProjectWorkflowClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Checkpoints
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-text)]">
@@ -295,7 +295,7 @@ export function ProjectWorkflowClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Verified Checkpoints
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-sky)]">

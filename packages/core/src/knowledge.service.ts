@@ -52,15 +52,36 @@ export interface VaultSyncSummary {
 
 const IGNORED_DIRS = new Set(['.obsidian', '.git', 'node_modules', '.trash', '.next']);
 
+function sanitizeYamlSingleLineScalar(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim();
+}
+
+function escapeYamlDoubleQuoted(value: string): string {
+  return sanitizeYamlSingleLineScalar(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"');
+}
+
 async function walkMarkdownFiles(
   rootDir: string,
   currentDir: string,
   results: string[],
   counters: { skippedSensitive: number },
   maxFiles = 500,
+  visitedDirs = new Set<string>(),
 ): Promise<void> {
   if (results.length >= maxFiles) return;
-  const entries = await fs.promises.readdir(currentDir, { withFileTypes: true });
+  let canonicalCurrent: string;
+  try {
+    canonicalCurrent = await fs.promises.realpath(currentDir);
+  } catch {
+    counters.skippedSensitive += 1;
+    return;
+  }
+  if (visitedDirs.has(canonicalCurrent)) return;
+  visitedDirs.add(canonicalCurrent);
+
+  const entries = await fs.promises.readdir(canonicalCurrent, { withFileTypes: true });
   for (const entry of entries) {
     if (results.length >= maxFiles) break;
     if (IGNORED_DIRS.has(entry.name.toLowerCase())) {
@@ -68,15 +89,32 @@ async function walkMarkdownFiles(
       continue;
     }
 
-    const fullPath = path.join(currentDir, entry.name);
+    const fullPath = path.join(canonicalCurrent, entry.name);
     const relFromRoot = path.relative(rootDir, fullPath);
     if (isSensitivePath(relFromRoot)) {
       counters.skippedSensitive += 1;
       continue;
     }
 
-    if (entry.isDirectory()) {
-      await walkMarkdownFiles(rootDir, fullPath, results, counters, maxFiles);
+    if (entry.isSymbolicLink()) {
+      try {
+        const safePath = await validatePathWithinRoot(rootDir, fullPath);
+        const stat = await fs.promises.stat(safePath);
+        if (stat.isDirectory()) {
+          await walkMarkdownFiles(rootDir, safePath, results, counters, maxFiles, visitedDirs);
+        } else if (stat.isFile() && entry.name.toLowerCase().endsWith('.md')) {
+          results.push(safePath);
+        }
+      } catch {
+        counters.skippedSensitive += 1;
+      }
+    } else if (entry.isDirectory()) {
+      try {
+        const safeDir = await validatePathWithinRoot(rootDir, fullPath);
+        await walkMarkdownFiles(rootDir, safeDir, results, counters, maxFiles, visitedDirs);
+      } catch {
+        counters.skippedSensitive += 1;
+      }
     } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
       try {
         const safePath = await validatePathWithinRoot(rootDir, fullPath);
@@ -172,7 +210,7 @@ export class KnowledgeService {
 
     const files: string[] = [];
     const counters = { skippedSensitive: 0 };
-    await walkMarkdownFiles(mapping.vaultRootPath, scanRoot, files, counters);
+    await walkMarkdownFiles(scanRoot, scanRoot, files, counters);
 
     const existingNotes = await listKnowledgeNotesByProject(this.db, projectId);
     const existingByPath = new Map(existingNotes.map((n) => [n.relativePath, n]));
@@ -289,11 +327,14 @@ export class KnowledgeService {
     const safeTarget = await validatePathWithinRoot(scanRoot, withExt);
     await fs.promises.mkdir(path.dirname(safeTarget), { recursive: true });
 
+    const safeTags = (parsed.data.tags ?? [])
+      .map((t) => sanitizeYamlSingleLineScalar(t))
+      .filter((t) => t.length > 0);
     const tagsBlock =
-      parsed.data.tags && parsed.data.tags.length > 0
-        ? `tags:\n${parsed.data.tags.map((t) => `  - ${t}`).join('\n')}\n`
+      safeTags.length > 0
+        ? `tags:\n${safeTags.map((t) => `  - ${t}`).join('\n')}\n`
         : '';
-    const fullMd = `---\ntitle: "${parsed.data.title.replace(/"/g, '\\"')}"\n${tagsBlock}updated: ${nowUtc()}\n---\n\n${parsed.data.contentMd.trim()}\n`;
+    const fullMd = `---\ntitle: "${escapeYamlDoubleQuoted(parsed.data.title)}"\n${tagsBlock}updated: ${sanitizeYamlSingleLineScalar(nowUtc())}\n---\n\n${parsed.data.contentMd.trim()}\n`;
 
     // Atomic write via temp file + rename
     const tempFile = `${safeTarget}.${generateId('tmp')}.part`;

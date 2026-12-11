@@ -229,7 +229,7 @@ export function ProjectEvidenceClient({
       {/* Verification Health KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Total Runs
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-text)]">
@@ -237,7 +237,7 @@ export function ProjectEvidenceClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Passed
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-green)]">
@@ -245,7 +245,7 @@ export function ProjectEvidenceClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Failed
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-red)]">
@@ -253,7 +253,7 @@ export function ProjectEvidenceClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Pass Rate
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-sky)]">
@@ -480,7 +480,7 @@ export function ProjectEvidenceClient({
 
           <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-subtext0)]">
+              <h3 className="text-xs font-medium text-[var(--color-subtext0)]">
                 Zed MCP Context Server Config
               </h3>
               <button

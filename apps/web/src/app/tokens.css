@@ -26,6 +26,31 @@
   --status-warning: #f9e2af;
   --status-danger: #f38ba8;
 
+  /* === Catppuccin Mocha Compatibility Aliases === */
+  --color-crust: var(--bg-crust);
+  --color-mantle: var(--bg-mantle);
+  --color-base: var(--bg-base);
+  --color-surface0: var(--surface-0);
+  --color-surface1: var(--surface-1);
+  --color-surface2: var(--surface-2);
+  --color-text: var(--text-primary);
+  --color-subtext0: var(--text-subtext);
+  --color-subtext1: var(--text-subtext);
+  --color-overlay0: var(--text-muted);
+  --color-overlay1: var(--text-subtext);
+  --color-overlay2: var(--text-subtext);
+  --color-mauve: var(--accent-primary);
+  --color-lavender: var(--accent-secondary);
+  --color-blue: var(--accent-info);
+  --color-sapphire: #74c7ec;
+  --color-sky: #89dceb;
+  --color-teal: #94e2d5;
+  --color-green: var(--status-success);
+  --color-yellow: var(--status-warning);
+  --color-peach: #fab387;
+  --color-red: var(--status-danger);
+  --text-overlay: var(--text-subtext);
+
   /* === Semantic Surface Mappings === */
   --background: var(--bg-base);
   --foreground: var(--text-primary);
@@ -48,8 +73,10 @@
   --ring: var(--accent-primary);
 
   /* === Typography Families === */
-  --font-sans: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans-family: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono-family: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-sans-family);
+  --font-mono: var(--font-mono-family);
 
   /* === Fixed App-Screen Type Scale === */
   --text-xs: 0.75rem;

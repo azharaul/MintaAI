@@ -24,6 +24,9 @@ export async function POST(req: Request) {
     const payload = await req.json();
     const { agents } = await getServices();
     const response = await agents.handleMcpRequest(payload);
+    if (response === null) {
+      return new NextResponse(null, { status: 202 });
+    }
     return NextResponse.json(response);
   } catch {
     return NextResponse.json(

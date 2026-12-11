@@ -278,7 +278,7 @@ export function ProjectMemoryClient({
       {/* Memory Trust KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Total Entries
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-text)]">
@@ -286,7 +286,7 @@ export function ProjectMemoryClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Trusted (AGENTS.md)
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-green)]">
@@ -294,7 +294,7 @@ export function ProjectMemoryClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Agent-Reported
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-peach)]">
@@ -302,7 +302,7 @@ export function ProjectMemoryClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-overlay1)]">
+          <div className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Unverified
           </div>
           <div className="mt-1 text-xl font-semibold text-[var(--color-subtext0)]">
@@ -492,10 +492,11 @@ export function ProjectMemoryClient({
                     </select>
                     <button
                       type="button"
+                      aria-label="Delete memory"
                       onClick={() => handleDelete(item.id)}
                       className="rounded p-1.5 text-[var(--color-overlay1)] hover:bg-[var(--color-surface0)] hover:text-[var(--color-red)]"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>

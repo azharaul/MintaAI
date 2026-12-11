@@ -5,6 +5,11 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+@theme inline {
+    --font-sans: var(--font-sans-family);
+    --font-mono: var(--font-mono-family);
+}
+
 html,
 body {
     overflow-x: clip;

@@ -12,7 +12,11 @@ import {
   TaskService,
   WorkflowService,
 } from "@mintaai/core";
-import { createDatabase, type AppDatabase } from "@mintaai/database";
+import {
+  closeDatabase,
+  createDatabase,
+  type AppDatabase,
+} from "@mintaai/database";
 
 export interface AppServices {
   db: AppDatabase;
@@ -73,4 +77,18 @@ export function getServices(): Promise<AppServices> {
     });
   }
   return globalForMintaAI.__mintaaiServicesPromise;
+}
+
+export async function resetServices(): Promise<void> {
+  const existingPromise = globalForMintaAI.__mintaaiServicesPromise;
+  globalForMintaAI.__mintaaiServicesPromise = undefined;
+  if (!existingPromise) {
+    return;
+  }
+  try {
+    const services = await existingPromise;
+    closeDatabase(services.db);
+  } catch {
+    // Ignore initialization failures while resetting cached services
+  }
 }

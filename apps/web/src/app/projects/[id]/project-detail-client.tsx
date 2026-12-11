@@ -511,7 +511,7 @@ export function ProjectDetailClient({
                       required
                       value={repoPath}
                       onChange={(e) => setRepoPath(e.target.value)}
-                      placeholder="e.g. D:\Development\N2N-Projects\MintaAI"
+                      placeholder="e.g. /path/to/repo"
                       className="font-mono"
                     />
                     <Button

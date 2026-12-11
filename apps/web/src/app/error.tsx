@@ -13,7 +13,7 @@ export default function GlobalError({
 }) {
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center text-center">
-      <div className="w-full rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] p-8 shadow-lg">
+      <div className="w-full rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] p-8">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-0)] text-[var(--color-yellow)]">
           <AlertTriangle
             className="h-6 w-6"
@@ -21,10 +21,7 @@ export default function GlobalError({
             aria-hidden="true"
           />
         </div>
-        <p className="mt-4 font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">
-          Runtime Recovery
-        </p>
-        <h1 className="mt-2 text-xl font-semibold text-[var(--text-primary)]">
+        <h1 className="mt-4 text-xl font-semibold text-[var(--text-primary)]">
           Something went wrong in this view
         </h1>
         <p className="mt-2 text-sm text-[var(--text-subtext)]">

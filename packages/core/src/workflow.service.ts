@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import fs from "node:fs";
 import { promisify } from "node:util";
 import {
   createCheckpointRow,
@@ -28,30 +29,80 @@ import {
   type WorkflowRun,
 } from "@mintaai/shared";
 import { ActivityService } from "./activity.service";
+import { getMcpEndpointUrl, MCP_TOOLS } from "./agent-runtime.service";
 import { CoreServiceError } from "./errors";
 
 const execFileAsync = promisify(execFile);
+
+const GIT_SAFE_ENV_KEYS = [
+  "PATH",
+  "HOME",
+  "USERPROFILE",
+  "SYSTEMROOT",
+  "LANG",
+] as const;
+
+function buildSanitizedGitEnv(): NodeJS.ProcessEnv {
+  const sanitized: Record<string, string | undefined> = {};
+  for (const key of GIT_SAFE_ENV_KEYS) {
+    const value = process.env[key];
+    if (typeof value === "string" && value.length > 0) {
+      sanitized[key] = value;
+    }
+  }
+  if (process.platform === "win32") {
+    for (const [envKey, envValue] of Object.entries(process.env)) {
+      if (typeof envValue !== "string" || envValue.length === 0) continue;
+      const upper = envKey.toUpperCase();
+      if (
+        (GIT_SAFE_ENV_KEYS as readonly string[]).includes(upper) &&
+        sanitized[upper] === undefined
+      ) {
+        sanitized[upper] = envValue;
+      }
+    }
+  }
+  return sanitized as NodeJS.ProcessEnv;
+}
 
 async function safeGitHeadInfo(
   workspacePath: string,
 ): Promise<{ branch: string | null; commitSha: string | null }> {
   try {
+    if (
+      typeof workspacePath !== "string" ||
+      workspacePath.trim().length === 0 ||
+      workspacePath.includes("\0")
+    ) {
+      return { branch: null, commitSha: null };
+    }
+    const canonicalCwd = fs.realpathSync(workspacePath);
+    if (!fs.statSync(canonicalCwd).isDirectory()) {
+      return { branch: null, commitSha: null };
+    }
+    const execOptions = {
+      cwd: canonicalCwd,
+      timeout: 4000,
+      windowsHide: true,
+      maxBuffer: 1024 * 1024,
+      env: buildSanitizedGitEnv(),
+    };
     const [branchOut, shaOut] = await Promise.all([
       execFileAsync(
         "git",
-        ["--no-optional-locks", "rev-parse", "--abbrev-ref", "HEAD"],
-        {
-          cwd: workspacePath,
-          timeout: 4000,
-        },
+        [
+          "--no-pager",
+          "--no-optional-locks",
+          "rev-parse",
+          "--abbrev-ref",
+          "HEAD",
+        ],
+        execOptions,
       ),
       execFileAsync(
         "git",
-        ["--no-optional-locks", "rev-parse", "--short", "HEAD"],
-        {
-          cwd: workspacePath,
-          timeout: 4000,
-        },
+        ["--no-pager", "--no-optional-locks", "rev-parse", "--short", "HEAD"],
+        execOptions,
       ),
     ]);
     return {
@@ -276,8 +327,8 @@ export class WorkflowService {
         name: "Zed & MCP JSON-RPC 2.0 Bridge",
         category: "editor",
         status: "healthy",
-        summary: `Live MCP server exposing 8 MintaAI tools · ${activeSessions.length} active agent session(s)`,
-        endpointOrPath: "http://127.0.0.1:3000/api/mcp",
+        summary: `Live MCP server exposing ${MCP_TOOLS.length} MintaAI tools · ${activeSessions.length} active agent session(s)`,
+        endpointOrPath: getMcpEndpointUrl(),
       },
       {
         id: "ai-providers",

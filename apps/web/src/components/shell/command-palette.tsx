@@ -359,7 +359,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             }}
             placeholder="Search routes, projects, tasks, Obsidian notes, or memories..."
             aria-label="Search commands, projects, tasks, and knowledge"
-            className="flex-1 min-w-0 bg-transparent text-[length:var(--text-base)] text-[var(--text-primary)] placeholder:text-[var(--text-subtext)] focus:outline-none"
+            className="flex-1 min-w-0 rounded-[var(--radius-sm)] bg-transparent text-[length:var(--text-base)] text-[var(--text-primary)] placeholder:text-[var(--text-subtext)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
           />
           <button
             type="button"
@@ -387,7 +387,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             >
               {grouped.map((section) => (
                 <div key={section.group}>
-                  <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-subtext)]">
+                  <div className="px-3 pb-1 text-[11px] font-medium text-[var(--text-subtext)]">
                     {section.group}
                   </div>
                   <ul className="space-y-0.5">

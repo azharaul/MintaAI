@@ -290,7 +290,7 @@ export function IntegrationsClient({
       {/* 4-Card Runtime Health KPI Strip */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+          <p className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Healthy / Configured
           </p>
           <p className="mt-1.5 text-2xl font-semibold text-[var(--color-green)]">
@@ -302,7 +302,7 @@ export function IntegrationsClient({
         </div>
 
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+          <p className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Needs Attention
           </p>
           <p
@@ -317,7 +317,7 @@ export function IntegrationsClient({
         </div>
 
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+          <p className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Live MCP Tools
           </p>
           <p className="mt-1.5 text-2xl font-semibold text-[var(--color-mauve)]">
@@ -329,7 +329,7 @@ export function IntegrationsClient({
         </div>
 
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+          <p className="text-[11px] font-medium text-[var(--color-overlay1)]">
             SQLite WAL Backups
           </p>
           <p className="mt-1.5 text-2xl font-semibold text-[var(--color-sapphire)]">

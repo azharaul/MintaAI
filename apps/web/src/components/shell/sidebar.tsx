@@ -301,8 +301,8 @@ export function Sidebar({
               />
               127.0.0.1 · WAL
             </span>
-            <span className="font-mono text-[10px] text-[var(--accent-secondary)]">
-              8 MCP
+            <span className="font-mono text-[10px] tabular-nums text-[var(--accent-secondary)]">
+              13 MCP
             </span>
           </Link>
           <div className="flex items-center justify-between">

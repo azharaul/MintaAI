@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MCP_TOOLS } from "@mintaai/core";
 import { nowUtc } from "@mintaai/shared";
 import { getServices } from "@/lib/server/services";
 import { handleApiError } from "@/lib/server/http";
@@ -51,7 +52,7 @@ export async function GET() {
         evidenceRuns: Number(evidenceCountRes.rows[0]?.count ?? 0),
         checkpoints: Number(checkpointCountRes.rows[0]?.count ?? 0),
         skills: Number(skillCountRes.rows[0]?.count ?? 0),
-        mcpTools: 8,
+        mcpTools: MCP_TOOLS.length,
       },
       timestamp: nowUtc(),
     });

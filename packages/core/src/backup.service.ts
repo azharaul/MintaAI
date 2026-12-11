@@ -18,6 +18,14 @@ export interface BackupEntry {
   createdAt: string;
 }
 
+export type BackupFileInfo = BackupEntry;
+
+export interface BackupRestoreResult {
+  restoredFrom: string;
+  safetyBackup: BackupFileInfo;
+  restoredAt: string;
+}
+
 export interface BackupVerificationResult {
   filename: string;
   ok: boolean;
@@ -58,17 +66,81 @@ export interface WorkspaceSnapshot {
 export class BackupService {
   private readonly activity: ActivityService;
   private readonly backupDir: string;
+  private readonly configuredLiveDbPath?: string;
 
   constructor(
     private readonly db: AppDatabase,
     activityService?: ActivityService,
     backupDir?: string,
+    liveDbPath?: string,
   ) {
     this.activity = activityService ?? new ActivityService(db);
     this.backupDir = path.resolve(
       /*turbopackIgnore: true*/
       backupDir ?? process.env.MINTAAI_BACKUP_DIR ?? "./data/backups",
     );
+    this.configuredLiveDbPath = liveDbPath ? path.resolve(liveDbPath) : undefined;
+  }
+
+  private assertSafeBackupFilename(filename: string): void {
+    if (
+      !filename ||
+      !filename.endsWith(".db") ||
+      filename.includes("/") ||
+      filename.includes("\\") ||
+      filename.includes("..") ||
+      filename.includes("\0")
+    ) {
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Backup filename must be a plain .db file inside the backup directory",
+        400,
+      );
+    }
+  }
+
+  private async resolveLiveDbPath(): Promise<string> {
+    if (this.configuredLiveDbPath) {
+      return this.configuredLiveDbPath;
+    }
+
+    try {
+      const dbList = await this.db.$client.execute("PRAGMA database_list;");
+      for (const rawRow of dbList.rows) {
+        const row = rawRow as Record<string, unknown>;
+        const name = String(row.name ?? "");
+        const file = String(row.file ?? "").trim();
+        if (name === "main") {
+          if (!file || file === ":memory:") {
+            throw new CoreServiceError(
+              "VALIDATION_ERROR",
+              "Cannot restore a backup onto an in-memory SQLite database",
+              400,
+            );
+          }
+          return path.resolve(file);
+        }
+      }
+    } catch (err) {
+      if (err instanceof CoreServiceError) {
+        throw err;
+      }
+    }
+
+    const fallbackRaw = (
+      process.env.MINTAAI_DB_PATH ?? "./data/mintaai.db"
+    ).trim();
+    if (!fallbackRaw || fallbackRaw === ":memory:" || fallbackRaw === "file::memory:") {
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Cannot restore a backup onto an in-memory SQLite database",
+        400,
+      );
+    }
+    const stripped = fallbackRaw.startsWith("file:")
+      ? fallbackRaw.slice("file:".length)
+      : fallbackRaw;
+    return path.resolve(/*turbopackIgnore: true*/ stripped);
   }
 
   async listBackups(): Promise<BackupEntry[]> {
@@ -103,8 +175,14 @@ export class BackupService {
       .replace(/[:.]/g, "-")
       .replace("T", "_")
       .replace("Z", "");
-    const filename = `mintaai-backup-${stamp}.db`;
-    const targetPath = await validatePathWithinRoot(this.backupDir, filename);
+    let filename = `mintaai-backup-${stamp}.db`;
+    let targetPath = await validatePathWithinRoot(this.backupDir, filename);
+    let collisionSeq = 1;
+    while (fs.existsSync(targetPath)) {
+      filename = `mintaai-backup-${stamp}-${collisionSeq}.db`;
+      targetPath = await validatePathWithinRoot(this.backupDir, filename);
+      collisionSeq += 1;
+    }
 
     // Escape single quotes for SQLite VACUUM INTO literal path
     const sqlPath = targetPath.replace(/'/g, "''");
@@ -133,19 +211,7 @@ export class BackupService {
    * PRAGMA integrity_check and returns core table row counts.
    */
   async verifyBackup(filename: string): Promise<BackupVerificationResult> {
-    if (
-      !filename ||
-      !filename.endsWith(".db") ||
-      filename.includes("/") ||
-      filename.includes("\\") ||
-      filename.includes("..")
-    ) {
-      throw new CoreServiceError(
-        "VALIDATION_ERROR",
-        "Backup filename must be a plain .db file inside the backup directory",
-        400,
-      );
-    }
+    this.assertSafeBackupFilename(filename);
 
     const targetPath = await validatePathWithinRoot(this.backupDir, filename);
     if (!fs.existsSync(targetPath)) {
@@ -163,6 +229,108 @@ export class BackupService {
       integrityResult: check.integrityResult,
       tableCounts: check.tableCounts,
       verifiedAt: nowUtc(),
+    };
+  }
+
+  /**
+   * Safely restores the live SQLite WAL database from a verified backup file:
+   * 1) Validates filename & canonical containment inside backupDir.
+   * 2) Verifies target backup passes PRAGMA integrity_check ("ok") BEFORE touching live DB.
+   * 3) Creates a pre-restore safety backup via createBackup().
+   * 4) Invokes options.beforeSwap() to close open live DB handles.
+   * 5) Copies target backup to a temp file beside liveDbPath, atomically renames over liveDbPath,
+   *    and removes stale -wal and -shm sidecar files.
+   */
+  async restoreBackup(
+    filename: string,
+    options?: { beforeSwap?: () => Promise<void> },
+  ): Promise<BackupRestoreResult> {
+    this.assertSafeBackupFilename(filename);
+
+    const targetPath = await validatePathWithinRoot(this.backupDir, filename);
+    if (!fs.existsSync(targetPath)) {
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Backup file "${filename}" was not found`,
+        404,
+      );
+    }
+    const targetStat = await fs.promises.stat(targetPath);
+    if (!targetStat.isFile()) {
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        `Backup path "${filename}" is not a regular file`,
+        400,
+      );
+    }
+
+    let check: Awaited<ReturnType<typeof verifySqliteFileIntegrity>>;
+    try {
+      check = await verifySqliteFileIntegrity(targetPath);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "corrupted SQLite file";
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        `Backup file "${filename}" failed SQLite integrity check: ${detail}`,
+        400,
+      );
+    }
+
+    if (!check.ok) {
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        `Backup file "${filename}" failed PRAGMA integrity_check (${check.integrityResult})`,
+        400,
+      );
+    }
+
+    const liveDbPath = await this.resolveLiveDbPath();
+    if (path.resolve(targetPath) === path.resolve(liveDbPath)) {
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Target backup file cannot be the active live database file",
+        400,
+      );
+    }
+
+    // Create a pre-restore safety backup so no live state can ever be lost
+    const safetyBackup = await this.createBackup();
+
+    // Best-effort WAL flush before closing handles
+    await this.db.$client
+      .execute("PRAGMA wal_checkpoint(TRUNCATE);")
+      .catch(() => {});
+
+    // Allow caller (e.g. Next.js services singleton) to close live DB connections
+    await options?.beforeSwap?.();
+
+    const liveDir = path.dirname(liveDbPath);
+    await fs.promises.mkdir(liveDir, { recursive: true });
+    const tempSwapPath = path.join(
+      liveDir,
+      `${path.basename(liveDbPath)}.restore-${process.pid}-${Date.now()}.tmp`,
+    );
+
+    try {
+      await fs.promises.copyFile(targetPath, tempSwapPath);
+      await fs.promises.rename(tempSwapPath, liveDbPath);
+    } catch (err) {
+      await fs.promises.rm(tempSwapPath, { force: true }).catch(() => {});
+      throw err;
+    }
+
+    // Remove stale WAL/SHM sidecar files so SQLite opens the restored DB cleanly
+    for (const suffix of ["-wal", "-shm"]) {
+      const sidecarPath = `${liveDbPath}${suffix}`;
+      if (fs.existsSync(sidecarPath)) {
+        await fs.promises.rm(sidecarPath, { force: true });
+      }
+    }
+
+    return {
+      restoredFrom: filename,
+      safetyBackup,
+      restoredAt: nowUtc(),
     };
   }
 

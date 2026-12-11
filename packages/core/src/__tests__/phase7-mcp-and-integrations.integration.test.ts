@@ -11,6 +11,7 @@ import { ActivityService } from "../activity.service";
 import { AgentRuntimeService } from "../agent-runtime.service";
 import { KnowledgeService } from "../knowledge.service";
 import { ProjectService } from "../project.service";
+import { SpecificationService } from "../specification.service";
 import { TaskService } from "../task.service";
 import { WorkflowService } from "../workflow.service";
 
@@ -63,7 +64,14 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
     expect(initResult.serverInfo.name).toBe("mintaai-mcp");
     expect(initResult.capabilities.tools).toEqual({});
 
-    // 2. ping liveness check
+    // 2. notifications/initialized -> null (no JSON-RPC response body per spec)
+    const notifRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      method: "notifications/initialized",
+    });
+    expect(notifRes).toBeNull();
+
+    // 3. ping liveness check
     const pingRes = await agents.handleMcpRequest({
       jsonrpc: "2.0",
       id: "ping-1",
@@ -72,23 +80,23 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
     expect(pingRes.error).toBeUndefined();
     expect(pingRes.result).toEqual({});
 
-    // 3. Invalid JSON-RPC envelope -> -32600
+    // 4. Invalid JSON-RPC envelope -> -32600
     const invalidRes = await agents.handleMcpRequest({
       jsonrpc: "1.0",
       method: "tools/list",
     });
-    expect(invalidRes.error?.code).toBe(-32600);
+    expect(invalidRes?.error?.code).toBe(-32600);
 
-    // 4. Unknown method -> -32601
+    // 5. Unknown method -> -32601
     const unknownMethodRes = await agents.handleMcpRequest({
       jsonrpc: "2.0",
       id: "unk-method",
       method: "resources/nonexistent",
     });
-    expect(unknownMethodRes.error?.code).toBe(-32601);
-    expect(unknownMethodRes.error?.message).toContain("Method not found");
+    expect(unknownMethodRes?.error?.code).toBe(-32601);
+    expect(unknownMethodRes?.error?.message).toContain("Method not found");
 
-    // 5. Unknown tool -> -32000
+    // 6. Unknown tool -> -32000
     const unknownToolRes = await agents.handleMcpRequest({
       jsonrpc: "2.0",
       id: "unk-tool",
@@ -99,6 +107,184 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
       },
     });
     expect(unknownToolRes.error?.code).toBe(-32000);
+  });
+
+  it("dispatches all 5 expanded MCP lifecycle tools (13 total) accurately", async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "mintaai-mcp-13-"));
+    const repoDir = path.join(tempDir, "sample-repo");
+    fs.mkdirSync(repoDir, { recursive: true });
+    db = await createDatabase(path.join(tempDir, "mcp-13.db"));
+
+    const activity = new ActivityService(db);
+    const projects = new ProjectService(db, activity);
+    const tasks = new TaskService(db, activity);
+    const specs = new SpecificationService(db, activity);
+    const knowledge = new KnowledgeService(db, activity);
+    const agents = new AgentRuntimeService(db, activity, tasks, knowledge);
+
+    const project = await projects.createProject({
+      name: "MCP Lifecycle Project",
+      description: "Tests 13-tool MCP dispatch",
+      localWorkspacePath: tempDir,
+    });
+    await projects.associateRepository(project.id, {
+      name: "sample-repo",
+      localPath: repoDir,
+    });
+
+    const milestone = await tasks.createMilestone(project.id, {
+      title: "Phase 8 Release",
+      status: "active",
+      sortOrder: 1,
+    });
+    const t1 = await tasks.createTask(project.id, {
+      title: "Upgrade MCP server",
+      priority: "high",
+      status: "ready",
+      milestoneId: milestone.id,
+      acceptanceCriteria: ["Expose 13 tools"],
+    });
+    await tasks.createTask(project.id, {
+      title: "Archive old notes",
+      priority: "low",
+      status: "backlog",
+      acceptanceCriteria: [],
+    });
+
+    const prdSpec = await specs.createSpecification(project.id, {
+      docType: "prd",
+      title: "Control Plane PRD",
+      contentMd: "# PRD\nCore goals",
+      status: "draft",
+    });
+    await specs.approveSpecification(project.id, prdSpec.id);
+    await specs.createSpecification(project.id, {
+      docType: "api",
+      title: "MCP API Spec",
+      contentMd: "# API\nJSON-RPC 2.0",
+      status: "draft",
+    });
+
+    // Claim t1 so we can verify releaseClaim behavior
+    await tasks.claimTask(t1.id, { owner: "zed-agent" });
+
+    // tools/list returns 13 tools
+    const listRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "list-13",
+      method: "tools/list",
+    });
+    const tools = (listRes.result as { tools: Array<{ name: string }> }).tools;
+    expect(tools).toHaveLength(13);
+
+    // 1. mintaai_get_project
+    const projRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "get-proj",
+      method: "tools/call",
+      params: { name: "mintaai_get_project", arguments: { projectId: project.id } },
+    });
+    expect(projRes.error).toBeUndefined();
+    const projData = JSON.parse(
+      (projRes.result as { content: Array<{ text: string }> }).content[0]!.text,
+    ) as { id: string; name: string; repositories: Array<{ name: string }> };
+    expect(projData.id).toBe(project.id);
+    expect(projData.repositories).toHaveLength(1);
+    expect(projData.repositories[0]?.name).toBe("sample-repo");
+
+    // 2. mintaai_list_tasks with status + milestoneId filters
+    const listTasksRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "list-tasks",
+      method: "tools/call",
+      params: {
+        name: "mintaai_list_tasks",
+        arguments: {
+          projectId: project.id,
+          status: "in_progress",
+          milestoneId: milestone.id,
+        },
+      },
+    });
+    expect(listTasksRes.error).toBeUndefined();
+    const tasksData = JSON.parse(
+      (listTasksRes.result as { content: Array<{ text: string }> }).content[0]!.text,
+    ) as { tasks: Array<{ id: string; status: string }> };
+    expect(tasksData.tasks).toHaveLength(1);
+    expect(tasksData.tasks[0]?.id).toBe(t1.id);
+
+    // 3. mintaai_update_task_status (rejects invalid status without releasing claim, then transitions + releases)
+    const badStatusRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "bad-status",
+      method: "tools/call",
+      params: {
+        name: "mintaai_update_task_status",
+        arguments: { taskId: t1.id, status: "not_a_real_status", releaseClaim: true },
+      },
+    });
+    expect(badStatusRes.error?.code).toBe(-32000);
+    expect((await tasks.getTaskById(t1.id))?.claimedBy).toBe("zed-agent");
+
+    const updateStatusRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "update-status",
+      method: "tools/call",
+      params: {
+        name: "mintaai_update_task_status",
+        arguments: { taskId: t1.id, status: "done", releaseClaim: true },
+      },
+    });
+    expect(updateStatusRes.error).toBeUndefined();
+    const updatedTask = JSON.parse(
+      (updateStatusRes.result as { content: Array<{ text: string }> }).content[0]!.text,
+    ) as { id: string; status: string; claimedBy: string | null };
+    expect(updatedTask.status).toBe("done");
+    expect(updatedTask.claimedBy).toBeNull();
+
+    // 4. mintaai_list_specifications with docType + status filters
+    const listSpecsRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "list-specs",
+      method: "tools/call",
+      params: {
+        name: "mintaai_list_specifications",
+        arguments: { projectId: project.id, docType: "prd", status: "approved" },
+      },
+    });
+    expect(listSpecsRes.error).toBeUndefined();
+    const specsData = JSON.parse(
+      (listSpecsRes.result as { content: Array<{ text: string }> }).content[0]!.text,
+    ) as { specifications: Array<{ id: string; docType: string; status: string }> };
+    expect(specsData.specifications).toHaveLength(1);
+    expect(specsData.specifications[0]?.id).toBe(prdSpec.id);
+
+    // 5. mintaai_get_handover_packet (also verifies MINTAAI_URL override)
+    const prevUrl = process.env.MINTAAI_URL;
+    process.env.MINTAAI_URL = "http://127.0.0.1:4123/";
+    try {
+      const handoverRes = await agents.handleMcpRequest({
+        jsonrpc: "2.0",
+        id: "handover",
+        method: "tools/call",
+        params: {
+          name: "mintaai_get_handover_packet",
+          arguments: { projectId: project.id },
+        },
+      });
+      expect(handoverRes.error).toBeUndefined();
+      const handoverData = JSON.parse(
+        (handoverRes.result as { content: Array<{ text: string }> }).content[0]!.text,
+      ) as { projectId: string; markdown: string; zedMcpConfigJson: string };
+      expect(handoverData.projectId).toBe(project.id);
+      expect(handoverData.markdown).toContain("MCP Lifecycle Project");
+      expect(handoverData.zedMcpConfigJson).toContain(
+        "http://127.0.0.1:4123/api/mcp",
+      );
+    } finally {
+      if (prevUrl === undefined) delete process.env.MINTAAI_URL;
+      else process.env.MINTAAI_URL = prevUrl;
+    }
   });
 
   it("reports accurate live diagnostics in WorkflowService.getIntegrationsOverview", async () => {
@@ -120,7 +306,8 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
     expect(sqliteItem?.status).toBe("healthy");
     expect(sqliteItem?.summary.toLowerCase()).toContain("journal_mode=wal");
     expect(mcpItem?.status).toBe("healthy");
-    expect(mcpItem?.summary).toContain("8 MintaAI tools");
+    expect(mcpItem?.summary).toContain("13 MintaAI tools");
+    expect(mcpItem?.endpointOrPath).toBe("http://127.0.0.1:3000/api/mcp");
     expect(gitItem?.status).toBe("unconfigured");
 
     // Create a project with a local workspace path and verify local-git transitions to configured

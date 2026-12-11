@@ -294,7 +294,7 @@ export function ProjectsClient({
                 <Input
                   value={localWorkspacePath}
                   onChange={(e) => setLocalWorkspacePath(e.target.value)}
-                  placeholder="e.g. D:\Development\N2N-Projects\MintaAI"
+                  placeholder="e.g. ~/projects/mintaai"
                   className="font-mono"
                 />
               </label>

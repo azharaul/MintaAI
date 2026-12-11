@@ -25,6 +25,16 @@ import { ActivityService } from './activity.service';
 import { CoreServiceError } from './errors';
 import { slugifyProjectName } from './project.service';
 
+function sanitizeYamlSingleLineScalar(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim();
+}
+
+function escapeYamlDoubleQuoted(value: string): string {
+  return sanitizeYamlSingleLineScalar(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"');
+}
+
 export class SpecificationService {
   private readonly activity: ActivityService;
 
@@ -197,12 +207,12 @@ export class SpecificationService {
         await fs.promises.mkdir(path.dirname(safeTarget), { recursive: true });
         const frontmatter = [
           '---',
-          `id: ${existing.id}`,
-          `title: "${existing.title.replace(/"/g, '\\"')}"`,
-          `type: ${existing.docType}`,
+          `id: ${sanitizeYamlSingleLineScalar(existing.id)}`,
+          `title: "${escapeYamlDoubleQuoted(existing.title)}"`,
+          `type: ${sanitizeYamlSingleLineScalar(existing.docType)}`,
           `version: ${existing.version}`,
           `status: approved`,
-          `updated: ${nowUtc()}`,
+          `updated: ${sanitizeYamlSingleLineScalar(nowUtc())}`,
           '---',
           '',
         ].join('\n');

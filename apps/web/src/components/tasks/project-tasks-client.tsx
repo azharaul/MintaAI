@@ -526,7 +526,7 @@ export function ProjectTasksClient({
           <div className="flex items-start gap-3">
             <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-mauve)]" />
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-mauve)]">
+              <p className="text-xs font-medium text-[var(--color-mauve)]">
                 Recommended Next Task
               </p>
               {recommendation.task ? (
@@ -703,7 +703,7 @@ export function ProjectTasksClient({
       {/* Change-Impact Analysis Panel */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-4 py-3">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-subtext0)]">
+          <div className="text-[11px] font-medium text-[var(--color-subtext0)]">
             Total Tasks
           </div>
           <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--color-text)]">
@@ -711,7 +711,7 @@ export function ProjectTasksClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-4 py-3">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-subtext0)]">
+          <div className="text-[11px] font-medium text-[var(--color-subtext0)]">
             In Progress
           </div>
           <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--color-sapphire)]">
@@ -719,7 +719,7 @@ export function ProjectTasksClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-4 py-3">
-          <div className="text-[11px] uppercase tracking-wider text-[var(--color-subtext0)]">
+          <div className="text-[11px] font-medium text-[var(--color-subtext0)]">
             Blocked by DAG
           </div>
           <div className="mt-1 text-xl font-semibold tabular-nums text-[var(--color-red)]">
@@ -727,7 +727,7 @@ export function ProjectTasksClient({
           </div>
         </div>
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-4 py-3">
-          <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-[var(--color-subtext0)]">
+          <div className="flex items-center justify-between text-[11px] font-medium text-[var(--color-subtext0)]">
             <span>Completion</span>
             <span className="font-mono text-[var(--color-green)]">
               {completionPct}%
@@ -735,7 +735,7 @@ export function ProjectTasksClient({
           </div>
           <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface0)]">
             <div
-              className="h-full rounded-full bg-[var(--color-green)] transition-all"
+              className="h-full rounded-full bg-[var(--color-green)] transition-colors"
               style={{ width: `${completionPct}%` }}
             />
           </div>
@@ -846,7 +846,7 @@ export function ProjectTasksClient({
                 className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-3 space-y-3"
               >
                 <div className="flex items-center justify-between border-b border-[var(--color-surface1)] pb-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-subtext1)]">
+                  <span className="text-xs font-medium capitalize text-[var(--color-subtext1)]">
                     {col.replace("_", " ")}
                   </span>
                   <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5 text-[11px] text-[var(--color-subtext0)]">
@@ -1043,10 +1043,11 @@ export function ProjectTasksClient({
 
                   <button
                     type="button"
+                    aria-label="Delete task"
                     onClick={() => handleDeleteTask(t.id)}
                     className="rounded p-1.5 text-[var(--color-overlay1)] hover:bg-[var(--color-surface0)] hover:text-[var(--color-red)]"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>

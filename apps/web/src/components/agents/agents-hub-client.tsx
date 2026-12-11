@@ -133,11 +133,15 @@ export function AgentsHubClient({
     const defaultProj = projects[0]?.id ?? "";
     const templates: Record<string, Record<string, unknown>> = {
       mintaai_list_projects: {},
-      mintaai_get_next_task: { projectId: defaultProj },
+      mintaai_get_project: { projectId: defaultProj },
       mintaai_get_project_context: { projectId: defaultProj },
-      mintaai_search_knowledge: { query: "architecture", limit: 10 },
-      mintaai_analyze_impact: { taskId: "" },
+      mintaai_list_specifications: { projectId: defaultProj },
+      mintaai_list_tasks: { projectId: defaultProj },
+      mintaai_get_next_task: { projectId: defaultProj },
       mintaai_claim_task: { taskId: "", owner: "zed-agent" },
+      mintaai_update_task_status: { taskId: "", status: "in_progress" },
+      mintaai_analyze_impact: { taskId: "" },
+      mintaai_search_knowledge: { query: "architecture", limit: 10 },
       mintaai_record_memory: {
         projectId: defaultProj,
         category: "convention",
@@ -150,6 +154,7 @@ export function AgentsHubClient({
         status: "passed",
         summary: "Verified via MCP playground",
       },
+      mintaai_get_handover_packet: { projectId: defaultProj },
     };
     setMcpArgsJson(JSON.stringify(templates[name] ?? {}, null, 2));
   }
@@ -754,10 +759,11 @@ export function AgentsHubClient({
                       </button>
                       <button
                         type="button"
+                        aria-label="Delete skill"
                         onClick={() => handleDeleteSkill(sk.id)}
                         className="rounded p-1.5 text-[var(--color-overlay1)] hover:text-[var(--color-red)]"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -816,26 +822,41 @@ export function AgentsHubClient({
                     <option value="mintaai_list_projects">
                       mintaai_list_projects
                     </option>
-                    <option value="mintaai_get_next_task">
-                      mintaai_get_next_task
+                    <option value="mintaai_get_project">
+                      mintaai_get_project
                     </option>
                     <option value="mintaai_get_project_context">
                       mintaai_get_project_context
                     </option>
-                    <option value="mintaai_search_knowledge">
-                      mintaai_search_knowledge
+                    <option value="mintaai_list_specifications">
+                      mintaai_list_specifications
+                    </option>
+                    <option value="mintaai_list_tasks">
+                      mintaai_list_tasks
+                    </option>
+                    <option value="mintaai_get_next_task">
+                      mintaai_get_next_task
+                    </option>
+                    <option value="mintaai_claim_task">
+                      mintaai_claim_task
+                    </option>
+                    <option value="mintaai_update_task_status">
+                      mintaai_update_task_status
                     </option>
                     <option value="mintaai_analyze_impact">
                       mintaai_analyze_impact
                     </option>
-                    <option value="mintaai_claim_task">
-                      mintaai_claim_task
+                    <option value="mintaai_search_knowledge">
+                      mintaai_search_knowledge
                     </option>
                     <option value="mintaai_record_memory">
                       mintaai_record_memory
                     </option>
                     <option value="mintaai_record_evidence">
                       mintaai_record_evidence
+                    </option>
+                    <option value="mintaai_get_handover_packet">
+                      mintaai_get_handover_packet
                     </option>
                   </select>
                   <button
@@ -844,12 +865,13 @@ export function AgentsHubClient({
                     onClick={handleCallMcpTool}
                     className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-teal)] px-3 py-1 text-xs font-semibold text-[var(--color-crust)] hover:opacity-90 disabled:opacity-50"
                   >
-                    <Play className="h-3 w-3" />
+                    <Play className="h-3 w-3" aria-hidden="true" />
                     Run Tool
                   </button>
                 </div>
               </div>
               <textarea
+                aria-label="MCP tool JSON arguments"
                 rows={3}
                 value={mcpArgsJson}
                 onChange={(e) => setMcpArgsJson(e.target.value)}
@@ -894,6 +916,7 @@ export function AgentsHubClient({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <select
+                  aria-label="Select project for AGENTS.md"
                   value={agentsMdProjectId}
                   onChange={(e) => setAgentsMdProjectId(e.target.value)}
                   className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-1.5 text-xs text-[var(--color-text)]"

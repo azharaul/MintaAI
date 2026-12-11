@@ -62,6 +62,36 @@ async function checkHtmlRoute(route) {
   console.log(`  ✓ GET ${route} -> 200 (${text.length} bytes)`);
 }
 
+async function stopServer(child, timeoutMs = 5000) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) {
+    return;
+  }
+  await new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    child.once("exit", done);
+    child.once("error", done);
+    const timer = setTimeout(() => {
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        // already exited
+      }
+      done();
+    }, timeoutMs);
+    try {
+      child.kill("SIGTERM");
+    } catch {
+      done();
+    }
+  });
+}
+
 async function run() {
   if (!fs.existsSync(path.join(WEB_DIR, ".next"))) {
     throw new Error(
@@ -107,7 +137,24 @@ async function run() {
       await checkHtmlRoute(r);
     }
 
-    // 2. Create a smoke project via REST API
+    // 2. Verify live CSRF/Origin rejection and create a smoke project via REST API
+    const csrfRes = await fetch(`${BASE_URL}/api/projects`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "https://evil.example",
+      },
+      body: JSON.stringify({
+        name: "Blocked Cross-Origin Project",
+        description: "Must be rejected by CSRF origin guard",
+      }),
+    });
+    assert(
+      csrfRes.status === 403,
+      `POST /api/projects with untrusted Origin returned HTTP ${csrfRes.status} (expected 403)`,
+    );
+    console.log("  ✓ POST /api/projects (Origin: https://evil.example) -> 403");
+
     const createRes = await fetch(`${BASE_URL}/api/projects`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -170,6 +217,7 @@ async function run() {
       healthRes.headers.get("x-content-type-options") === "nosniff" &&
         healthRes.headers.get("x-frame-options") === "DENY" &&
         healthRes.headers.get("referrer-policy") === "no-referrer" &&
+        Boolean(healthRes.headers.get("content-security-policy")) &&
         !healthRes.headers.get("x-powered-by"),
       "Missing or invalid HTTP security headers on /api/health",
     );
@@ -178,7 +226,7 @@ async function run() {
       healthRes.ok &&
         healthJson.status === "ok" &&
         healthJson.journalMode === "wal" &&
-        healthJson.counts?.mcpTools === 8 &&
+        healthJson.counts?.mcpTools === 13 &&
         healthJson.counts?.projects >= 1 &&
         typeof healthJson.counts?.specifications === "number" &&
         typeof healthJson.counts?.checkpoints === "number" &&
@@ -192,7 +240,7 @@ async function run() {
     assert(
       mcpDiscoverRes.ok &&
         mcpDiscoverJson.server === "mintaai-mcp" &&
-        (mcpDiscoverJson.tools?.length ?? 0) === 8,
+        (mcpDiscoverJson.tools?.length ?? 0) === 13,
       `GET /api/mcp discovery invalid: ${JSON.stringify(mcpDiscoverJson)}`,
     );
 
@@ -225,6 +273,32 @@ async function run() {
       `POST /api/backups/verify failed: ${JSON.stringify(backupVerifyJson)}`,
     );
 
+    const backupRestoreGuardRes = await fetch(
+      `${BASE_URL}/api/backups/restore`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ filename: backupCreateJson.backup.filename }),
+      },
+    );
+    assert(
+      backupRestoreGuardRes.status === 400,
+      `POST /api/backups/restore without confirm: true returned HTTP ${backupRestoreGuardRes.status} (expected 400)`,
+    );
+
+    const backupRestoreRes = await fetch(`${BASE_URL}/api/backups/restore`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        filename: backupCreateJson.backup.filename,
+        confirm: true,
+      }),
+    });
+    assert(
+      backupRestoreRes.status === 200,
+      `POST /api/backups/restore with confirm: true returned HTTP ${backupRestoreRes.status} (expected 200)`,
+    );
+
     const snapshotRes = await fetch(`${BASE_URL}/api/backups/export`);
     const snapshotJson = await snapshotRes.json();
     assert(
@@ -233,10 +307,10 @@ async function run() {
     );
 
     console.log(
-      "  ✓ REST APIs (/health WAL telemetry, /integrations/status, /backups + verify + export, /context, /agents-md, /api/search, /api/activity/export)",
+      "  ✓ REST APIs (/health CSP + WAL telemetry, /integrations/status, /backups + verify + restore guard/apply + export, /context, /agents-md, /api/search, /api/activity/export)",
     );
 
-    // 5. Live MCP JSON-RPC 2.0 ping + tools/list (8 tools) + tools/call
+    // 5. Live MCP JSON-RPC 2.0 ping + notifications/initialized + tools/list (13 tools) + tools/call
     const mcpPingRes = await fetch(`${BASE_URL}/api/mcp`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -252,6 +326,21 @@ async function run() {
       mcpPingRes.ok && !mcpPing.error && mcpPing.result !== undefined,
       `MCP ping failed: ${JSON.stringify(mcpPing)}`,
     );
+
+    const mcpNotifRes = await fetch(`${BASE_URL}/api/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "notifications/initialized",
+        params: {},
+      }),
+    });
+    assert(
+      mcpNotifRes.status === 202,
+      `MCP notifications/initialized returned HTTP ${mcpNotifRes.status} (expected 202)`,
+    );
+
     const mcpListRes = await fetch(`${BASE_URL}/api/mcp`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -264,7 +353,7 @@ async function run() {
     });
     const mcpList = await mcpListRes.json();
     const toolCount = mcpList?.result?.tools?.length ?? 0;
-    assert(toolCount === 8, `Expected 8 live MCP tools, got ${toolCount}`);
+    assert(toolCount === 13, `Expected 13 live MCP tools, got ${toolCount}`);
 
     const mcpCallRes = await fetch(`${BASE_URL}/api/mcp`, {
       method: "POST",
@@ -349,7 +438,7 @@ async function run() {
     console.error(err instanceof Error ? err.message : String(err));
     exitCode = 1;
   } finally {
-    server.kill();
+    await stopServer(server);
     try {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     } catch {

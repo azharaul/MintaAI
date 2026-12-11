@@ -6,6 +6,8 @@ export type PathSecurityErrorCode =
   | 'NULL_BYTE_DETECTED'
   | 'PATH_TRAVERSAL_BLOCKED'
   | 'UNC_OR_DEVICE_PATH_BLOCKED'
+  | 'DRIVE_RELATIVE_PATH_BLOCKED'
+  | 'RESERVED_DEVICE_NAME_BLOCKED'
   | 'DRIVE_LETTER_MISMATCH'
   | 'ALTERNATE_DATA_STREAM_BLOCKED'
   | 'OUTSIDE_ROOT_BOUNDARY'
@@ -42,6 +44,19 @@ const SENSITIVE_EXACT_NAMES = new Set([
 
 const SENSITIVE_EXTENSIONS = ['.pem', '.key', '.p12', '.pfx', '.keystore', '.secret'];
 
+const WINDOWS_RESERVED_DEVICE_RE = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
+const WINDOWS_DRIVE_RELATIVE_RE = /^[A-Za-z]:(?![\\/])/;
+const SAFE_EXTERNAL_URI_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'obsidian:']);
+const ASCII_CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
+
+/**
+ * Normalizes a path segment for cross-platform security checks by stripping trailing
+ * spaces and dots (which NTFS silently trims on Windows) and lowercasing.
+ */
+function normalizeSegmentForSecurity(rawSegment: string): string {
+  return rawSegment.replace(/[\s.]+$/, '').toLowerCase();
+}
+
 /**
  * Returns true if any segment of `targetPath` matches MintaAI's sensitive file/directory exclusion rules.
  */
@@ -50,7 +65,10 @@ export function isSensitivePath(targetPath: string): boolean {
   const segments = normalized.split('/').filter((segment) => segment.length > 0);
 
   for (const rawSegment of segments) {
-    const segment = rawSegment.toLowerCase();
+    const segment = normalizeSegmentForSecurity(rawSegment);
+    if (segment.length === 0) {
+      continue;
+    }
 
     if (SENSITIVE_EXACT_NAMES.has(segment)) {
       return true;
@@ -64,6 +82,25 @@ export function isSensitivePath(targetPath: string): boolean {
       if (segment.endsWith(ext)) {
         return true;
       }
+    }
+  }
+
+  return false;
+}
+
+function hasWindowsReservedDeviceName(inputPath: string): boolean {
+  const withoutDrive = /^[A-Za-z]:/.test(inputPath) ? inputPath.slice(2) : inputPath;
+  const segments = withoutDrive.split(/[\\/]+/).filter((segment) => segment.length > 0);
+
+  for (const segment of segments) {
+    const stripped = segment.replace(/[\s.]+$/, '');
+    if (stripped.length === 0) {
+      continue;
+    }
+    const dotIdx = stripped.indexOf('.');
+    const baseName = (dotIdx === -1 ? stripped : stripped.slice(0, dotIdx)).trimEnd();
+    if (WINDOWS_RESERVED_DEVICE_RE.test(baseName)) {
+      return true;
     }
   }
 
@@ -101,12 +138,28 @@ function assertSafeRawPath(rawPath: string, canonicalRoot?: string): void {
     );
   }
 
+  // Block Windows drive-relative paths (e.g. C:foo, D:bar\baz)
+  if (WINDOWS_DRIVE_RELATIVE_RE.test(rawPath)) {
+    throw new PathSecurityError(
+      'DRIVE_RELATIVE_PATH_BLOCKED',
+      `Windows drive-relative paths are not permitted: "${rawPath}"`,
+    );
+  }
+
   // Block NTFS alternate data streams (any ':' after an optional leading drive letter like C:)
   const afterDrive = /^[A-Za-z]:/.test(rawPath) ? rawPath.slice(2) : rawPath;
   if (afterDrive.includes(':')) {
     throw new PathSecurityError(
       'ALTERNATE_DATA_STREAM_BLOCKED',
       'NTFS alternate data streams or colon-delimited paths are not permitted',
+    );
+  }
+
+  // Block Windows reserved device names (CON, PRN, AUX, NUL, COM1-COM9, LPT1-LPT9)
+  if (hasWindowsReservedDeviceName(rawPath)) {
+    throw new PathSecurityError(
+      'RESERVED_DEVICE_NAME_BLOCKED',
+      'Windows reserved device names (CON, PRN, AUX, NUL, COM1-COM9, LPT1-LPT9) are not permitted',
     );
   }
 
@@ -319,4 +372,57 @@ export function sanitizeGitRemoteUrl(rawUrl: string | null | undefined): string 
   }
 
   return trimmed;
+}
+
+/**
+ * Validates that a URI is safe to render in links or open externally.
+ * Allows only `http:`, `https:`, `mailto:`, `obsidian:`, and safe relative paths (`/foo`, `./foo`).
+ * Strictly rejects `javascript:`, `data:`, `vbscript:`, control characters, and protocol-relative `//` URLs.
+ */
+export function isSafeExternalUri(uri: string): boolean {
+  if (typeof uri !== 'string') {
+    return false;
+  }
+
+  if (ASCII_CONTROL_CHARS_RE.test(uri)) {
+    return false;
+  }
+
+  const trimmed = uri.trim();
+  if (trimmed.length === 0) {
+    return false;
+  }
+
+  if (
+    trimmed.startsWith('//') ||
+    trimmed.startsWith('/\\') ||
+    trimmed.startsWith('\\')
+  ) {
+    return false;
+  }
+
+  if (trimmed.startsWith('/') || trimmed.startsWith('./')) {
+    return !trimmed.includes('\\');
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return false;
+  }
+
+  if (!SAFE_EXTERNAL_URI_PROTOCOLS.has(parsed.protocol)) {
+    return false;
+  }
+
+  if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+    return /^https?:\/\//i.test(trimmed) && parsed.hostname.length > 0;
+  }
+
+  if (parsed.protocol === 'mailto:') {
+    return trimmed.slice('mailto:'.length).trim().length > 0;
+  }
+
+  return trimmed.slice('obsidian:'.length).trim().length > 0;
 }

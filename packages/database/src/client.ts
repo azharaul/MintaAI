@@ -287,26 +287,199 @@ const SCHEMA_DDL_STATEMENTS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS idx_checkpoints_project_created ON checkpoints (project_id, created_at DESC);`,
 ];
 
-export function resolveDatabaseUrl(dbPath?: string): string {
-  const raw = dbPath ?? process.env.MINTAAI_DB_PATH ?? "./data/mintaai.db";
+export interface NormalizeDatabaseUrlOptions {
+  cwd?: string;
+  platform?: NodeJS.Platform;
+}
+
+interface ResolvedDatabaseTarget {
+  url: string;
+  fsPath: string | null;
+}
+
+const WINDOWS_DRIVE_PATH_RE = /^[A-Za-z]:[\\/]/;
+const FILE_URL_WINDOWS_DRIVE_PATH_RE = /^\/[A-Za-z]:(?:\/|$)/;
+
+function encodeFileUrlPathSegment(segment: string): string {
+  return encodeURIComponent(segment)
+    .replace(/%21/g, "!")
+    .replace(/%24/g, "$")
+    .replace(/%26/g, "&")
+    .replace(/%27/g, "'")
+    .replace(/%28/g, "(")
+    .replace(/%29/g, ")")
+    .replace(/%2A/g, "*")
+    .replace(/%2B/g, "+")
+    .replace(/%2C/g, ",")
+    .replace(/%3A/g, ":")
+    .replace(/%3B/g, ";")
+    .replace(/%3D/g, "=")
+    .replace(/%40/g, "@");
+}
+
+function buildFileUrlFromPath(resolvedPath: string, isWin: boolean): string {
+  if (isWin) {
+    if (process.platform === "win32") {
+      return pathToFileURL(resolvedPath).href;
+    }
+    const drive = resolvedPath.slice(0, 2);
+    const rest = resolvedPath.slice(2).replace(/\\/g, "/");
+    const encodedRest = rest
+      .split("/")
+      .map((segment) => encodeFileUrlPathSegment(segment))
+      .join("/");
+    return `file:///${drive}${encodedRest.startsWith("/") ? encodedRest : `/${encodedRest}`}`;
+  }
+
+  if (process.platform !== "win32") {
+    return pathToFileURL(resolvedPath).href;
+  }
+
+  const normalizedPosix = resolvedPath.startsWith("/")
+    ? resolvedPath
+    : `/${resolvedPath}`;
+  const encoded = normalizedPosix
+    .split("/")
+    .map((segment) => encodeFileUrlPathSegment(segment))
+    .join("/");
+  return `file://${encoded}`;
+}
+
+function resolveDatabaseTarget(
+  dbPath?: string,
+  options: NormalizeDatabaseUrlOptions = {},
+): ResolvedDatabaseTarget {
+  const raw = (
+    dbPath ??
+    process.env.MINTAAI_DB_PATH ??
+    "./data/mintaai.db"
+  ).trim();
+  const platform = options.platform ?? process.platform;
+  const isWinPlatform = platform === "win32";
+  const cwd = options.cwd ?? process.cwd();
 
   if (raw === ":memory:" || raw === "file::memory:") {
-    return ":memory:";
+    return { url: ":memory:", fsPath: null };
   }
 
   if (raw.startsWith("file:")) {
     const filePart = raw.slice("file:".length);
-    if (filePart === ":memory:" || filePart.startsWith("?")) {
-      return raw;
+    if (
+      filePart === ":memory:" ||
+      filePart.startsWith(":memory:?") ||
+      filePart.startsWith("?")
+    ) {
+      return { url: raw, fsPath: null };
     }
-    const resolved = path.resolve(/*turbopackIgnore: true*/ filePart);
-    fs.mkdirSync(path.dirname(resolved), { recursive: true });
-    return pathToFileURL(resolved).href;
+
+    if (raw.startsWith("file:/")) {
+      const parsed = new URL(raw);
+      const search = parsed.search;
+
+      if (FILE_URL_WINDOWS_DRIVE_PATH_RE.test(parsed.pathname)) {
+        const winDecoded = decodeURIComponent(parsed.pathname.slice(1));
+        const resolvedWin = path.win32.resolve(
+          /*turbopackIgnore: true*/ winDecoded,
+        );
+        return {
+          url: `${buildFileUrlFromPath(resolvedWin, true)}${search}`,
+          fsPath: isWinPlatform ? resolvedWin : null,
+        };
+      }
+
+      const decodedPathname = decodeURIComponent(parsed.pathname);
+      if (isWinPlatform) {
+        const resolvedWin = path.win32.resolve(
+          /*turbopackIgnore: true*/ cwd,
+          decodedPathname,
+        );
+        return {
+          url: `${buildFileUrlFromPath(resolvedWin, true)}${search}`,
+          fsPath: resolvedWin,
+        };
+      }
+
+      const resolvedPosix = path.posix.resolve(
+        /*turbopackIgnore: true*/ decodedPathname,
+      );
+      return {
+        url: `${buildFileUrlFromPath(resolvedPosix, false)}${search}`,
+        fsPath: resolvedPosix,
+      };
+    }
+
+    const queryIdx = filePart.indexOf("?");
+    const rawFilePath =
+      queryIdx === -1 ? filePart : filePart.slice(0, queryIdx);
+    const search = queryIdx === -1 ? "" : filePart.slice(queryIdx);
+
+    if (WINDOWS_DRIVE_PATH_RE.test(rawFilePath)) {
+      const resolvedWin = path.win32.resolve(
+        /*turbopackIgnore: true*/ rawFilePath,
+      );
+      return {
+        url: `${buildFileUrlFromPath(resolvedWin, true)}${search}`,
+        fsPath: isWinPlatform ? resolvedWin : null,
+      };
+    }
+
+    if (isWinPlatform) {
+      const resolvedWin = path.win32.resolve(
+        /*turbopackIgnore: true*/ cwd,
+        rawFilePath,
+      );
+      return {
+        url: `${buildFileUrlFromPath(resolvedWin, true)}${search}`,
+        fsPath: resolvedWin,
+      };
+    }
+
+    const resolvedPosix = path.posix.resolve(
+      /*turbopackIgnore: true*/ cwd,
+      rawFilePath,
+    );
+    return {
+      url: `${buildFileUrlFromPath(resolvedPosix, false)}${search}`,
+      fsPath: resolvedPosix,
+    };
   }
 
-  const resolved = path.resolve(/*turbopackIgnore: true*/ raw);
-  fs.mkdirSync(path.dirname(resolved), { recursive: true });
-  return pathToFileURL(resolved).href;
+  if (WINDOWS_DRIVE_PATH_RE.test(raw)) {
+    const resolvedWin = path.win32.resolve(/*turbopackIgnore: true*/ raw);
+    return {
+      url: buildFileUrlFromPath(resolvedWin, true),
+      fsPath: isWinPlatform ? resolvedWin : null,
+    };
+  }
+
+  if (isWinPlatform) {
+    const resolvedWin = path.win32.resolve(/*turbopackIgnore: true*/ cwd, raw);
+    return {
+      url: buildFileUrlFromPath(resolvedWin, true),
+      fsPath: resolvedWin,
+    };
+  }
+
+  const resolvedPosix = path.posix.resolve(/*turbopackIgnore: true*/ cwd, raw);
+  return {
+    url: buildFileUrlFromPath(resolvedPosix, false),
+    fsPath: resolvedPosix,
+  };
+}
+
+export function normalizeDatabaseUrl(
+  dbPath?: string,
+  options?: NormalizeDatabaseUrlOptions,
+): string {
+  return resolveDatabaseTarget(dbPath, options).url;
+}
+
+export function resolveDatabaseUrl(dbPath?: string): string {
+  const target = resolveDatabaseTarget(dbPath);
+  if (target.fsPath !== null) {
+    fs.mkdirSync(path.dirname(target.fsPath), { recursive: true });
+  }
+  return target.url;
 }
 
 export async function applyPragmas(client: Client): Promise<void> {

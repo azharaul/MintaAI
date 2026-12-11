@@ -10,9 +10,11 @@ import {
   getSkillById,
   getSkillBySlug,
   listAgentSessions,
+  listByProject as listRepositoriesByProjectRepo,
   listEvidenceByProject,
   listProjects,
   listSkillRows,
+  listSpecificationsByProject,
   updateAgentSessionRow,
   type AppDatabase,
 } from "@mintaai/database";
@@ -24,6 +26,9 @@ import {
   generateId,
   mcpJsonRpcRequestSchema,
   nowUtc,
+  specDocStatusSchema,
+  specDocTypeSchema,
+  taskStatusSchema,
   updateAgentSessionInputSchema,
   validatePathWithinRoot,
   type AgentSession,
@@ -32,6 +37,9 @@ import {
   type CreateEvidenceInput,
   type CreateSkillInput,
   type SkillRecord,
+  type SpecDocStatus,
+  type SpecDocType,
+  type TaskStatus,
   type UpdateAgentSessionInput,
   type VerificationEvidence,
 } from "@mintaai/shared";
@@ -71,7 +79,11 @@ export interface McpJsonRpcResponse {
   error?: { code: number; message: string };
 }
 
-const MCP_TOOLS = [
+export function getMcpEndpointUrl(): string {
+  return `${(process.env.MINTAAI_URL || "http://127.0.0.1:3000").replace(/\/$/, "")}/api/mcp`;
+}
+
+export const MCP_TOOLS = [
   {
     name: "mintaai_list_projects",
     description: "List all registered local projects in MintaAI.",
@@ -160,6 +172,97 @@ const MCP_TOOLS = [
     name: "mintaai_get_project_context",
     description:
       "Return a consolidated project context packet (metadata, next recommended task, in-progress tasks, verified memories, and enabled skills) in one call.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+      },
+      required: ["projectId"],
+    },
+  },
+  {
+    name: "mintaai_get_project",
+    description:
+      "Return full project metadata along with all associated local repositories.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+      },
+      required: ["projectId"],
+    },
+  },
+  {
+    name: "mintaai_list_tasks",
+    description:
+      "List tasks for a project with optional status and milestone filters.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+        status: {
+          type: "string",
+          enum: [
+            "backlog",
+            "ready",
+            "in_progress",
+            "in_review",
+            "blocked",
+            "done",
+            "cancelled",
+          ],
+        },
+        milestoneId: { type: "string" },
+      },
+      required: ["projectId"],
+    },
+  },
+  {
+    name: "mintaai_update_task_status",
+    description:
+      "Transition a task status using TaskService validation and optionally release any active claim.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        taskId: { type: "string" },
+        status: {
+          type: "string",
+          enum: [
+            "backlog",
+            "ready",
+            "in_progress",
+            "in_review",
+            "blocked",
+            "done",
+            "cancelled",
+          ],
+        },
+        releaseClaim: { type: "boolean" },
+      },
+      required: ["taskId", "status"],
+    },
+  },
+  {
+    name: "mintaai_list_specifications",
+    description:
+      "List project specification documents with optional docType and status filters.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+        docType: { type: "string" },
+        status: {
+          type: "string",
+          enum: ["draft", "in_review", "approved", "superseded"],
+        },
+      },
+      required: ["projectId"],
+    },
+  },
+  {
+    name: "mintaai_get_handover_packet",
+    description:
+      "Generate and return a fresh Zed/agent handover Markdown packet and MCP config for a project.",
     inputSchema: {
       type: "object",
       properties: {
@@ -513,7 +616,7 @@ export class AgentRuntimeService {
       {
         context_servers: {
           mintaai: {
-            url: "http://127.0.0.1:3000/api/mcp",
+            url: getMcpEndpointUrl(),
           },
         },
       },
@@ -528,6 +631,10 @@ export class AgentRuntimeService {
       markdown: lines.join("\n"),
       zedMcpConfigJson,
     };
+  }
+
+  async generateZedHandoverPacket(projectId: string): Promise<ZedHandoverPacket> {
+    return this.generateZedHandover(projectId);
   }
 
   // --- Project AGENTS.md Generator & Atomic Exporter ---
@@ -618,7 +725,7 @@ export class AgentRuntimeService {
         {
           context_servers: {
             mintaai: {
-              url: "http://127.0.0.1:3000/api/mcp",
+              url: getMcpEndpointUrl(),
             },
           },
         },
@@ -768,7 +875,22 @@ export class AgentRuntimeService {
 
   // --- MCP JSON-RPC 2.0 Dispatcher ---
 
-  async handleMcpRequest(rawPayload: unknown): Promise<McpJsonRpcResponse> {
+  async handleMcpRequest(rawPayload: {
+    jsonrpc: "2.0";
+    id?: string | number;
+    method: "notifications/initialized";
+    params?: Record<string, unknown>;
+  }): Promise<null>;
+  async handleMcpRequest(rawPayload: {
+    jsonrpc: "2.0";
+    id?: string | number;
+    method: "initialize" | "ping" | "tools/list" | "tools/call";
+    params?: Record<string, unknown>;
+  }): Promise<McpJsonRpcResponse>;
+  async handleMcpRequest(rawPayload: unknown): Promise<McpJsonRpcResponse | null>;
+  async handleMcpRequest(
+    rawPayload: unknown,
+  ): Promise<McpJsonRpcResponse | null> {
     const parsed = mcpJsonRpcRequestSchema.safeParse(rawPayload);
     if (!parsed.success) {
       return {
@@ -784,6 +906,10 @@ export class AgentRuntimeService {
     const { id = null, method, params = {} } = parsed.data;
 
     try {
+      if (method === "notifications/initialized") {
+        return null;
+      }
+
       if (method === "initialize") {
         return {
           jsonrpc: "2.0",
@@ -883,6 +1009,136 @@ export class AgentRuntimeService {
         return this.tasks.analyzeTaskImpact(String(args.taskId ?? ""));
       case "mintaai_get_project_context":
         return this.getProjectContextPacket(String(args.projectId ?? ""));
+      case "mintaai_get_project": {
+        const projectId = String(args.projectId ?? "");
+        const project = await getProjectByIdRepo(this.db, projectId);
+        if (!project) {
+          throw new CoreServiceError(
+            "NOT_FOUND",
+            `Project "${projectId}" was not found`,
+            404,
+          );
+        }
+        const repositories = await listRepositoriesByProjectRepo(
+          this.db,
+          project.id,
+        );
+        return { ...project, repositories };
+      }
+      case "mintaai_list_tasks": {
+        const projectId = String(args.projectId ?? "");
+        const project = await getProjectByIdRepo(this.db, projectId);
+        if (!project) {
+          throw new CoreServiceError(
+            "NOT_FOUND",
+            `Project "${projectId}" was not found`,
+            404,
+          );
+        }
+        let status: TaskStatus | undefined;
+        if (
+          args.status !== undefined &&
+          args.status !== null &&
+          String(args.status).length > 0
+        ) {
+          const parsedStatus = taskStatusSchema.safeParse(args.status);
+          if (!parsedStatus.success) {
+            throw new CoreServiceError(
+              "VALIDATION_ERROR",
+              `Invalid task status "${String(args.status)}"`,
+              400,
+            );
+          }
+          status = parsedStatus.data;
+        }
+        const milestoneId =
+          typeof args.milestoneId === "string" &&
+          args.milestoneId.trim().length > 0
+            ? args.milestoneId.trim()
+            : undefined;
+        const tasks = await this.tasks.listTasks(projectId, {
+          ...(status ? { status } : {}),
+          ...(milestoneId ? { milestoneId } : {}),
+        });
+        return { tasks };
+      }
+      case "mintaai_update_task_status": {
+        const taskId = String(args.taskId ?? "");
+        const parsedStatus = taskStatusSchema.safeParse(args.status);
+        if (!parsedStatus.success) {
+          throw new CoreServiceError(
+            "VALIDATION_ERROR",
+            `Invalid task status "${String(args.status ?? "")}"`,
+            400,
+          );
+        }
+        const existing = await this.tasks.getTaskById(taskId);
+        if (!existing) {
+          throw new CoreServiceError(
+            "NOT_FOUND",
+            `Task "${taskId}" was not found`,
+            404,
+          );
+        }
+        if (args.releaseClaim === true && existing.claimedBy !== null) {
+          await this.tasks.releaseTask(taskId);
+        }
+        return this.tasks.updateTask(taskId, { status: parsedStatus.data });
+      }
+      case "mintaai_list_specifications": {
+        const projectId = String(args.projectId ?? "");
+        const project = await getProjectByIdRepo(this.db, projectId);
+        if (!project) {
+          throw new CoreServiceError(
+            "NOT_FOUND",
+            `Project "${projectId}" was not found`,
+            404,
+          );
+        }
+        let docType: SpecDocType | undefined;
+        if (
+          args.docType !== undefined &&
+          args.docType !== null &&
+          String(args.docType).length > 0
+        ) {
+          const parsedDocType = specDocTypeSchema.safeParse(args.docType);
+          if (!parsedDocType.success) {
+            throw new CoreServiceError(
+              "VALIDATION_ERROR",
+              `Invalid specification docType "${String(args.docType)}"`,
+              400,
+            );
+          }
+          docType = parsedDocType.data;
+        }
+        let status: SpecDocStatus | undefined;
+        if (
+          args.status !== undefined &&
+          args.status !== null &&
+          String(args.status).length > 0
+        ) {
+          const parsedStatus = specDocStatusSchema.safeParse(args.status);
+          if (!parsedStatus.success) {
+            throw new CoreServiceError(
+              "VALIDATION_ERROR",
+              `Invalid specification status "${String(args.status)}"`,
+              400,
+            );
+          }
+          status = parsedStatus.data;
+        }
+        const rows = await listSpecificationsByProject(
+          this.db,
+          projectId,
+          docType,
+        );
+        const specifications = status
+          ? rows.filter((spec) => spec.status === status)
+          : rows;
+        return { specifications };
+      }
+      case "mintaai_get_handover_packet":
+        return this.generateZedHandoverPacket(String(args.projectId ?? ""));
       default:
         throw new CoreServiceError(
           "NOT_FOUND",

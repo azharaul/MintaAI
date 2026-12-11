@@ -461,7 +461,7 @@ export function KnowledgeWorkspaceClient({
         <div className="flex items-center gap-3">
           <label
             htmlFor="knowledge-project-select"
-            className="text-xs font-medium uppercase tracking-wider text-[var(--color-subtext0)]"
+            className="text-xs font-medium text-[var(--color-subtext0)]"
           >
             Project
           </label>
@@ -469,7 +469,7 @@ export function KnowledgeWorkspaceClient({
             id="knowledge-project-select"
             value={selectedProjectId}
             onChange={(e) => handleSelectProject(e.target.value)}
-            className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-2 text-sm text-[var(--color-text)] focus:border-[var(--color-mauve)] focus:outline-none"
+            className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-2 text-sm text-[var(--color-text)] focus:border-[var(--color-mauve)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
           >
             {projects.length === 0 ? (
               <option value="">No projects registered</option>
@@ -504,7 +504,7 @@ export function KnowledgeWorkspaceClient({
       {/* 4-Card Knowledge Hub KPI Strip */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+          <p className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Obsidian Vault
           </p>
           <p
@@ -519,7 +519,7 @@ export function KnowledgeWorkspaceClient({
         </div>
 
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+          <p className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Indexed Notes (FTS5)
           </p>
           <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[var(--color-sapphire)]">
@@ -528,7 +528,7 @@ export function KnowledgeWorkspaceClient({
         </div>
 
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+          <p className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Persistent Memories
           </p>
           <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[var(--color-mauve)]">
@@ -537,7 +537,7 @@ export function KnowledgeWorkspaceClient({
         </div>
 
         <div className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-overlay1)]">
+          <p className="text-[11px] font-medium text-[var(--color-overlay1)]">
             Trusted Memory Rate
           </p>
           <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[var(--color-teal)]">
@@ -654,7 +654,7 @@ export function KnowledgeWorkspaceClient({
                     required
                     value={vaultRootPath}
                     onChange={(e) => setVaultRootPath(e.target.value)}
-                    placeholder="D:/Obsidian/MySecondBrain"
+                    placeholder="~/obsidian/MySecondBrain"
                     className="mt-1 w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 font-mono text-xs text-[var(--color-text)]"
                   />
                 </div>
@@ -884,7 +884,7 @@ export function KnowledgeWorkspaceClient({
                       {hit.relativePath}
                     </p>
                   </div>
-                  {hit.obsidianUri && (
+                  {hit.obsidianUri?.startsWith("obsidian://") && (
                     <a
                       href={hit.obsidianUri}
                       className="inline-flex items-center gap-1 rounded-md border border-[var(--color-surface1)] px-2.5 py-1 text-xs text-[var(--color-lavender)] hover:bg-[var(--color-surface0)]"
@@ -1042,11 +1042,12 @@ export function KnowledgeWorkspaceClient({
                         </select>
                         <button
                           type="button"
+                          aria-label="Delete memory"
                           onClick={() => handleDeleteMemory(item.id)}
                           className="rounded p-1.5 text-[var(--color-overlay1)] hover:bg-[var(--color-surface0)] hover:text-[var(--color-red)]"
                           title="Delete memory"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                     </div>

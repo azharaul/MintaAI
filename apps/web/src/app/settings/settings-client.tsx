@@ -521,7 +521,7 @@ export function SettingsClient({
                 <Input
                   value={defaultWorkspaceRoot}
                   onChange={(e) => setDefaultWorkspaceRoot(e.target.value)}
-                  placeholder="e.g. D:\Development\N2N-Projects"
+                  placeholder="e.g. ~/projects"
                   className="font-mono"
                 />
               </label>

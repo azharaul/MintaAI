@@ -59,11 +59,11 @@ export function ShortcutsModal({ open, onOpenChange }: ShortcutsModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="shortcuts-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-crust)]/80 p-4"
       onClick={() => onOpenChange(false)}
     >
       <div
-        className="w-full max-w-lg rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] shadow-2xl"
+        className="w-full max-w-lg rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--surface-0)] px-5 py-3.5">
@@ -126,7 +126,7 @@ export function ShortcutsModal({ open, onOpenChange }: ShortcutsModalProps) {
           </ul>
 
           <div className="space-y-2">
-            <p className="text-[length:var(--text-xs)] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+            <p className="text-[length:var(--text-xs)] font-medium text-[var(--text-muted)]">
               Quick Jump Routes (Press G then Key)
             </p>
             <div className="flex flex-wrap gap-1.5">

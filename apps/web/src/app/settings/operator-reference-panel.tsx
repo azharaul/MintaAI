@@ -45,7 +45,7 @@ const CLI_COMMANDS: Array<{ command: string; summary: string }> = [
     command: "npx pnpm cli checkpoints <projectId>",
     summary: "Recorded Git checkpoints",
   },
-  { command: "npx pnpm cli mcp-tools", summary: "List 8 live MCP tools" },
+  { command: "npx pnpm cli mcp-tools", summary: "List 13 live MCP tools" },
   {
     command: "npx pnpm cli mcp-call mintaai_list_projects '{}'",
     summary: "Invoke MCP JSON-RPC tool",
@@ -53,7 +53,7 @@ const CLI_COMMANDS: Array<{ command: string; summary: string }> = [
 ];
 
 const LOCAL_ENDPOINTS: Array<{ label: string; path: string }> = [
-  { label: "Live MCP JSON-RPC 2.0 (8 tools)", path: "/api/mcp" },
+  { label: "Live MCP JSON-RPC 2.0 (13 tools)", path: "/api/mcp" },
   { label: "Health & WAL Telemetry", path: "/api/health" },
   {
     label: "Activity Audit CSV Export",
@@ -84,14 +84,23 @@ export function OperatorReferencePanel() {
     <section className="space-y-4 rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Keyboard className="h-4 w-4 text-[var(--color-mauve)]" />
+          <Keyboard
+            className="h-4 w-4 text-[var(--color-mauve)]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
           <h2 className="text-base font-semibold text-[var(--color-text)]">
             Operator Shortcuts &amp; Local CLI Reference
           </h2>
         </div>
-        <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5 font-mono text-[11px] text-[var(--color-subtext0)]">
-          {CLI_COMMANDS.length} CLI commands · 8 MCP tools
-        </span>
+        <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums text-[var(--color-subtext0)]">
+          <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5">
+            {CLI_COMMANDS.length} CLI commands
+          </span>
+          <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5">
+            13 MCP tools
+          </span>
+        </div>
       </div>
 
       <div className="grid gap-4 text-xs md:grid-cols-2">
@@ -138,12 +147,16 @@ export function OperatorReferencePanel() {
                   onClick={() => copyText(`ep-${ep.path}`, ep.path)}
                   className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[var(--color-teal)] transition-colors hover:bg-[var(--color-surface0)]"
                   title={`Copy ${ep.path}`}
+                  aria-label={`Copy endpoint ${ep.path}`}
                 >
                   <span>{ep.path}</span>
                   {copiedId === `ep-${ep.path}` ? (
-                    <Check className="h-3 w-3 text-[var(--color-green)]" />
+                    <Check
+                      className="h-3 w-3 text-[var(--color-green)]"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <Copy className="h-3 w-3 opacity-60" />
+                    <Copy className="h-3 w-3 opacity-60" aria-hidden="true" />
                   )}
                 </button>
               </div>
@@ -154,7 +167,11 @@ export function OperatorReferencePanel() {
         <div className="space-y-2 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] p-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 font-semibold text-[var(--color-subtext1)]">
-              <Terminal className="h-3.5 w-3.5 text-[var(--color-sapphire)]" />
+              <Terminal
+                className="h-3.5 w-3.5 text-[var(--color-sapphire)]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               <span>Headless Local CLI</span>
             </div>
             <button
@@ -185,15 +202,19 @@ export function OperatorReferencePanel() {
                   onClick={() => copyText(item.command, item.command)}
                   className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-subtext1)] transition-colors hover:border-[var(--color-mauve)] hover:text-[var(--color-text)]"
                   title={`Copy ${item.command}`}
+                  aria-label={`Copy command ${item.command}`}
                 >
                   {copiedId === item.command ? (
                     <>
-                      <Check className="h-3 w-3 text-[var(--color-green)]" />
+                      <Check
+                        className="h-3 w-3 text-[var(--color-green)]"
+                        aria-hidden="true"
+                      />
                       Copied
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3 w-3" />
+                      <Copy className="h-3 w-3" aria-hidden="true" />
                       Copy
                     </>
                   )}
