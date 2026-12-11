@@ -1,3 +1,4 @@
+import { getMcpEndpointUrl } from "@mintaai/core";
 import { AgentsHubClient } from "@/components/agents/agents-hub-client";
 import { getServices } from "@/lib/server/services";
 
@@ -16,6 +17,7 @@ export default async function AgentsPage() {
       projects={projectList}
       initialSessions={initialSessions}
       initialSkills={initialSkills}
+      mcpEndpointUrl={getMcpEndpointUrl()}
     />
   );
 }

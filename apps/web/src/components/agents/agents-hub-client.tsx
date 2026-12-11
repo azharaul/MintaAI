@@ -26,6 +26,7 @@ interface AgentsHubClientProps {
   projects: Project[];
   initialSessions: AgentSession[];
   initialSkills: SkillRecord[];
+  mcpEndpointUrl: string;
 }
 
 const SESSION_STATUSES: AgentSessionStatus[] = [
@@ -40,6 +41,7 @@ export function AgentsHubClient({
   projects,
   initialSessions,
   initialSkills,
+  mcpEndpointUrl,
 }: AgentsHubClientProps) {
   const [tab, setTab] = useState<"sessions" | "skills" | "mcp">("sessions");
   const [sessions, setSessions] = useState<AgentSession[]>(initialSessions);
@@ -627,7 +629,7 @@ export function AgentsHubClient({
                       <span className="text-sm font-semibold text-[var(--color-text)]">
                         {s.agentName}
                       </span>
-                      <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5 text-[11px] uppercase text-[var(--color-lavender)]">
+                      <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5 text-[11px] capitalize text-[var(--color-lavender)]">
                         {s.clientType}
                       </span>
                       <span className="text-xs text-[var(--color-subtext0)]">
@@ -823,7 +825,7 @@ export function AgentsHubClient({
                   Live MCP JSON-RPC 2.0 Endpoint
                 </h2>
                 <p className="font-mono text-xs text-[var(--color-lavender)]">
-                  POST http://127.0.0.1:3000/api/mcp
+                  POST {mcpEndpointUrl}
                 </p>
               </div>
               <div className="flex gap-2">
