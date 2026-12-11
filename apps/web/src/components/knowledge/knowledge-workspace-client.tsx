@@ -369,6 +369,49 @@ export function KnowledgeWorkspaceClient({
       ? Math.round((verifiedMemoriesCount / memories.length) * 100)
       : 0;
 
+  function handleExportKnowledgeMarkdown() {
+    const selectedProject = projects.find((p) => p.id === selectedProjectId);
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const lines: string[] = [
+      `# ${selectedProject?.name ?? "MintaAI Workspace"} — Knowledge & Memory Brief`,
+      "",
+      `- **Exported:** ${new Date().toISOString()}`,
+      `- **Obsidian Vault:** ${mapping ? `${mapping.vaultName} (\`${mapping.vaultRootPath}\`)` : "Not linked"}`,
+      `- **Indexed Notes:** ${notes.length} · **Memories:** ${memories.length} (${verifiedMemoriesCount} trusted · ${trustRatePct}%)`,
+      "",
+      `## Persistent Memories (${memories.length})`,
+      "",
+      ...(memories.length === 0
+        ? ["_No persistent memories recorded for this scope._", ""]
+        : memories.flatMap((m) => [
+            `### [${m.category}] ${m.title}`,
+            `- Status: \`${m.verificationStatus}\` · Provenance: \`${m.provenance}\``,
+            "",
+            m.content,
+            "",
+          ])),
+      `## Indexed Obsidian Notes (${notes.length})`,
+      "",
+      ...(notes.length === 0
+        ? ["_No indexed vault notes._", ""]
+        : notes.map((n) => {
+            const tags = safeParseArray(n.tagsJson);
+            const tagSuffix =
+              tags.length > 0 ? ` — ${tags.map((t) => `#${t}`).join(" ")}` : "";
+            return `- **${n.title}** (\`${n.relativePath}\`)${tagSuffix}`;
+          })),
+    ];
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mintaai-knowledge-${selectedProject?.slug ?? "workspace"}-${dateStamp}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   function handleExportKnowledgeJson() {
     const selectedProject = projects.find((p) => p.id === selectedProjectId);
     const payload = {
@@ -438,6 +481,15 @@ export function KnowledgeWorkspaceClient({
               ))
             )}
           </select>
+          <button
+            type="button"
+            onClick={handleExportKnowledgeMarkdown}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-teal)] transition-colors"
+            title="Download Knowledge & Memory Brief as Markdown"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--color-teal)]" />
+            Export MD
+          </button>
           <button
             type="button"
             onClick={handleExportKnowledgeJson}

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Knowledge Hub, Project Memory & Spec Bundle Markdown Exports (`CP-0067`):**
+  - Added 1-click **Export MD** (`handleExportKnowledgeMarkdown`) in `/knowledge` (`apps/web/src/components/knowledge/knowledge-workspace-client.tsx`) downloading a complete Knowledge & Memory Brief (Obsidian vault mapping, KPIs, persistent memories, and indexed notes directory).
+  - Added 1-click **Export MD** (`handleExportMarkdown`) alongside Copy Markdown and Export JSON in `/projects/[id]/memory` (`apps/web/src/components/knowledge/project-memory-client.tsx`).
+  - Added 1-click **Export Bundle MD** (`handleDownloadBundleMarkdown`) in `/projects/[id]/specs` (`apps/web/src/components/specs/project-specs-client.tsx`) downloading all visible versioned specification documents as a single Markdown bundle.
 - **Post-MVP SQLite FTS5 Query Hardening & Unit Test Suite (`CP-0066`):**
   - Hardened and exported `buildSafeFtsQuery` in `@mintaai/database` (`packages/database/src/repositories/knowledge.repo.ts`) to strip control bytes (`\u0000-\u001f`, `\u007f`), braces/brackets/backslashes, and FTS5 operators while capping query fan-out at 16 tokens.
   - Added 5 unit tests in `packages/database/src/__tests__/fts-query.test.ts` bringing the monorepo Vitest suite to **58/58 passing** (`@mintaai/shared` 27/27, `@mintaai/database` 12/12, `@mintaai/core` 19/19).

@@ -95,6 +95,36 @@ export function ProjectSpecsClient({
     }
   }
 
+  function handleDownloadBundleMarkdown() {
+    if (filteredSpecs.length === 0) return;
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const lines: string[] = [
+      `# ${projectName} — ${sectionTitle} Bundle (${filteredSpecs.length})`,
+      "",
+      `- **Exported:** ${new Date().toISOString()}`,
+      `- **Doc Type:** \`${defaultDocType}\``,
+      "",
+      ...filteredSpecs.flatMap((spec) => [
+        `---`,
+        "",
+        `## ${spec.title} (v${spec.version} · ${spec.status})`,
+        spec.filePath ? `- **Workspace File:** \`${spec.filePath}\`` : "",
+        "",
+        spec.contentMd,
+        "",
+      ]),
+    ];
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `mintaai-${defaultDocType}-bundle-${dateStamp}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   function handleDownloadMarkdown(spec: SpecificationDocument) {
     const safeSlug = spec.title
       .toLowerCase()
@@ -215,23 +245,35 @@ export function ProjectSpecsClient({
           </p>
         </div>
 
-        <Button
-          variant={showCreate ? "secondary" : "primary"}
-          size="md"
-          onClick={() => setShowCreate((prev) => !prev)}
-        >
-          {showCreate ? (
-            <>
-              <X className="h-4 w-4" aria-hidden="true" />
-              Cancel
-            </>
-          ) : (
-            <>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              New Document
-            </>
-          )}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="md"
+            disabled={filteredSpecs.length === 0}
+            onClick={handleDownloadBundleMarkdown}
+            title="Download all visible specification documents as one Markdown bundle"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Export Bundle MD
+          </Button>
+          <Button
+            variant={showCreate ? "secondary" : "primary"}
+            size="md"
+            onClick={() => setShowCreate((prev) => !prev)}
+          >
+            {showCreate ? (
+              <>
+                <X className="h-4 w-4" aria-hidden="true" />
+                Cancel
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                New Document
+              </>
+            )}
+          </Button>
+        </div>
       </div>
 
       {error ? (

@@ -102,15 +102,22 @@ export function ProjectMemoryClient({
     statusFilter !== "all" ||
     searchQuery.trim().length > 0;
 
-  async function handleCopyMarkdown() {
-    const md = [
+  function buildMemoryMarkdown() {
+    return [
       `# ${projectName} — Persistent Memory (${filteredMemories.length})`,
+      "",
+      `- **Exported:** ${new Date().toISOString()}`,
+      `- **Trusted:** ${stats.trusted}/${stats.total} · **Agent-Reported:** ${stats.agentReported} · **Unverified:** ${stats.unverified}`,
       "",
       ...filteredMemories.map(
         (m) =>
           `## [${m.category}] ${m.title}\n- Status: \`${m.verificationStatus}\` · Provenance: \`${m.provenance}\`\n\n${m.content}\n`,
       ),
     ].join("\n");
+  }
+
+  async function handleCopyMarkdown() {
+    const md = buildMemoryMarkdown();
     try {
       await navigator.clipboard.writeText(md);
       setCopiedMd(true);
@@ -118,6 +125,17 @@ export function ProjectMemoryClient({
     } catch {
       // clipboard unavailable
     }
+  }
+
+  function handleExportMarkdown() {
+    const md = buildMemoryMarkdown();
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `mintaai-memory-${projectId}-${new Date().toISOString().slice(0, 10)}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
   }
 
   function handleExportJson() {
@@ -227,6 +245,16 @@ export function ProjectMemoryClient({
               <Copy className="h-3.5 w-3.5 text-[var(--color-mauve)]" />
             )}
             {copiedMd ? "Copied MD" : "Copy Markdown"}
+          </button>
+          <button
+            type="button"
+            onClick={handleExportMarkdown}
+            disabled={filteredMemories.length === 0}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface0)] disabled:opacity-50"
+            title="Download filtered memories as Markdown"
+          >
+            <Download className="h-3.5 w-3.5 text-[var(--color-teal)]" />
+            Export MD
           </button>
           <button
             type="button"
