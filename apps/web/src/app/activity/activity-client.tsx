@@ -20,6 +20,7 @@ export function ActivityClient({
   const [selectedActor, setSelectedActor] = React.useState<string>("");
   const [searchText, setSearchText] = React.useState<string>("");
   const [loading, setLoading] = React.useState(false);
+  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
   const projectNames = React.useMemo(
     () => new Map(projects.map((p) => [p.id, p.name])),
@@ -62,6 +63,7 @@ export function ActivityClient({
 
   async function refresh(projectId = selectedProjectId) {
     setLoading(true);
+    setErrorMsg(null);
     try {
       const qs = projectId
         ? `?projectId=${encodeURIComponent(projectId)}&limit=100`
@@ -70,7 +72,11 @@ export function ActivityClient({
       if (res.ok) {
         const data = (await res.json()) as { activities: ActivityLog[] };
         setActivities(data.activities);
+      } else {
+        setErrorMsg(`Failed to refresh activity log (HTTP ${res.status}).`);
       }
+    } catch {
+      setErrorMsg("Network error while refreshing activity log.");
     } finally {
       setLoading(false);
     }
@@ -87,6 +93,14 @@ export function ActivityClient({
             Chronological audit trail of local workspace, project, repository,
             and setting events.
           </p>
+          {errorMsg ? (
+            <p
+              role="alert"
+              className="mt-2 rounded-[var(--radius-md)] border border-[var(--status-danger)]/40 bg-[var(--status-danger)]/10 px-3 py-1.5 text-[length:var(--text-xs)] text-[var(--status-danger)]"
+            >
+              {errorMsg}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

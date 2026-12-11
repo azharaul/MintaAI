@@ -408,7 +408,10 @@ export function IntegrationsClient({
       </div>
 
       {errorMessage ? (
-        <div className="rounded-lg border border-[var(--color-yellow)]/40 bg-[var(--color-yellow)]/10 px-4 py-2.5 text-xs text-[var(--color-yellow)]">
+        <div
+          role="alert"
+          className="rounded-lg border border-[var(--color-yellow)]/40 bg-[var(--color-yellow)]/10 px-4 py-2.5 text-xs text-[var(--color-yellow)]"
+        >
           {errorMessage}
         </div>
       ) : null}

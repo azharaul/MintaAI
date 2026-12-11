@@ -490,14 +490,20 @@ export function AgentsHubClient({
       </div>
 
       {errorMsg && (
-        <div className="flex items-center gap-2 rounded-lg border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-4 py-3 text-sm text-[var(--color-red)]">
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-lg border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-4 py-3 text-sm text-[var(--color-red)]"
+        >
           <ShieldAlert className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {infoMsg && (
-        <div className="flex items-center gap-2 rounded-lg border border-[var(--color-green)]/40 bg-[var(--color-green)]/10 px-4 py-3 text-sm text-[var(--color-green)]">
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-[var(--color-green)]/40 bg-[var(--color-green)]/10 px-4 py-3 text-sm text-[var(--color-green)]"
+        >
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{infoMsg}</span>
         </div>
@@ -515,6 +521,7 @@ export function AgentsHubClient({
             <input
               type="text"
               required
+              aria-label="Agent name"
               value={agentName}
               onChange={(e) => setAgentName(e.target.value)}
               placeholder="Agent name"
@@ -524,12 +531,14 @@ export function AgentsHubClient({
               <input
                 type="text"
                 required
+                aria-label="Agent role"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
                 placeholder="Role"
                 className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
               />
               <select
+                aria-label="Agent client type"
                 value={clientType}
                 onChange={(e) =>
                   setClientType(
@@ -547,6 +556,7 @@ export function AgentsHubClient({
               </select>
             </div>
             <select
+              aria-label="Session project scope"
               value={sessionProjectId}
               onChange={(e) => setSessionProjectId(e.target.value)}
               className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
@@ -560,6 +570,7 @@ export function AgentsHubClient({
             </select>
             <input
               type="text"
+              aria-label="Session focus or objective"
               value={sessionSummary}
               onChange={(e) => setSessionSummary(e.target.value)}
               placeholder="Focus / current objective"
@@ -581,6 +592,7 @@ export function AgentsHubClient({
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-overlay1)]" />
                 <input
                   type="text"
+                  aria-label="Filter agent sessions"
                   value={sessionQuery}
                   onChange={(e) => setSessionQuery(e.target.value)}
                   placeholder="Filter sessions by agent, role, client, or focus..."
@@ -682,6 +694,7 @@ export function AgentsHubClient({
             <input
               type="text"
               required
+              aria-label="Skill slug"
               value={skillSlug}
               onChange={(e) => setSkillSlug(e.target.value)}
               placeholder="kebab-case-slug (e.g., verify-release)"
@@ -690,6 +703,7 @@ export function AgentsHubClient({
             <input
               type="text"
               required
+              aria-label="Skill display name"
               value={skillName}
               onChange={(e) => setSkillName(e.target.value)}
               placeholder="Display Name"
@@ -698,6 +712,7 @@ export function AgentsHubClient({
             <input
               type="text"
               required
+              aria-label="Skill short description"
               value={skillDesc}
               onChange={(e) => setSkillDesc(e.target.value)}
               placeholder="Short description"
@@ -706,6 +721,7 @@ export function AgentsHubClient({
             <textarea
               required
               rows={5}
+              aria-label="Skill Markdown instructions"
               value={skillBody}
               onChange={(e) => setSkillBody(e.target.value)}
               placeholder="Markdown instructions for the agent..."
@@ -726,6 +742,7 @@ export function AgentsHubClient({
                 Registered Skills
               </h2>
               <select
+                aria-label="Skill export target project"
                 value={exportProjectId}
                 onChange={(e) => setExportProjectId(e.target.value)}
                 className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-1.5 text-xs text-[var(--color-text)]"
@@ -745,6 +762,7 @@ export function AgentsHubClient({
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-overlay1)]" />
               <input
                 type="text"
+                aria-label="Filter registered skills"
                 value={skillQuery}
                 onChange={(e) => setSkillQuery(e.target.value)}
                 placeholder="Filter skills by slug, name, or description..."

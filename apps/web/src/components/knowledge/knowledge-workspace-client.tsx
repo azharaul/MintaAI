@@ -590,14 +590,20 @@ export function KnowledgeWorkspaceClient({
       </div>
 
       {errorMsg && (
-        <div className="flex items-center gap-2 rounded-lg border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-4 py-3 text-sm text-[var(--color-red)]">
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-lg border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-4 py-3 text-sm text-[var(--color-red)]"
+        >
           <ShieldAlert className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {syncMessage && (
-        <div className="flex items-center gap-2 rounded-lg border border-[var(--color-green)]/40 bg-[var(--color-green)]/10 px-4 py-3 text-sm text-[var(--color-green)]">
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-[var(--color-green)]/40 bg-[var(--color-green)]/10 px-4 py-3 text-sm text-[var(--color-green)]"
+        >
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{syncMessage}</span>
         </div>

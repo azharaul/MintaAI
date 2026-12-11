@@ -194,15 +194,24 @@ export function ProjectMemoryClient({
     id: string,
     verificationStatus: MemoryVerificationStatus,
   ) {
+    setErrorMsg(null);
     try {
       const res = await fetch(`/api/memory/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ verificationStatus }),
       });
-      const json = await res.json();
-      if (res.ok) {
-        setMemories((prev) => prev.map((m) => (m.id === id ? json.memory : m)));
+      const json = (await res.json().catch(() => ({}))) as {
+        memory?: MemoryItem;
+        message?: string;
+      };
+      if (res.ok && json.memory) {
+        const updated = json.memory;
+        setMemories((prev) => prev.map((m) => (m.id === id ? updated : m)));
+      } else {
+        setErrorMsg(
+          json.message ?? `Failed to update status (HTTP ${res.status}).`,
+        );
       }
     } catch {
       setErrorMsg("Failed to update status.");
@@ -210,10 +219,18 @@ export function ProjectMemoryClient({
   }
 
   async function handleDelete(id: string) {
+    setErrorMsg(null);
     try {
       const res = await fetch(`/api/memory/${id}`, { method: "DELETE" });
       if (res.ok) {
         setMemories((prev) => prev.filter((m) => m.id !== id));
+      } else {
+        const json = (await res.json().catch(() => ({}))) as {
+          message?: string;
+        };
+        setErrorMsg(
+          json.message ?? `Failed to delete memory (HTTP ${res.status}).`,
+        );
       }
     } catch {
       setErrorMsg("Failed to delete memory.");
@@ -312,7 +329,10 @@ export function ProjectMemoryClient({
       </div>
 
       {errorMsg && (
-        <div className="rounded-lg border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-4 py-3 text-sm text-[var(--color-red)]">
+        <div
+          role="alert"
+          className="rounded-lg border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-4 py-3 text-sm text-[var(--color-red)]"
+        >
           {errorMsg}
         </div>
       )}
@@ -330,6 +350,7 @@ export function ProjectMemoryClient({
           </div>
 
           <select
+            aria-label="Memory category"
             value={category}
             onChange={(e) => setCategory(e.target.value as MemoryCategory)}
             className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-text)]"
@@ -344,6 +365,7 @@ export function ProjectMemoryClient({
           <input
             type="text"
             required
+            aria-label="Memory title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Title"
@@ -353,6 +375,7 @@ export function ProjectMemoryClient({
           <textarea
             required
             rows={4}
+            aria-label="Memory details"
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Details, rationale, or rule..."
@@ -361,6 +384,7 @@ export function ProjectMemoryClient({
 
           <input
             type="text"
+            aria-label="Memory provenance"
             value={provenance}
             onChange={(e) => setProvenance(e.target.value)}
             placeholder="Provenance (e.g., manual, review, adr)"
@@ -384,6 +408,7 @@ export function ProjectMemoryClient({
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-overlay1)]" />
                 <input
                   type="text"
+                  aria-label="Search project memories"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search memory title, content, or provenance..."

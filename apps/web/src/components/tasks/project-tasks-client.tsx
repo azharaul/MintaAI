@@ -117,7 +117,9 @@ export function ProjectTasksClient({
       const res = await fetch(`/api/tasks/${taskId}/impact`);
       const json = await res.json();
       if (!res.ok) {
-        setErrorMsg(json?.error?.message ?? "Failed to analyze task impact");
+        setErrorMsg(
+          json?.message ?? json?.error?.message ?? "Failed to analyze task impact",
+        );
       } else {
         setImpactReport(json.impact ?? null);
       }
@@ -567,7 +569,10 @@ export function ProjectTasksClient({
       </div>
 
       {errorMsg && (
-        <div className="flex items-center gap-2 rounded-lg border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-4 py-3 text-sm text-[var(--color-red)]">
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-lg border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-4 py-3 text-sm text-[var(--color-red)]"
+        >
           <ShieldAlert className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
