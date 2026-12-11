@@ -10,7 +10,9 @@ export async function GET(request: NextRequest) {
     const { projects } = await getServices();
     const { searchParams } = new URL(request.url);
     const statusParam = searchParams.get('status');
-    const includeArchived = searchParams.get('includeArchived') === 'true';
+    const includeArchivedParam = searchParams.get('includeArchived');
+    const includeArchived =
+      includeArchivedParam === 'true' || includeArchivedParam === '1';
 
     let status: 'active' | 'paused' | 'archived' | undefined;
     if (statusParam) {
