@@ -51,6 +51,7 @@ export function ProjectEvidenceClient({
   const [command, setCommand] = useState("");
   const [summary, setSummary] = useState("");
   const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [copiedZed, setCopiedZed] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"all" | EvidenceStatus>(
@@ -87,6 +88,7 @@ export function ProjectEvidenceClient({
     e.preventDefault();
     if (!summary.trim()) return;
     setSaving(true);
+    setErrorMessage(null);
     try {
       const res = await fetch(`/api/projects/${projectId}/evidence`, {
         method: "POST",
@@ -99,17 +101,29 @@ export function ProjectEvidenceClient({
           recordedBy: "user",
         }),
       });
-      const json = await res.json();
+      const json = (await res.json().catch(() => ({}))) as {
+        evidence?: VerificationEvidence;
+        error?: string;
+      };
       if (res.ok && json.evidence) {
-        setEvidence((prev) => [json.evidence, ...prev]);
+        const created = json.evidence;
+        setEvidence((prev) => [created, ...prev]);
         setCommand("");
         setSummary("");
         const hRes = await fetch(`/api/projects/${projectId}/zed/handover`);
-        const hJson = await hRes.json();
+        const hJson = (await hRes.json().catch(() => ({}))) as {
+          handover?: { markdown?: string };
+        };
         if (hJson.handover?.markdown) {
           setHandoverMd(hJson.handover.markdown);
         }
+      } else {
+        setErrorMessage(
+          json.error ?? `Failed to record verification evidence (HTTP ${res.status}).`,
+        );
       }
+    } catch {
+      setErrorMessage("Network error while recording verification evidence.");
     } finally {
       setSaving(false);
     }
@@ -276,8 +290,18 @@ export function ProjectEvidenceClient({
               </h2>
             </div>
 
+            {errorMessage && (
+              <div
+                role="alert"
+                className="rounded-lg border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-3 py-2 text-xs text-[var(--color-red)]"
+              >
+                {errorMessage}
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               <select
+                aria-label="Verification evidence kind"
                 value={kind}
                 onChange={(e) => setKind(e.target.value as EvidenceKind)}
                 className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
@@ -289,6 +313,7 @@ export function ProjectEvidenceClient({
                 ))}
               </select>
               <select
+                aria-label="Verification evidence status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as EvidenceStatus)}
                 className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
@@ -301,6 +326,7 @@ export function ProjectEvidenceClient({
 
             <input
               type="text"
+              aria-label="Verification command"
               value={command}
               onChange={(e) => setCommand(e.target.value)}
               placeholder="Command run (e.g., pnpm lint && pnpm build)"
@@ -310,9 +336,10 @@ export function ProjectEvidenceClient({
             <input
               type="text"
               required
+              aria-label="Verification summary"
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              placeholder="Verification summary (e.g., 41 routes built, 0 errors)"
+              placeholder="Verification summary (e.g., 62 routes built, 0 errors)"
               className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-text)]"
             />
 
@@ -332,6 +359,7 @@ export function ProjectEvidenceClient({
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-overlay1)]" />
                 <input
                   type="text"
+                  aria-label="Filter verification evidence"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Filter by summary, command, or actor..."
@@ -418,11 +446,11 @@ export function ProjectEvidenceClient({
                       ) : (
                         <XCircle className="h-4 w-4 text-[var(--color-red)]" />
                       )}
-                      <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5 text-[11px] font-medium uppercase text-[var(--color-lavender)]">
+                      <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5 text-[11px] font-medium capitalize text-[var(--color-lavender)]">
                         {ev.kind}
                       </span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold capitalize ${
                           ev.status === "passed"
                             ? "bg-[var(--color-green)]/15 text-[var(--color-green)]"
                             : ev.status === "skipped"

@@ -324,6 +324,7 @@ export class KnowledgeService {
       ? await validatePathWithinRoot(mapping.vaultRootPath, mapping.projectSubfolder)
       : await resolveExistingDirectory(mapping.vaultRootPath);
 
+    await fs.promises.mkdir(scanRoot, { recursive: true });
     const safeTarget = await validatePathWithinRoot(scanRoot, withExt);
     await fs.promises.mkdir(path.dirname(safeTarget), { recursive: true });
 
