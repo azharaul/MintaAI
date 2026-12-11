@@ -3,12 +3,12 @@ id: dev-progress
 title: MintaAI Development Progress
 type: progress
 status: completed
-updated: 2026-12-11T01:35:00Z
+updated: 2026-12-11T01:40:00Z
 ---
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0067`)** — Ready for user review & merge approval to `main`.
+- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0068`)** — Ready for user review & merge approval to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
 - **Active Integration Branch:** `develop` (synced with `origin/develop`).
 
@@ -22,7 +22,7 @@ updated: 2026-12-11T01:35:00Z
 - [x] **Phase 5 (`CP-0007`, `46d5aa1`):** Live MCP JSON-RPC 2.0 server (`/api/mcp`), Agent Sessions, Skills Registry + `.agents/skills/<slug>/SKILL.md` export, Verification Evidence Ledger, Zed Handover Packet generator.
 - [x] **Phase 6 (`CP-0008`, `e8e02f6`):** Persistent Workflow Runs, Git Checkpoint Ledger, Live Integrations Hub (`/integrations`, `/projects/[id]/workflow`).
 - [x] **Phase 7 (`CP-0009..CP-0010`, `4c5a6c0`, `85fe489`):** Online WAL-safe SQLite Backup (`VACUUM INTO`), secret-redacted JSON snapshot export, full security audit, and release docs.
-- [x] **Post-MVP Polish (`CP-0011..CP-0067`):**
+- [x] **Post-MVP Polish (`CP-0011..CP-0068`):**
   - `CP-0011` (`55994ae`): Upgraded Control-Plane Overview KPIs (`/`) & Live `Ctrl+K` Global Search (`/api/search`).
   - `CP-0012` (`7f675f5`): Project `AGENTS.md` Generator & Atomic Workspace Exporter (`/api/projects/[id]/agents-md`).
   - `CP-0013` (`235dc88`): SQLite Backup Integrity Verification (`PRAGMA integrity_check`, `/api/backups/verify`) & DAG Task Change-Impact Analyzer (`/api/tasks/[taskId]/impact`).
@@ -79,7 +79,8 @@ updated: 2026-12-11T01:35:00Z
   - `CP-0064` (`ccec2ba`): Added 1-click **MD** Markdown checklist export (with task codes, priorities, claim owners, and DAG blockers) to `/projects/[id]/tasks` (`ProjectTasksClient`).
   - `CP-0065` (`5885dc6`): Added 1-click **Export MD** Markdown report exports to `/projects/[id]/evidence` (`ProjectEvidenceClient`) and `/projects/[id]/workflow` (`ProjectWorkflowClient`).
   - `CP-0066` (`8466313`): Hardened & exported `buildSafeFtsQuery` in `@mintaai/database` (control-byte stripping, FTS5 syntax stripping, 16-token fan-out cap) with 5 unit tests (`fts-query.test.ts`, bringing Vitest suite to **58/58 passing**).
-  - `CP-0067`: Completed 1-click Markdown export parity across `/knowledge` (`Export MD` Knowledge & Memory Brief), `/projects/[id]/memory` (`Export MD`), and `/projects/[id]/specs` (`Export Bundle MD`).
+  - `CP-0067` (`4f9bef5`): Completed 1-click Markdown export parity across `/knowledge` (`Export MD` Knowledge & Memory Brief), `/projects/[id]/memory` (`Export MD`), and `/projects/[id]/specs` (`Export Bundle MD`).
+  - `CP-0068`: Added end-to-end real SQLite FTS5 hostile-input security integration tests (`phase7-fts5-security.integration.test.ts`) and shared ULID/timestamp unit tests (`ids.test.ts`), bringing Vitest suite to **63/63 passing** across 23 test files.
 
 ## Next Action
 

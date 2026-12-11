@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Real SQLite FTS5 Hostile-Input Integration & Shared ID Unit Tests (`CP-0068`):**
+  - Added end-to-end FTS5 security integration tests in `packages/core/src/__tests__/phase7-fts5-security.integration.test.ts` verifying against a real SQLite FTS5 index that operator injections (`OR`, `NOT`, `NEAR/3`), unbalanced quotes, brackets/braces/backslashes, control bytes (`\u0000`–`\u001f`, `\u007f`), and 40-token flood queries never throw SQLite syntax errors while preserving accurate matching.
+  - Added Crockford Base32 ULID & UTC timestamp unit tests in `packages/shared/src/__tests__/ids.test.ts`, bringing the monorepo Vitest suite to **63/63 passing** across 23 test files (`@mintaai/shared` 30/30, `@mintaai/database` 12/12, `@mintaai/core` 21/21).
 - **Post-MVP Knowledge Hub, Project Memory & Spec Bundle Markdown Exports (`CP-0067`):**
   - Added 1-click **Export MD** (`handleExportKnowledgeMarkdown`) in `/knowledge` (`apps/web/src/components/knowledge/knowledge-workspace-client.tsx`) downloading a complete Knowledge & Memory Brief (Obsidian vault mapping, KPIs, persistent memories, and indexed notes directory).
   - Added 1-click **Export MD** (`handleExportMarkdown`) alongside Copy Markdown and Export JSON in `/projects/[id]/memory` (`apps/web/src/components/knowledge/project-memory-client.tsx`).
