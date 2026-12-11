@@ -1,3 +1,4 @@
+import { MCP_TOOLS } from "@mintaai/core";
 import { getServices } from "@/lib/server/services";
 import { IntegrationsClient } from "@/components/integrations/integrations-client";
 
@@ -14,6 +15,7 @@ export default async function IntegrationsPage() {
     <IntegrationsClient
       initialOverview={overview}
       backupCount={backupList.length}
+      initialMcpToolCount={MCP_TOOLS.length}
     />
   );
 }

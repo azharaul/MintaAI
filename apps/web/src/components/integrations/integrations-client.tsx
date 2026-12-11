@@ -24,17 +24,19 @@ const ACTION_LINK_BY_ID: Record<string, { href: string; label: string }> = {
   "sqlite-wal": { href: "/settings", label: "Manage Backups & Audit" },
 };
 
-const ZED_MCP_CONFIG_SNIPPET = JSON.stringify(
-  {
-    context_servers: {
-      mintaai: {
-        url: "http://127.0.0.1:3000/api/mcp",
+function buildZedMcpConfigSnippet(mcpUrl: string): string {
+  return JSON.stringify(
+    {
+      context_servers: {
+        mintaai: {
+          url: mcpUrl,
+        },
       },
     },
-  },
-  null,
-  2,
-);
+    null,
+    2,
+  );
+}
 
 type StatusFilter = "all" | "healthy" | "attention";
 
@@ -57,11 +59,13 @@ interface HealthTelemetry {
 interface IntegrationsClientProps {
   initialOverview: IntegrationsOverview;
   backupCount: number;
+  initialMcpToolCount: number;
 }
 
 export function IntegrationsClient({
   initialOverview,
   backupCount,
+  initialMcpToolCount,
 }: IntegrationsClientProps) {
   const [overview, setOverview] =
     React.useState<IntegrationsOverview>(initialOverview);
@@ -180,7 +184,12 @@ export function IntegrationsClient({
 
   async function handleCopyZedMcp() {
     try {
-      await navigator.clipboard.writeText(ZED_MCP_CONFIG_SNIPPET);
+      const mcpEndpoint =
+        overview.items.find((item) => item.id === "zed-mcp")?.endpointOrPath ??
+        "http://127.0.0.1:3000/api/mcp";
+      await navigator.clipboard.writeText(
+        buildZedMcpConfigSnippet(mcpEndpoint),
+      );
       setCopiedMcp(true);
       window.setTimeout(() => setCopiedMcp(false), 1800);
     } catch {
@@ -321,7 +330,7 @@ export function IntegrationsClient({
             Live MCP Tools
           </p>
           <p className="mt-1.5 text-2xl font-semibold text-[var(--color-mauve)]">
-            8
+            {telemetry?.counts.mcpTools ?? initialMcpToolCount}
             <span className="ml-1.5 font-mono text-[11px] font-normal text-[var(--color-subtext0)]">
               /api/mcp
             </span>
@@ -423,7 +432,7 @@ export function IntegrationsClient({
                     </h2>
                   </div>
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium uppercase ${
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${
                       isOk
                         ? "bg-[var(--color-green)]/15 text-[var(--color-green)]"
                         : "bg-[var(--color-yellow)]/15 text-[var(--color-yellow)]"

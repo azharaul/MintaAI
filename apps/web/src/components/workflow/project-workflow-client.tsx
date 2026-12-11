@@ -43,16 +43,17 @@ export function ProjectWorkflowClient({
     useState<CheckpointRecord[]>(initialCheckpoints);
 
   const [runTitle, setRunTitle] = useState("");
-  const [runPhase, setRunPhase] = useState("phase-6");
+  const [runPhase, setRunPhase] = useState("phase-8");
   const [runStep, setRunStep] = useState("");
   const [busyRun, setBusyRun] = useState(false);
 
-  const [cpPhase, setCpPhase] = useState("phase-6");
+  const [cpPhase, setCpPhase] = useState("phase-8");
   const [cpSummary, setCpSummary] = useState("");
   const [cpStatus, setCpStatus] = useState<
     "verified" | "partial" | "unverified"
   >("verified");
   const [busyCp, setBusyCp] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [runFilter, setRunFilter] = useState<"all" | WorkflowRunStatus>("all");
   const [cpFilter, setCpFilter] = useState<
@@ -172,23 +173,38 @@ export function ProjectWorkflowClient({
     e.preventDefault();
     if (!runTitle.trim()) return;
     setBusyRun(true);
+    setErrorMessage(null);
     try {
       const res = await fetch(`/api/projects/${projectId}/workflows`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: runTitle.trim(),
-          phase: runPhase.trim() || "phase-6",
+          phase: runPhase.trim() || "phase-8",
           currentStep: runStep.trim() || null,
           status: "active",
         }),
       });
-      const json = await res.json();
+      const json = (await res.json()) as {
+        run?: WorkflowRun;
+        message?: string;
+      };
       if (res.ok && json.run) {
-        setRuns((prev) => [json.run, ...prev]);
+        const createdRun = json.run;
+        setRuns((prev) => [createdRun, ...prev]);
         setRunTitle("");
         setRunStep("");
+      } else {
+        setErrorMessage(
+          json.message ?? `Failed to create workflow run (HTTP ${res.status}).`,
+        );
       }
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Network error while creating workflow run.",
+      );
     } finally {
       setBusyRun(false);
     }
@@ -198,14 +214,31 @@ export function ProjectWorkflowClient({
     runId: string,
     status: WorkflowRunStatus,
   ) {
-    const res = await fetch(`/api/workflows/${runId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    const json = await res.json();
-    if (res.ok && json.run) {
-      setRuns((prev) => prev.map((r) => (r.id === runId ? json.run : r)));
+    setErrorMessage(null);
+    try {
+      const res = await fetch(`/api/workflows/${runId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const json = (await res.json()) as {
+        run?: WorkflowRun;
+        message?: string;
+      };
+      if (res.ok && json.run) {
+        const updatedRun = json.run;
+        setRuns((prev) => prev.map((r) => (r.id === runId ? updatedRun : r)));
+      } else {
+        setErrorMessage(
+          json.message ?? `Failed to update workflow status (HTTP ${res.status}).`,
+        );
+      }
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Network error while updating workflow status.",
+      );
     }
   }
 
@@ -213,21 +246,36 @@ export function ProjectWorkflowClient({
     e.preventDefault();
     if (!cpSummary.trim()) return;
     setBusyCp(true);
+    setErrorMessage(null);
     try {
       const res = await fetch(`/api/projects/${projectId}/checkpoints`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          phase: cpPhase.trim() || "phase-6",
+          phase: cpPhase.trim() || "phase-8",
           summary: cpSummary.trim(),
           verificationStatus: cpStatus,
         }),
       });
-      const json = await res.json();
+      const json = (await res.json()) as {
+        checkpoint?: CheckpointRecord;
+        message?: string;
+      };
       if (res.ok && json.checkpoint) {
-        setCheckpoints((prev) => [json.checkpoint, ...prev]);
+        const createdCheckpoint = json.checkpoint;
+        setCheckpoints((prev) => [createdCheckpoint, ...prev]);
         setCpSummary("");
+      } else {
+        setErrorMessage(
+          json.message ?? `Failed to record checkpoint (HTTP ${res.status}).`,
+        );
       }
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Network error while recording checkpoint.",
+      );
     } finally {
       setBusyCp(false);
     }
@@ -267,6 +315,15 @@ export function ProjectWorkflowClient({
           </button>
         </div>
       </div>
+
+      {errorMessage ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-4 py-2.5 text-xs text-[var(--color-red)]"
+        >
+          {errorMessage}
+        </div>
+      ) : null}
 
       {/* Workflow & Checkpoint KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -320,21 +377,24 @@ export function ProjectWorkflowClient({
             <input
               type="text"
               required
+              aria-label="Workflow title"
               value={runTitle}
               onChange={(e) => setRunTitle(e.target.value)}
-              placeholder="Workflow title (e.g., Phase 6 Verification Pass)"
+              placeholder="Workflow title (e.g., Phase 8 Verification Pass)"
               className="w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-text)]"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
+                aria-label="Workflow phase"
                 value={runPhase}
                 onChange={(e) => setRunPhase(e.target.value)}
-                placeholder="Phase (e.g., phase-6)"
+                placeholder="Phase (e.g., phase-8)"
                 className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
               />
               <input
                 type="text"
+                aria-label="Current workflow step"
                 value={runStep}
                 onChange={(e) => setRunStep(e.target.value)}
                 placeholder="Current step"
@@ -440,12 +500,14 @@ export function ProjectWorkflowClient({
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
+                aria-label="Checkpoint phase"
                 value={cpPhase}
                 onChange={(e) => setCpPhase(e.target.value)}
                 placeholder="Phase"
                 className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 text-xs text-[var(--color-text)]"
               />
               <select
+                aria-label="Checkpoint verification status"
                 value={cpStatus}
                 onChange={(e) =>
                   setCpStatus(
@@ -462,6 +524,7 @@ export function ProjectWorkflowClient({
             <input
               type="text"
               required
+              aria-label="Checkpoint summary"
               value={cpSummary}
               onChange={(e) => setCpSummary(e.target.value)}
               placeholder="Checkpoint summary (auto-detects local Git HEAD & branch)"
@@ -481,6 +544,7 @@ export function ProjectWorkflowClient({
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-overlay1)]" />
               <input
                 type="text"
+                aria-label="Search checkpoints"
                 value={cpQuery}
                 onChange={(e) => setCpQuery(e.target.value)}
                 placeholder="Search checkpoints by code, phase, summary, or SHA..."

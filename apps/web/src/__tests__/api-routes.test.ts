@@ -37,7 +37,28 @@ import {
   POST as createSkill,
 } from "@/app/api/skills/route";
 import { GET as globalSearch } from "@/app/api/search/route";
-import { resetServices } from "@/lib/server/services";
+import {
+  GET as listSpecifications,
+  POST as createSpecification,
+} from "@/app/api/projects/[id]/specifications/route";
+import { POST as approveSpecification } from "@/app/api/projects/[id]/specifications/[specId]/approve/route";
+import {
+  GET as listEvidence,
+  POST as recordEvidence,
+} from "@/app/api/projects/[id]/evidence/route";
+import {
+  GET as getAgentsMd,
+  POST as exportAgentsMd,
+} from "@/app/api/projects/[id]/agents-md/route";
+import { GET as exportActivity } from "@/app/api/activity/export/route";
+import { POST as claimTask } from "@/app/api/tasks/[taskId]/claim/route";
+import { POST as releaseTask } from "@/app/api/tasks/[taskId]/release/route";
+import {
+  DELETE as removeDependency,
+  POST as addDependency,
+} from "@/app/api/tasks/[taskId]/dependencies/route";
+import { GET as getTaskImpact } from "@/app/api/tasks/[taskId]/impact/route";
+import { getServices, resetServices } from "@/lib/server/services";
 
 describe("Next.js API Route Handlers (/api/health, /api/mcp, /api/backups)", () => {
   let tempDir: string;
@@ -415,5 +436,308 @@ describe("Next.js API Route Handlers (/api/health, /api/mcp, /api/backups)", () 
         (r) => r.kind === "project" && r.title === "Control Plane Searchable",
       ),
     ).toBe(true);
+  });
+
+  it("handles specifications CRUD/approval and verification evidence routes", async () => {
+    const createProjRes = await createProject(
+      new NextRequest("http://127.0.0.1:3000/api/projects", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "Specs & Evidence Project" }),
+      }),
+    );
+    const { project } = (await createProjRes.json()) as {
+      project: { id: string };
+    };
+
+    const specRes = await createSpecification(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/projects/${project.id}/specifications`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            docType: "prd",
+            title: "Route Verification PRD",
+            contentMd: "# PRD\nVerify specification routes end-to-end.",
+          }),
+        },
+      ),
+      { params: Promise.resolve({ id: project.id }) },
+    );
+    expect(specRes.status).toBe(201);
+    const { specification } = (await specRes.json()) as {
+      specification: { id: string; status: string; docType: string };
+    };
+    expect(specification.status).toBe("draft");
+    expect(specification.docType).toBe("prd");
+
+    const approveRes = await approveSpecification(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/projects/${project.id}/specifications/${specification.id}/approve`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ exportToWorkspace: false }),
+        },
+      ),
+      { params: Promise.resolve({ id: project.id, specId: specification.id }) },
+    );
+    expect(approveRes.status).toBe(200);
+    const approved = (await approveRes.json()) as {
+      specification: { status: string };
+    };
+    expect(approved.specification.status).toBe("approved");
+
+    const filteredSpecsRes = await listSpecifications(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/projects/${project.id}/specifications?docType=prd`,
+      ),
+      { params: Promise.resolve({ id: project.id }) },
+    );
+    expect(filteredSpecsRes.status).toBe(200);
+    const filteredSpecs = (await filteredSpecsRes.json()) as {
+      specifications: Array<{ id: string; status: string }>;
+    };
+    expect(filteredSpecs.specifications).toHaveLength(1);
+    expect(filteredSpecs.specifications[0]?.status).toBe("approved");
+
+    const taskRes = await createTask(
+      new Request(`http://127.0.0.1:3000/api/projects/${project.id}/tasks`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title: "Run Vitest verification",
+          priority: "high",
+          status: "in_progress",
+        }),
+      }),
+      { params: Promise.resolve({ id: project.id }) },
+    );
+    const { task } = (await taskRes.json()) as { task: { id: string } };
+
+    const evCreateRes = await recordEvidence(
+      new Request(`http://127.0.0.1:3000/api/projects/${project.id}/evidence`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          taskId: task.id,
+          kind: "unit_test",
+          command: "pnpm test",
+          status: "passed",
+          summary: "All route integration tests passed.",
+          outputExcerpt: "169 passed (169)",
+        }),
+      }),
+      { params: Promise.resolve({ id: project.id }) },
+    );
+    expect(evCreateRes.status).toBe(201);
+
+    const evListRes = await listEvidence(
+      new Request(
+        `http://127.0.0.1:3000/api/projects/${project.id}/evidence?taskId=${task.id}`,
+      ),
+      { params: Promise.resolve({ id: project.id }) },
+    );
+    expect(evListRes.status).toBe(200);
+    const evList = (await evListRes.json()) as {
+      evidence: Array<{ kind: string; status: string }>;
+    };
+    expect(evList.evidence).toHaveLength(1);
+    expect(evList.evidence[0]?.kind).toBe("unit_test");
+    expect(evList.evidence[0]?.status).toBe("passed");
+  });
+
+  it("handles /api/projects/[id]/agents-md preview/export and OWASP-safe CSV activity export", async () => {
+    const workspaceDir = path.join(tempDir, "workspace-agents");
+    fs.mkdirSync(workspaceDir, { recursive: true });
+
+    const createProjRes = await createProject(
+      new NextRequest("http://127.0.0.1:3000/api/projects", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Agents Export Project",
+          localWorkspacePath: workspaceDir,
+        }),
+      }),
+    );
+    const { project } = (await createProjRes.json()) as {
+      project: { id: string };
+    };
+
+    const previewRes = await getAgentsMd(
+      new Request(
+        `http://127.0.0.1:3000/api/projects/${project.id}/agents-md`,
+      ),
+      { params: Promise.resolve({ id: project.id }) },
+    );
+    expect(previewRes.status).toBe(200);
+    const preview = (await previewRes.json()) as {
+      bundle: { markdown: string };
+    };
+    expect(preview.bundle.markdown).toContain("Agents Export Project");
+
+    const exportRes = await exportAgentsMd(
+      new Request(
+        `http://127.0.0.1:3000/api/projects/${project.id}/agents-md`,
+        { method: "POST" },
+      ),
+      { params: Promise.resolve({ id: project.id }) },
+    );
+    expect(exportRes.status).toBe(200);
+    const exported = (await exportRes.json()) as {
+      exported: { exportedPath: string; bytes: number };
+    };
+    expect(exported.exported.bytes).toBeGreaterThan(20);
+    expect(fs.existsSync(path.join(workspaceDir, "AGENTS.md"))).toBe(true);
+
+    // Record hostile formula-injection activity summary and verify OWASP CSV escaping
+    const { activity } = await getServices();
+    await activity.record({
+      projectId: project.id,
+      actorType: "system",
+      action: "security.probe",
+      entityType: "project",
+      entityId: project.id,
+      summary: "=CMD|' /C calc'!A0",
+    });
+
+    const csvRes = await exportActivity(
+      new Request(
+        `http://127.0.0.1:3000/api/activity/export?format=csv&projectId=${project.id}`,
+      ),
+    );
+    expect(csvRes.status).toBe(200);
+    expect(csvRes.headers.get("content-type")).toContain("text/csv");
+    expect(csvRes.headers.get("content-disposition")).toContain(
+      "mintaai-activity-",
+    );
+    const csvText = await csvRes.text();
+    expect(csvText).toContain("id,createdAt,projectId,actorType,action");
+    expect(csvText).toContain("'=CMD|' /C calc'!A0");
+  });
+
+  it("enforces task claim/release ownership, DAG cycle rejection (409), and impact analysis", async () => {
+    const createProjRes = await createProject(
+      new NextRequest("http://127.0.0.1:3000/api/projects", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "DAG & Ownership Project" }),
+      }),
+    );
+    const { project } = (await createProjRes.json()) as {
+      project: { id: string };
+    };
+
+    const t1Res = await createTask(
+      new Request(`http://127.0.0.1:3000/api/projects/${project.id}/tasks`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title: "Foundation Task A",
+          priority: "high",
+          status: "ready",
+        }),
+      }),
+      { params: Promise.resolve({ id: project.id }) },
+    );
+    const t2Res = await createTask(
+      new Request(`http://127.0.0.1:3000/api/projects/${project.id}/tasks`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          title: "Downstream Task B",
+          priority: "medium",
+          status: "ready",
+        }),
+      }),
+      { params: Promise.resolve({ id: project.id }) },
+    );
+    const { task: taskA } = (await t1Res.json()) as { task: { id: string } };
+    const { task: taskB } = (await t2Res.json()) as { task: { id: string } };
+
+    // Claim taskA by agent-alpha
+    const claimRes = await claimTask(
+      new Request(`http://127.0.0.1:3000/api/tasks/${taskA.id}/claim`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ owner: "agent-alpha" }),
+      }),
+      { params: Promise.resolve({ taskId: taskA.id }) },
+    );
+    expect(claimRes.status).toBe(200);
+
+    // Unauthorized release by agent-beta must fail with 409
+    const badReleaseRes = await releaseTask(
+      new Request(`http://127.0.0.1:3000/api/tasks/${taskA.id}/release`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ owner: "agent-beta" }),
+      }),
+      { params: Promise.resolve({ taskId: taskA.id }) },
+    );
+    expect(badReleaseRes.status).toBe(409);
+
+    // Authorized release by agent-alpha succeeds
+    const goodReleaseRes = await releaseTask(
+      new Request(`http://127.0.0.1:3000/api/tasks/${taskA.id}/release`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ owner: "agent-alpha" }),
+      }),
+      { params: Promise.resolve({ taskId: taskA.id }) },
+    );
+    expect(goodReleaseRes.status).toBe(200);
+
+    // Add dependency: taskB depends on taskA
+    const addDepRes = await addDependency(
+      new Request(`http://127.0.0.1:3000/api/tasks/${taskB.id}/dependencies`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ dependsOnTaskId: taskA.id }),
+      }),
+      { params: Promise.resolve({ taskId: taskB.id }) },
+    );
+    expect(addDepRes.status).toBe(201);
+
+    // Cycle: taskA depending on taskB must be rejected with 409
+    const cycleRes = await addDependency(
+      new Request(`http://127.0.0.1:3000/api/tasks/${taskA.id}/dependencies`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ dependsOnTaskId: taskB.id }),
+      }),
+      { params: Promise.resolve({ taskId: taskA.id }) },
+    );
+    expect(cycleRes.status).toBe(409);
+
+    // Impact analysis on taskA must list taskB downstream
+    const impactRes = await getTaskImpact(
+      new Request(`http://127.0.0.1:3000/api/tasks/${taskA.id}/impact`),
+      { params: Promise.resolve({ taskId: taskA.id }) },
+    );
+    expect(impactRes.status).toBe(200);
+    const impactJson = (await impactRes.json()) as {
+      impact: {
+        downstreamTasks: Array<{ id: string }>;
+        directDependents: Array<{ id: string }>;
+      };
+    };
+    const affectedIds = [
+      ...(impactJson.impact.downstreamTasks ?? []),
+      ...(impactJson.impact.directDependents ?? []),
+    ].map((t) => t.id);
+    expect(affectedIds).toContain(taskB.id);
+
+    // Remove dependency cleanly
+    const delDepRes = await removeDependency(
+      new Request(
+        `http://127.0.0.1:3000/api/tasks/${taskB.id}/dependencies?dependsOnTaskId=${taskA.id}`,
+        { method: "DELETE" },
+      ),
+      { params: Promise.resolve({ taskId: taskB.id }) },
+    );
+    expect(delDepRes.status).toBe(200);
   });
 });
