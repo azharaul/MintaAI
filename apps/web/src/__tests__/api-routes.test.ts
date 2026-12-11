@@ -32,10 +32,7 @@ import {
   GET as listWorkflows,
   POST as createWorkflow,
 } from "@/app/api/projects/[id]/workflows/route";
-import {
-  GET as listSkills,
-  POST as createSkill,
-} from "@/app/api/skills/route";
+import { GET as listSkills, POST as createSkill } from "@/app/api/skills/route";
 import { GET as globalSearch } from "@/app/api/search/route";
 import {
   GET as listSpecifications,
@@ -80,7 +77,16 @@ describe("Next.js API Route Handlers (/api/health, /api/mcp, /api/backups)", () 
     else process.env.MINTAAI_DB_PATH = prevDbPath;
     if (prevBackupDir === undefined) delete process.env.MINTAAI_BACKUP_DIR;
     else process.env.MINTAAI_BACKUP_DIR = prevBackupDir;
-    fs.rmSync(tempDir, { recursive: true, force: true });
+    try {
+      fs.rmSync(tempDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 50,
+      });
+    } catch {
+      // ignore Windows SQLite handle cleanup race
+    }
   });
 
   it("returns WAL status and dynamic 24 MCP tool count from GET /api/health", async () => {
@@ -269,6 +275,38 @@ describe("Next.js API Route Handlers (/api/health, /api/mcp, /api/backups)", () 
       projects: Array<{ id: string }>;
     };
     expect(archivedBool.projects).toHaveLength(1);
+
+    // Permanent hard delete via ?permanent=true removes project completely from DB
+    const permDeleteRes = await archiveProject(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/projects/${project.id}?permanent=true`,
+        { method: "DELETE" },
+      ),
+      { params: Promise.resolve({ id: project.id }) },
+    );
+    expect(permDeleteRes.status).toBe(200);
+    const permData = (await permDeleteRes.json()) as {
+      deleted: boolean;
+      project: { id: string };
+    };
+    expect(permData.deleted).toBe(true);
+    expect(permData.project.id).toBe(project.id);
+
+    const afterDeleteRes = await listProjects(
+      new NextRequest(
+        "http://127.0.0.1:3000/api/projects?includeArchived=true",
+      ),
+    );
+    const afterDelete = (await afterDeleteRes.json()) as {
+      projects: Array<{ id: string }>;
+    };
+    expect(afterDelete.projects).toHaveLength(0);
+
+    const missingAfterDelete = await getProject(
+      new NextRequest(`http://127.0.0.1:3000/api/projects/${project.id}`),
+      { params: Promise.resolve({ id: project.id }) },
+    );
+    expect(missingAfterDelete.status).toBe(404);
   });
 
   it("handles /api/projects/[id]/tasks, status validation, tasks/next, checkpoints, workflows, skills, and /api/search", async () => {
@@ -379,9 +417,7 @@ describe("Next.js API Route Handlers (/api/health, /api/mcp, /api/backups)", () 
     expect(wfRes.status).toBe(201);
 
     const wfListRes = await listWorkflows(
-      new Request(
-        `http://127.0.0.1:3000/api/projects/${project.id}/workflows`,
-      ),
+      new Request(`http://127.0.0.1:3000/api/projects/${project.id}/workflows`),
       { params: Promise.resolve({ id: project.id }) },
     );
     expect(wfListRes.status).toBe(200);
@@ -567,9 +603,7 @@ describe("Next.js API Route Handlers (/api/health, /api/mcp, /api/backups)", () 
     };
 
     const previewRes = await getAgentsMd(
-      new Request(
-        `http://127.0.0.1:3000/api/projects/${project.id}/agents-md`,
-      ),
+      new Request(`http://127.0.0.1:3000/api/projects/${project.id}/agents-md`),
       { params: Promise.resolve({ id: project.id }) },
     );
     expect(previewRes.status).toBe(200);

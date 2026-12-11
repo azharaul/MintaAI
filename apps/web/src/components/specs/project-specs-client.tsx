@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState } from "@/components/ui/state-views";
+import { AiAutoFillButton } from "@/components/planner/ai-autofill-button";
 
 function specStatusVariant(status: SpecDocStatus): BadgeVariant {
   switch (status) {
@@ -241,11 +242,21 @@ export function ProjectSpecsClient({
             {sectionTitle}
           </h1>
           <p className="mt-1 text-[length:var(--text-sm)] text-[var(--text-subtext)]">
-            Versioned Markdown specifications scoped to {projectName}.
+            {defaultDocType === "adr"
+              ? `Key architectural choices (Context → Decision → Consequences) for ${projectName} so you and coding agents remember why technical decisions were made.`
+              : `Versioned Markdown specifications scoped to ${projectName}.`}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {defaultDocType === "adr" ? (
+            <AiAutoFillButton
+              projectId={projectId}
+              targets={["adrs"]}
+              label="Extract ADRs with AI"
+              onCompleted={refresh}
+            />
+          ) : null}
           <Button
             variant="secondary"
             size="md"

@@ -61,7 +61,16 @@ describe("API Route Handlers (repositories, task item CRUD, WAL backup restore, 
     } else {
       process.env.MINTAAI_BACKUP_DIR = prevBackupDir;
     }
-    fs.rmSync(tempDir, { recursive: true, force: true });
+    try {
+      fs.rmSync(tempDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 50,
+      });
+    } catch {
+      // ignore Windows SQLite handle cleanup race
+    }
   });
 
   async function seedProject(name: string) {
@@ -77,7 +86,9 @@ describe("API Route Handlers (repositories, task item CRUD, WAL backup restore, 
       }),
     );
     expect(res.status).toBe(201);
-    const body = (await res.json()) as { project: { id: string; name: string } };
+    const body = (await res.json()) as {
+      project: { id: string; name: string };
+    };
     return body.project;
   }
 

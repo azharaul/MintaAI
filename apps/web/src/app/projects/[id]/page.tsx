@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { getServices } from "@/lib/server/services";
+import { DocumentChecklist } from "@/components/planner/document-checklist";
 import { ProjectContextQuickCopy } from "./project-context-quick-copy";
 import { ProjectDetailClient } from "./project-detail-client";
 
@@ -21,7 +22,7 @@ export default async function ProjectDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { projects, activity, agents, workflows, knowledge } =
+  const { projects, activity, agents, workflows, knowledge, specs } =
     await getServices();
   const project = await projects.getProjectWithRepositories(id);
 
@@ -36,6 +37,7 @@ export default async function ProjectDetailPage({
     vaultMapping,
     vaultNotes,
     evidenceList,
+    projectSpecs,
   ] = await Promise.all([
     activity.listRecent({ projectId: project.id, limit: 20 }),
     agents.getProjectContextPacket(project.id),
@@ -43,6 +45,7 @@ export default async function ProjectDetailPage({
     knowledge.getVaultMapping(project.id),
     knowledge.listNotes(project.id),
     agents.listEvidence(project.id),
+    specs.listByProject(project.id),
   ]);
 
   const latestCheckpoint = checkpoints[0] ?? null;
@@ -216,6 +219,19 @@ export default async function ProjectDetailPage({
           ))}
         </div>
       </section>
+
+      {/* Step-by-Step Document Progress Checklist */}
+      <DocumentChecklist
+        projectId={project.id}
+        specs={projectSpecs.map((s) => ({
+          id: s.id,
+          docType: s.docType,
+          title: s.title,
+          version: s.version,
+          status: s.status,
+          updatedAt: s.updatedAt,
+        }))}
+      />
 
       <ProjectDetailClient
         initialProject={project}

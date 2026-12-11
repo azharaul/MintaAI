@@ -27,6 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { FolderPickerInput } from "@/components/ui/folder-picker-input";
 import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/ui/state-views";
 
@@ -514,17 +515,17 @@ export function SettingsClient({
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSave} className="flex flex-col gap-4">
-              <label className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
                   Default Projects Root Directory
                 </span>
-                <Input
+                <FolderPickerInput
                   value={defaultWorkspaceRoot}
-                  onChange={(e) => setDefaultWorkspaceRoot(e.target.value)}
-                  placeholder="e.g. ~/projects"
-                  className="font-mono"
+                  onChange={setDefaultWorkspaceRoot}
+                  title="Select Default Projects Root Folder"
+                  placeholder="Click Browse... to choose your default projects folder"
                 />
-              </label>
+              </div>
 
               <label className="flex flex-col gap-1.5">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">

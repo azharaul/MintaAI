@@ -23,6 +23,7 @@ import type {
   TaskStatus,
   TaskWithDependencies,
 } from "@mintaai/shared";
+import { AiAutoFillButton } from "@/components/planner/ai-autofill-button";
 
 const TASK_STATUSES: { value: TaskStatus; label: string }[] = [
   { value: "backlog", label: "Backlog" },
@@ -118,7 +119,9 @@ export function ProjectTasksClient({
       const json = await res.json();
       if (!res.ok) {
         setErrorMsg(
-          json?.message ?? json?.error?.message ?? "Failed to analyze task impact",
+          json?.message ??
+            json?.error?.message ??
+            "Failed to analyze task impact",
         );
       } else {
         setImpactReport(json.impact ?? null);
@@ -406,107 +409,117 @@ export function ProjectTasksClient({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
             {projectName} — Tasks &amp; Roadmap
           </h1>
           <p className="mt-1 text-sm text-[var(--color-subtext0)]">
-            DAG dependency enforcement, single-owner claim locks, and
-            deterministic next-task recommendation.
+            Your step-by-step build checklist: AI breaks down your Roadmap into
+            milestones and ordered tasks so you and coding agents always know
+            what to build next.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="text"
-            value={ownerName}
-            onChange={(e) => setOwnerName(e.target.value)}
-            aria-label="Claim owner"
-            placeholder="Claim owner"
-            className="w-36 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-1.5 text-xs text-[var(--color-text)]"
+        <div className="flex flex-col items-end gap-2">
+          <AiAutoFillButton
+            projectId={projectId}
+            targets={["tasks"]}
+            label="Generate Tasks with AI"
+            onCompleted={refreshAll}
           />
-          <select
-            value={milestoneFilter}
-            onChange={(e) => setMilestoneFilter(e.target.value)}
-            className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-1.5 text-xs text-[var(--color-text)]"
-          >
-            <option value="">All milestones</option>
-            {milestones.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.title}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Filter by priority"
-            value={priorityFilter}
-            onChange={(e) =>
-              setPriorityFilter(e.target.value as "all" | TaskPriority)
-            }
-            className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2.5 py-1.5 text-xs text-[var(--color-text)]"
-          >
-            <option value="all">All priorities</option>
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          value={ownerName}
+          onChange={(e) => setOwnerName(e.target.value)}
+          aria-label="Claim owner"
+          placeholder="Claim owner"
+          className="w-36 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-1.5 text-xs text-[var(--color-text)]"
+        />
+        <select
+          value={milestoneFilter}
+          onChange={(e) => setMilestoneFilter(e.target.value)}
+          className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-1.5 text-xs text-[var(--color-text)]"
+        >
+          <option value="">All milestones</option>
+          {milestones.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.title}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter by priority"
+          value={priorityFilter}
+          onChange={(e) =>
+            setPriorityFilter(e.target.value as "all" | TaskPriority)
+          }
+          className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2.5 py-1.5 text-xs text-[var(--color-text)]"
+        >
+          <option value="all">All priorities</option>
+          {PRIORITIES.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => setBlockedOnly((prev) => !prev)}
+          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            blockedOnly
+              ? "border-[var(--color-red)]/50 bg-[var(--color-red)]/15 text-[var(--color-red)]"
+              : "border-[var(--color-surface1)] bg-[var(--color-surface0)] text-[var(--color-subtext1)] hover:bg-[var(--color-surface1)]"
+          }`}
+        >
+          Blocked Only
+        </button>
+        <button
+          type="button"
+          onClick={handleExportTasksJson}
+          disabled={filteredTasks.length === 0}
+          className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)] disabled:opacity-50"
+        >
+          <Download className="h-3.5 w-3.5 text-[var(--color-sky)]" />
+          JSON ({filteredTasks.length})
+        </button>
+        <button
+          type="button"
+          onClick={handleExportTasksMarkdown}
+          disabled={filteredTasks.length === 0}
+          title="Download filtered tasks as Markdown checklist"
+          className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)] disabled:opacity-50"
+        >
+          <Download className="h-3.5 w-3.5 text-[var(--color-mauve)]" />
+          MD
+        </button>
+        <div className="inline-flex rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] p-0.5">
           <button
             type="button"
-            onClick={() => setBlockedOnly((prev) => !prev)}
-            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              blockedOnly
-                ? "border-[var(--color-red)]/50 bg-[var(--color-red)]/15 text-[var(--color-red)]"
-                : "border-[var(--color-surface1)] bg-[var(--color-surface0)] text-[var(--color-subtext1)] hover:bg-[var(--color-surface1)]"
+            onClick={() => setViewMode("board")}
+            className={`rounded-md px-3 py-1 text-xs font-medium ${
+              viewMode === "board"
+                ? "bg-[var(--color-mauve)] text-[var(--color-crust)]"
+                : "text-[var(--color-subtext1)]"
             }`}
           >
-            Blocked Only
+            Board
           </button>
           <button
             type="button"
-            onClick={handleExportTasksJson}
-            disabled={filteredTasks.length === 0}
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)] disabled:opacity-50"
+            onClick={() => setViewMode("backlog")}
+            className={`rounded-md px-3 py-1 text-xs font-medium ${
+              viewMode === "backlog"
+                ? "bg-[var(--color-mauve)] text-[var(--color-crust)]"
+                : "text-[var(--color-subtext1)]"
+            }`}
           >
-            <Download className="h-3.5 w-3.5 text-[var(--color-sky)]" />
-            JSON ({filteredTasks.length})
+            Backlog
           </button>
-          <button
-            type="button"
-            onClick={handleExportTasksMarkdown}
-            disabled={filteredTasks.length === 0}
-            title="Download filtered tasks as Markdown checklist"
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)] disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5 text-[var(--color-mauve)]" />
-            MD
-          </button>
-          <div className="inline-flex rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode("board")}
-              className={`rounded-md px-3 py-1 text-xs font-medium ${
-                viewMode === "board"
-                  ? "bg-[var(--color-mauve)] text-[var(--color-crust)]"
-                  : "text-[var(--color-subtext1)]"
-              }`}
-            >
-              Board
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("backlog")}
-              className={`rounded-md px-3 py-1 text-xs font-medium ${
-                viewMode === "backlog"
-                  ? "bg-[var(--color-mauve)] text-[var(--color-crust)]"
-                  : "text-[var(--color-subtext1)]"
-              }`}
-            >
-              Backlog
-            </button>
-          </div>
         </div>
       </div>
 

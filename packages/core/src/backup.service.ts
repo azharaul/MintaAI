@@ -12,6 +12,55 @@ import { nowUtc, redactSecret, validatePathWithinRoot } from "@mintaai/shared";
 import { ActivityService } from "./activity.service";
 import { CoreServiceError } from "./errors";
 
+const RETRYABLE_FS_LOCK_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
+
+async function delayMs(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function swapDatabaseFile(
+  src: string,
+  dest: string,
+  maxRenameAttempts = 4,
+): Promise<void> {
+  for (let attempt = 1; attempt <= maxRenameAttempts; attempt += 1) {
+    try {
+      await fs.promises.rename(src, dest);
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code ?? "";
+      if (!RETRYABLE_FS_LOCK_CODES.has(code)) {
+        throw err;
+      }
+      if (attempt < maxRenameAttempts) {
+        await delayMs(40 * attempt);
+      }
+    }
+  }
+  // On Windows, @libsql/client native handles may remain open until GC without FILE_SHARE_DELETE,
+  // preventing MoveFileExW rename while allowing in-place file replacement via copyFile.
+  await fs.promises.copyFile(src, dest);
+  await removeWithWindowsRetry(src, 4).catch(() => {});
+}
+
+async function removeWithWindowsRetry(
+  targetPath: string,
+  maxAttempts = 10,
+): Promise<void> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      await fs.promises.rm(targetPath, { force: true });
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code ?? "";
+      if (!RETRYABLE_FS_LOCK_CODES.has(code) || attempt === maxAttempts) {
+        throw err;
+      }
+      await delayMs(40 * attempt);
+    }
+  }
+}
+
 export interface BackupEntry {
   filename: string;
   sizeBytes: number;
@@ -79,7 +128,9 @@ export class BackupService {
       /*turbopackIgnore: true*/
       backupDir ?? process.env.MINTAAI_BACKUP_DIR ?? "./data/backups",
     );
-    this.configuredLiveDbPath = liveDbPath ? path.resolve(liveDbPath) : undefined;
+    this.configuredLiveDbPath = liveDbPath
+      ? path.resolve(liveDbPath)
+      : undefined;
   }
 
   private assertSafeBackupFilename(filename: string): void {
@@ -130,7 +181,11 @@ export class BackupService {
     const fallbackRaw = (
       process.env.MINTAAI_DB_PATH ?? "./data/mintaai.db"
     ).trim();
-    if (!fallbackRaw || fallbackRaw === ":memory:" || fallbackRaw === "file::memory:") {
+    if (
+      !fallbackRaw ||
+      fallbackRaw === ":memory:" ||
+      fallbackRaw === "file::memory:"
+    ) {
       throw new CoreServiceError(
         "VALIDATION_ERROR",
         "Cannot restore a backup onto an in-memory SQLite database",
@@ -268,7 +323,8 @@ export class BackupService {
     try {
       check = await verifySqliteFileIntegrity(targetPath);
     } catch (err) {
-      const detail = err instanceof Error ? err.message : "corrupted SQLite file";
+      const detail =
+        err instanceof Error ? err.message : "corrupted SQLite file";
       throw new CoreServiceError(
         "VALIDATION_ERROR",
         `Backup file "${filename}" failed SQLite integrity check: ${detail}`,
@@ -296,13 +352,33 @@ export class BackupService {
     // Create a pre-restore safety backup so no live state can ever be lost
     const safetyBackup = await this.createBackup();
 
-    // Best-effort WAL flush before closing handles
+    // Best-effort WAL flush & switch to DELETE journal mode so SQLite removes -wal/-shm cleanly
     await this.db.$client
       .execute("PRAGMA wal_checkpoint(TRUNCATE);")
       .catch(() => {});
+    await this.db.$client
+      .execute("PRAGMA journal_mode = DELETE;")
+      .catch(() => {});
 
-    // Allow caller (e.g. Next.js services singleton) to close live DB connections
-    await options?.beforeSwap?.();
+    // Allow caller (e.g. Next.js services singleton) to close live DB connections;
+    // fall back to closing this instance's client so Windows releases file handles.
+    if (options?.beforeSwap) {
+      await options.beforeSwap();
+    } else {
+      try {
+        this.db.$client.close();
+      } catch {
+        // ignore if already closed
+      }
+    }
+
+    // Remove stale WAL/SHM sidecar files before swapping so Windows releases locks cleanly
+    for (const suffix of ["-wal", "-shm"]) {
+      const sidecarPath = `${liveDbPath}${suffix}`;
+      if (fs.existsSync(sidecarPath)) {
+        await removeWithWindowsRetry(sidecarPath, 4).catch(() => {});
+      }
+    }
 
     const liveDir = path.dirname(liveDbPath);
     await fs.promises.mkdir(liveDir, { recursive: true });
@@ -313,17 +389,17 @@ export class BackupService {
 
     try {
       await fs.promises.copyFile(targetPath, tempSwapPath);
-      await fs.promises.rename(tempSwapPath, liveDbPath);
+      await swapDatabaseFile(tempSwapPath, liveDbPath);
     } catch (err) {
-      await fs.promises.rm(tempSwapPath, { force: true }).catch(() => {});
+      await removeWithWindowsRetry(tempSwapPath, 4).catch(() => {});
       throw err;
     }
 
-    // Remove stale WAL/SHM sidecar files so SQLite opens the restored DB cleanly
+    // Remove any remaining stale WAL/SHM sidecar files so SQLite opens the restored DB cleanly
     for (const suffix of ["-wal", "-shm"]) {
       const sidecarPath = `${liveDbPath}${suffix}`;
       if (fs.existsSync(sidecarPath)) {
-        await fs.promises.rm(sidecarPath, { force: true });
+        await removeWithWindowsRetry(sidecarPath, 4).catch(() => {});
       }
     }
 

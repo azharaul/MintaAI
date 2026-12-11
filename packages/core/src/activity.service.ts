@@ -1,16 +1,17 @@
 import {
+  clearActivityLogs as clearActivityLogsRepo,
   listRecentActivity as listRecentActivityRepo,
   recordActivity as recordActivityRepo,
   type AppDatabase,
   type ListRecentActivityOptions,
-} from '@mintaai/database';
+} from "@mintaai/database";
 import {
   createActivityLogInputSchema,
   generateId,
   type ActivityLog,
   type CreateActivityLogInput,
-} from '@mintaai/shared';
-import { CoreServiceError } from './errors';
+} from "@mintaai/shared";
+import { CoreServiceError } from "./errors";
 
 export class ActivityService {
   constructor(private readonly db: AppDatabase) {}
@@ -19,15 +20,15 @@ export class ActivityService {
     const parsed = createActivityLogInputSchema.safeParse(input);
     if (!parsed.success) {
       throw new CoreServiceError(
-        'VALIDATION_ERROR',
-        'Invalid activity log payload',
+        "VALIDATION_ERROR",
+        "Invalid activity log payload",
         400,
         { issues: parsed.error.issues },
       );
     }
 
     const row = await recordActivityRepo(this.db, {
-      id: generateId('act'),
+      id: generateId("act"),
       projectId: parsed.data.projectId ?? null,
       actorType: parsed.data.actorType,
       actorId: parsed.data.actorId ?? null,
@@ -41,7 +42,14 @@ export class ActivityService {
     return row;
   }
 
-  async listRecent(options: ListRecentActivityOptions = {}): Promise<ActivityLog[]> {
+  async listRecent(
+    options: ListRecentActivityOptions = {},
+  ): Promise<ActivityLog[]> {
     return listRecentActivityRepo(this.db, options);
+  }
+
+  async clear(projectId?: string): Promise<{ deletedCount: number }> {
+    const deletedCount = await clearActivityLogsRepo(this.db, projectId);
+    return { deletedCount };
   }
 }

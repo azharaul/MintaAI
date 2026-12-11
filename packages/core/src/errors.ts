@@ -7,6 +7,7 @@ export type CoreErrorCode =
   | "DEPENDENCY_CYCLE"
   | "PATH_SECURITY_ERROR"
   | "DIRECTORY_NOT_FOUND"
+  | "REQUEST_ABORTED"
   | "INTERNAL_ERROR";
 
 export class CoreServiceError extends Error {

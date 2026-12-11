@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Activity, Download, RotateCw, Search } from "lucide-react";
+import { Activity, Download, RotateCw, Search, Trash2 } from "lucide-react";
 import type { ActivityLog } from "@mintaai/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ export function ActivityClient({
   const [selectedActor, setSelectedActor] = React.useState<string>("");
   const [searchText, setSearchText] = React.useState<string>("");
   const [loading, setLoading] = React.useState(false);
+  const [clearing, setClearing] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
   const projectNames = React.useMemo(
@@ -79,6 +80,34 @@ export function ActivityClient({
       setErrorMsg("Network error while refreshing activity log.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleClearActivity() {
+    const scopeLabel = selectedProjectId
+      ? `proyek "${projectNames.get(selectedProjectId) ?? selectedProjectId}"`
+      : "semua proyek";
+    const confirmed = window.confirm(
+      `Hapus seluruh Activity Log untuk ${scopeLabel}? Tindakan ini tidak bisa dibatalkan.`,
+    );
+    if (!confirmed) return;
+
+    setClearing(true);
+    setErrorMsg(null);
+    try {
+      const qs = selectedProjectId
+        ? `?projectId=${encodeURIComponent(selectedProjectId)}`
+        : "";
+      const res = await fetch(`/api/activity${qs}`, { method: "DELETE" });
+      if (!res.ok) {
+        setErrorMsg(`Failed to clear activity log (HTTP ${res.status}).`);
+        return;
+      }
+      setActivities([]);
+    } catch {
+      setErrorMsg("Network error while clearing activity log.");
+    } finally {
+      setClearing(false);
     }
   }
 
@@ -173,6 +202,19 @@ export function ActivityClient({
           >
             <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
             Refresh
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="md"
+            isLoading={clearing}
+            disabled={activities.length === 0}
+            onClick={() => void handleClearActivity()}
+            title="Hapus semua riwayat Activity Log yang sedang ditampilkan"
+            className="text-[var(--status-danger)] hover:bg-[var(--status-danger)]/10"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Clear Log
           </Button>
         </div>
       </div>

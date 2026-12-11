@@ -483,20 +483,31 @@ export function resolveDatabaseUrl(dbPath?: string): string {
 }
 
 export async function applyPragmas(client: Client): Promise<void> {
-  await client.execute("PRAGMA journal_mode = WAL;");
-  await client.execute("PRAGMA foreign_keys = ON;");
   await client.execute("PRAGMA busy_timeout = 5000;");
+  await client.execute("PRAGMA foreign_keys = ON;");
+  const currentMode = await client.execute("PRAGMA journal_mode;");
+  const modeVal = String(
+    currentMode.rows[0] ? Object.values(currentMode.rows[0])[0] : "",
+  ).toLowerCase();
+  if (modeVal !== "wal") {
+    try {
+      await client.execute("PRAGMA journal_mode = WAL;");
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? "";
+      if (process.platform !== "win32" || code !== "SQLITE_BUSY") {
+        throw err;
+      }
+    }
+  }
 }
 
 export async function ensureSchema(db: AppDatabase): Promise<void> {
-  for (const statement of SCHEMA_DDL_STATEMENTS) {
-    await db.$client.execute(statement);
-  }
+  await db.$client.executeMultiple(SCHEMA_DDL_STATEMENTS.join("\n"));
 }
 
 export async function createDatabase(dbPath?: string): Promise<AppDatabase> {
   const url = resolveDatabaseUrl(dbPath);
-  const client = createClient({ url });
+  const client = createClient({ url, concurrency: 1 });
   await applyPragmas(client);
   const db = drizzle(client, { schema }) as AppDatabase;
   await ensureSchema(db);
@@ -522,7 +533,7 @@ export async function verifySqliteFileIntegrity(
   filePath: string,
 ): Promise<SqliteIntegrityCheckResult> {
   const url = resolveDatabaseUrl(filePath);
-  const client = createClient({ url });
+  const client = createClient({ url, concurrency: 1 });
   try {
     const check = await client.execute("PRAGMA integrity_check;");
     const firstRow = check.rows[0] as Record<string, unknown> | undefined;

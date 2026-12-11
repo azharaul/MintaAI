@@ -3,12 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronRight, Keyboard, Menu, Search } from "lucide-react";
+import { ChevronRight, Keyboard, Menu, Moon, Search, Sun } from "lucide-react";
 import { Sidebar } from "./sidebar";
 import { CommandPalette } from "./command-palette";
 import { ShortcutsModal } from "./shortcuts-modal";
 
 const SIDEBAR_STORAGE_KEY = "mintaai.sidebar.collapsed";
+const THEME_STORAGE_KEY = "mintaai.theme";
 
 const GO_TO_ROUTES: Record<string, string> = {
   o: "/",
@@ -64,6 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
   const [collapsed, setCollapsed] = React.useState(false);
+  const [theme, setTheme] = React.useState<"light" | "dark">("light");
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
@@ -77,11 +79,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         if (saved === "true") {
           setCollapsed(true);
         }
+        const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (savedTheme === "dark") {
+          setTheme("dark");
+          document.documentElement.setAttribute("data-theme", "dark");
+          document.documentElement.classList.add("dark");
+        } else {
+          setTheme("light");
+          document.documentElement.removeAttribute("data-theme");
+          document.documentElement.classList.remove("dark");
+        }
       } catch {
         // Ignore storage access errors in restricted contexts
       }
     });
     return () => window.cancelAnimationFrame(id);
+  }, []);
+
+  const handleToggleTheme = React.useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "light" ? "dark" : "light";
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage access errors
+      }
+      if (next === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+        document.documentElement.classList.remove("dark");
+      }
+      return next;
+    });
   }, []);
 
   const handleToggleCollapse = React.useCallback(() => {
@@ -237,6 +268,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              aria-label={
+                theme === "light"
+                  ? "Switch to dark theme"
+                  : "Switch to light theme"
+              }
+              title={
+                theme === "light"
+                  ? "Switch to clean Slate dark theme"
+                  : "Switch to Crisp Paper Slate light theme"
+              }
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)] transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-standard)]"
+            >
+              {theme === "light" ? (
+                <Moon
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              ) : (
+                <Sun
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => setShortcutsOpen(true)}

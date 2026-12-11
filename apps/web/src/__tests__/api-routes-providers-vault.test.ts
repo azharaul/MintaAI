@@ -32,12 +32,11 @@ import {
   POST as createNote,
 } from "@/app/api/knowledge/notes/route";
 import { GET as searchKnowledge } from "@/app/api/knowledge/search/route";
-import {
-  GET as listSkills,
-  POST as createSkill,
-} from "@/app/api/skills/route";
+import { GET as listSkills, POST as createSkill } from "@/app/api/skills/route";
 import { POST as exportSkill } from "@/app/api/skills/[id]/export/route";
 import { DELETE as deleteSkill } from "@/app/api/skills/[id]/route";
+import { GET as browseDirs } from "@/app/api/system/browse-dirs/route";
+import { POST as pickFolder } from "@/app/api/system/pick-folder/route";
 import { resetServices } from "@/lib/server/services";
 
 describe("API Route Handlers (providers, chat threads, workflows, git inspect, vault/knowledge, skills export)", () => {
@@ -64,7 +63,16 @@ describe("API Route Handlers (providers, chat threads, workflows, git inspect, v
     } else {
       process.env.MINTAAI_DB_PATH = prevDbPath;
     }
-    fs.rmSync(tempDir, { recursive: true, force: true });
+    try {
+      fs.rmSync(tempDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 50,
+      });
+    } catch {
+      // ignore Windows SQLite handle cleanup race
+    }
   });
 
   async function seedProject(name = "Wave11 Test Project") {
@@ -282,9 +290,7 @@ describe("API Route Handlers (providers, chat threads, workflows, git inspect, v
     expect(vaultPutRes.status).toBe(200);
 
     const vaultGetRes = await getVault(
-      new NextRequest(
-        `http://127.0.0.1:3000/api/projects/${project.id}/vault`,
-      ),
+      new NextRequest(`http://127.0.0.1:3000/api/projects/${project.id}/vault`),
       { params: Promise.resolve({ id: project.id }) },
     );
     expect(vaultGetRes.status).toBe(200);
@@ -327,9 +333,9 @@ describe("API Route Handlers (providers, chat threads, workflows, git inspect, v
     const notesBody = (await notesRes.json()) as {
       notes: Array<{ title: string }>;
     };
-    expect(notesBody.notes.some((n) => n.title === "SQLite WAL Continuity")).toBe(
-      true,
-    );
+    expect(
+      notesBody.notes.some((n) => n.title === "SQLite WAL Continuity"),
+    ).toBe(true);
 
     const normalSearchRes = await searchKnowledge(
       new NextRequest(
@@ -429,5 +435,47 @@ describe("API Route Handlers (providers, chat threads, workflows, git inspect, v
     expect(delRes.status).toBe(200);
     const deleted = (await delRes.json()) as { deleted: boolean };
     expect(deleted.deleted).toBe(true);
+  });
+
+  it("blocks SSRF metadata provider URLs, mixed-slash UNC/ADS browse-dirs paths, and non-object pick-folder JSON", async () => {
+    const ssrfRes = await createProvider(
+      new NextRequest("http://127.0.0.1:3000/api/providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "SSRF Test",
+          kind: "openai_compatible",
+          baseUrl: "http://metadata.google.internal./v1",
+          defaultModel: "mock",
+        }),
+      }),
+    );
+    expect(ssrfRes.status).toBe(400);
+
+    for (const badPath of [
+      "/\\attacker.local\\share",
+      "\\/attacker.local/share",
+      "C:\\Temp\\file.txt:ads",
+    ]) {
+      const browseRes = await browseDirs(
+        new NextRequest(
+          `http://127.0.0.1:3000/api/system/browse-dirs?path=${encodeURIComponent(badPath)}`,
+        ),
+      );
+      expect(browseRes.status).toBe(400);
+    }
+
+    for (const badJson of ["null", "[]", '"string"']) {
+      const pickRes = await pickFolder(
+        new NextRequest("http://127.0.0.1:3000/api/system/pick-folder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: badJson,
+        }),
+      );
+      expect(pickRes.status).toBe(400);
+      const body = (await pickRes.json()) as { code: string };
+      expect(body.code).toBe("INVALID_JSON");
+    }
   });
 });

@@ -1,5 +1,5 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: catppuccin-mocha (by request) · states: 8 · contrast: pass · v2.0.0 */
-/* Critique: Compact Catppuccin Mocha developer workspace; Mauve accent reserved for primary actions and focus; tabular-nums tables before cards. */
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: crisp-paper-slate (light default + clean slate dark) · states: 8 · contrast: pass · v2.0.0 */
+/* Critique: Crisp Paper Slate light developer workspace inspired by Linear & Vercel; Indigo-600 accent reserved for primary actions and focus; tabular-nums tables before cards. */
 /* Waivers: none */
 
 @import "tailwindcss";

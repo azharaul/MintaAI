@@ -2,7 +2,7 @@
 
 > Authoritative design system for **MintaAI** — a desktop-first, keyboard-first local developer workspace for managing, planning, coordinating, and verifying AI-assisted software development projects.
 >
-> **Scope:** Hallmark v2.0.0 **App Screen** (`shape: app screen`) · **Genre:** `modern-minimal` (developer tool) · **Theme:** Custom **Catppuccin Mocha**
+> **Scope:** Hallmark v2.0.0 **App Screen** (`shape: app screen`) · **Genre:** `modern-minimal` (developer tool) · **Theme:** **Crisp Paper Slate** (Light default + Clean Slate Dark toggle)
 > **Stack:** Next.js (App Router) · Tailwind CSS · `shadcn/ui` · Lucide Icons
 
 ---
@@ -20,43 +20,45 @@ MintaAI is a functional developer workspace inspired by **Zed**, **Obsidian**, *
 
 ---
 
-## 2. Color Tokens (Catppuccin Mocha)
+## 2. Color Tokens (Crisp Paper Slate Light + Clean Slate Dark)
 
-All colors MUST be consumed via CSS custom properties declared in `:root` (or a future theme block such as `[data-theme="catppuccin-latte"]` for light mode). **No literal hex, RGB, or HSL color values are permitted outside the token block.**
+All colors MUST be consumed via CSS custom properties declared in `:root` (Crisp Paper Slate Light default) and `[data-theme="dark"]` (Clean Slate Dark toggle, persisted via `localStorage` key `mintaai.theme`). **No literal hex, RGB, or HSL color values are permitted outside the token block.**
 
-### `:root` Token Definition
+### `:root` Token Definition (Light Default)
 
 ```css
 :root {
-  /* === Catppuccin Mocha Core Surfaces === */
-  --bg-crust: #11111b;      /* App chrome frame, deepest recess, command palette backdrop */
-  --bg-mantle: #181825;     /* Sidebar, secondary panels, table headers, code/log wells */
-  --bg-base: #1e1e2e;       /* Primary workspace canvas */
-  --surface-0: #313244;     /* Elevated containers, inputs, default control fills, subtle dividers */
-  --surface-1: #45475a;     /* Hover states, active row highlights, stronger borders */
-  --surface-2: #585b70;     /* Muted borders, scrollbar thumbs, disabled control borders */
+  color-scheme: light;
 
-  /* === Typography & Foreground === */
-  --text-primary: #cdd6f4;  /* Primary body text, headings, active nav items */
-  --text-subtext: #a6adc8;  /* Secondary labels, metadata, timestamps, placeholders */
-  --text-muted: #585b70;    /* Disabled text, subtle line numbers (verify contrast on interactive elements) */
+  /* === Crisp Paper Slate Light Core Surfaces === */
+  --bg-crust: #ffffff; /* Primary elevated chrome & popovers */
+  --bg-mantle: #f8fafc; /* Sidebar, secondary panels, table headers, code/log wells */
+  --bg-base: #ffffff; /* Primary workspace canvas */
+  --surface-0: #f1f5f9; /* Default control fills, inputs, subtle dividers */
+  --surface-1: #e2e8f0; /* Crisp 1px borders, hover states, active row highlights */
+  --surface-2: #cbd5e1; /* Muted borders, scrollbar thumbs, disabled control borders */
 
-  /* === Accents === */
-  --accent-primary: #cba6f7;    /* Mauve: primary CTA, active selection, focus ring, current route */
-  --accent-secondary: #b4befe;  /* Lavender: secondary highlights, links, keyboard shortcut badges */
-  --accent-info: #89b4fa;       /* Blue: informational states, active links, running indicators */
+  /* === Typography & Foreground (WCAG AA/AAA on light canvas) === */
+  --text-primary: #0f172a; /* Primary body text, headings, active nav items */
+  --text-subtext: #475569; /* Secondary labels, metadata, timestamps, placeholders */
+  --text-muted: #64748b; /* Muted helper text & subtle line numbers */
+
+  /* === Precision Accents === */
+  --accent-primary: #4f46e5; /* Indigo-600: primary CTA, active selection, focus ring */
+  --accent-secondary: #4338ca; /* Indigo-700: hover/secondary highlights */
+  --accent-info: #2563eb; /* Blue-600: informational states, links, running indicators */
 
   /* === Semantic Status === */
-  --status-success: #a6e3a1;    /* Green: passed checks, verified evidence, completed tasks */
-  --status-warning: #f9e2af;    /* Yellow: pending review, warnings, partial states */
-  --status-danger: #f38ba8;     /* Red: errors, failed checks, destructive actions */
+  --status-success: #15803d; /* Green-700: passed checks, verified evidence, completed tasks */
+  --status-warning: #b45309; /* Amber-700: pending review, warnings, partial states */
+  --status-danger: #dc2626; /* Red-600: errors, failed checks, destructive actions */
 
   /* === Semantic Surface Mappings (shadcn/ui & Tailwind bridge) === */
   --background: var(--bg-base);
   --foreground: var(--text-primary);
   --card: var(--bg-mantle);
   --card-foreground: var(--text-primary);
-  --popover: var(--bg-mantle);
+  --popover: var(--bg-crust);
   --popover-foreground: var(--text-primary);
   --primary: var(--accent-primary);
   --primary-foreground: var(--bg-crust);
@@ -68,7 +70,7 @@ All colors MUST be consumed via CSS custom properties declared in `:root` (or a 
   --accent-foreground: var(--text-primary);
   --destructive: var(--status-danger);
   --destructive-foreground: var(--bg-crust);
-  --border: var(--surface-0);
+  --border: var(--surface-1);
   --input: var(--surface-0);
   --ring: var(--accent-primary);
 }
@@ -76,9 +78,9 @@ All colors MUST be consumed via CSS custom properties declared in `:root` (or a 
 
 ### Usage Constraints
 
-- **No Purple-to-Blue Gradients:** Never use gradients across Mauve, Lavender, and Blue. Keep surfaces flat and separated by `1px solid var(--border)` or crisp tonal steps (`Crust -> Mantle -> Base -> Surface 0`).
+- **No Gradients:** Never use gradients across accent or background surfaces. Keep surfaces flat and separated by `1px solid var(--border)` or crisp tonal steps (`#ffffff -> #f8fafc -> #f1f5f9`).
 - **No Excessive Glassmorphism:** Avoid `backdrop-filter: blur()` on main panels. Use solid `--bg-mantle` or `--bg-crust` with `1px` borders (`--surface-1`).
-- **Light Mode Readiness:** Future light mode (e.g., Catppuccin Latte) must swap only `:root` / `[data-theme]` token values without modifying component styles.
+- **Theme Switching:** `[data-theme="dark"]` swaps only CSS token values (Slate/Zinc `#09090b`/`#0f172a` surfaces with `#818cf8` Indigo-400 accent) without modifying component styles.
 
 ---
 
@@ -88,21 +90,25 @@ MintaAI uses a two-family system tuned for dense technical reading and code/arti
 
 ```css
 :root {
-  --font-sans: var(--font-geist-sans), "Geist", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: var(--font-geist-mono), "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans:
+    var(--font-geist-sans), "Geist", "Inter", -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --font-mono:
+    var(--font-geist-mono), "Geist Mono", "JetBrains Mono", ui-monospace,
+    SFMono-Regular, monospace;
 }
 ```
 
 ### Fixed App-Screen Type Scale (Ratio `1.125`–`1.2`, No Fluid Marketing Heads)
 
-| Token | Size | Line Height | Weight | Usage |
-| --- | --- | --- | --- | --- |
-| `--text-xs` | `12px` (`0.75rem`) | `16px` (`1.33`) | `400` / `500` | Captions, table headers, badges, keyboard hints, timestamps |
-| `--text-sm` | `13px` (`0.8125rem`) | `20px` (`1.54`) | `400` / `500` | Compact controls, sidebar items, dense table cells, form labels |
-| `--text-base` | `14px` (`0.875rem`) | `20px` (`1.43`) | `400` / `500` | Default workspace body copy, descriptions, markdown prose |
-| `--text-md` | `16px` (`1rem`) | `24px` (`1.5`) | `600` | Section headers, panel titles, modal/drawer titles |
-| `--text-lg` | `18px` (`1.125rem`) | `26px` (`1.44`) | `600` | View/page title (`h1` inside app shell) |
-| `--text-xl` | `20px` (`1.25rem`) | `28px` (`1.4`) | `600` | Numeric KPI figures (paired with `font-variant-numeric: tabular-nums`) |
+| Token         | Size                 | Line Height     | Weight        | Usage                                                                  |
+| ------------- | -------------------- | --------------- | ------------- | ---------------------------------------------------------------------- |
+| `--text-xs`   | `12px` (`0.75rem`)   | `16px` (`1.33`) | `400` / `500` | Captions, table headers, badges, keyboard hints, timestamps            |
+| `--text-sm`   | `13px` (`0.8125rem`) | `20px` (`1.54`) | `400` / `500` | Compact controls, sidebar items, dense table cells, form labels        |
+| `--text-base` | `14px` (`0.875rem`)  | `20px` (`1.43`) | `400` / `500` | Default workspace body copy, descriptions, markdown prose              |
+| `--text-md`   | `16px` (`1rem`)      | `24px` (`1.5`)  | `600`         | Section headers, panel titles, modal/drawer titles                     |
+| `--text-lg`   | `18px` (`1.125rem`)  | `26px` (`1.44`) | `600`         | View/page title (`h1` inside app shell)                                |
+| `--text-xl`   | `20px` (`1.25rem`)   | `28px` (`1.4`)  | `600`         | Numeric KPI figures (paired with `font-variant-numeric: tabular-nums`) |
 
 ### Strict Typographic Rules (Hallmark Floor)
 
@@ -120,13 +126,13 @@ All spacing, padding, gaps, and layout dimensions strictly follow a **4px base g
 
 ```css
 :root {
-  --space-1: 4px;   /* Tight icon-to-label gaps, badge padding */
-  --space-2: 8px;   /* Compact control gaps, inline button spacing */
-  --space-3: 12px;  /* Input horizontal padding, table cell padding, compact card padding */
-  --space-4: 16px;  /* Standard panel padding, section gap, form field spacing */
-  --space-5: 20px;  /* Toolbar/header vertical rhythm */
-  --space-6: 24px;  /* Major section separation within a workspace view */
-  --space-8: 32px;  /* Page-level outer padding on desktop */
+  --space-1: 4px; /* Tight icon-to-label gaps, badge padding */
+  --space-2: 8px; /* Compact control gaps, inline button spacing */
+  --space-3: 12px; /* Input horizontal padding, table cell padding, compact card padding */
+  --space-4: 16px; /* Standard panel padding, section gap, form field spacing */
+  --space-5: 20px; /* Toolbar/header vertical rhythm */
+  --space-6: 24px; /* Major section separation within a workspace view */
+  --space-8: 32px; /* Page-level outer padding on desktop */
 }
 ```
 
@@ -140,9 +146,9 @@ Use a **compact, technical radius scale** (`4px–8px`). Avoid pill-heavy or ove
 
 ```css
 :root {
-  --radius-sm: 4px;   /* Badges, kbd hints, checkboxes, tight code blocks */
-  --radius-md: 6px;   /* Buttons, inputs, select triggers, nav items, tooltips */
-  --radius-lg: 8px;   /* Panels, tables, command palette, dialogs, drawers */
+  --radius-sm: 4px; /* Badges, kbd hints, checkboxes, tight code blocks */
+  --radius-md: 6px; /* Buttons, inputs, select triggers, nav items, tooltips */
+  --radius-lg: 8px; /* Panels, tables, command palette, dialogs, drawers */
   --radius-full: 9999px; /* Avatars or circular spinner indicators only */
 }
 ```
@@ -258,8 +264,8 @@ MintaAI
 ### 4 Required Data Region States (Every Async View/Panel)
 
 1. **Loading:** Structural **skeleton** matching the exact shape of the incoming table rows or panels (using `--surface-0` shimmer/pulse, never a generic centered spinner alone).
-2. **Empty:** Clear explanation of what belongs in the region + **one** primary action button to populate it (e.g., *"No decisions recorded yet. Log your first ADR."*).
-3. **Error:** Honest statement of what failed + actionable recovery control (e.g., *"Failed to load project tasks."* + **Retry** button).
+2. **Empty:** Clear explanation of what belongs in the region + **one** primary action button to populate it (e.g., _"No decisions recorded yet. Log your first ADR."_).
+3. **Error:** Honest statement of what failed + actionable recovery control (e.g., _"Failed to load project tasks."_ + **Retry** button).
 4. **Populated:** Full real data rendered cleanly with tabular numerals and working filters.
 
 ---
@@ -270,8 +276,8 @@ Motion is strictly **functional state feedback**, never decorative choreography.
 
 ```css
 :root {
-  --dur-micro: 100ms;  /* Hover, focus, active press, toggle switches */
-  --dur-short: 180ms;  /* Sidebar collapse, dropdowns, drawer slide, command palette */
+  --dur-micro: 100ms; /* Hover, focus, active press, toggle switches */
+  --dur-short: 180ms; /* Sidebar collapse, dropdowns, drawer slide, command palette */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
 ```
@@ -283,7 +289,9 @@ Motion is strictly **functional state feedback**, never decorative choreography.
 - **Reduced Motion Fallback:** Mandatory global rule:
   ```css
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -308,10 +316,10 @@ Motion is strictly **functional state feedback**, never decorative choreography.
 
 MintaAI is **desktop-first** (`1280px–1920px+`), scaling down cleanly to tablet and narrow viewports without losing functionality:
 
-| Breakpoint | Behavior |
-| --- | --- |
-| `>= 1280px` (Desktop) | Expanded sidebar (`240px`), full multi-column tables, optional right inspector panel (`320px–380px`). |
-| `960px–1279px` (`60rem–79.9rem`) | Sidebar defaults to collapsed (`56px` icon rail) or user-toggled; inspector overlays as a slide-over drawer. |
+| Breakpoint                           | Behavior                                                                                                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `>= 1280px` (Desktop)                | Expanded sidebar (`240px`), full multi-column tables, optional right inspector panel (`320px–380px`).                                                            |
+| `960px–1279px` (`60rem–79.9rem`)     | Sidebar defaults to collapsed (`56px` icon rail) or user-toggled; inspector overlays as a slide-over drawer.                                                     |
 | `< 960px` (`< 60rem`, Tablet/Mobile) | Sidebar collapses into top-bar drawer menu; horizontal tables wrap inside `overflow-x: auto` containers with sticky first column; split panels stack vertically. |
 
 ---
@@ -336,14 +344,14 @@ MintaAI is **desktop-first** (`1280px–1920px+`), scaling down cleanly to table
 
 MintaAI is built for keyboard-first navigation:
 
-| Shortcut | Action |
-| --- | --- |
-| `Ctrl/Cmd + K` | Open / close Command Palette |
-| `Ctrl/Cmd + B` | Toggle collapsible sidebar |
-| `Esc` | Close active popover, drawer, command palette, or cancel inline edit |
-| `J` / `K` or `↑` / `↓` | Navigate rows in task lists, tables, and command palette |
-| `Enter` | Open selected item or confirm focused action |
-| `/` | Focus view-level search/filter input (when not typing in an input) |
+| Shortcut               | Action                                                               |
+| ---------------------- | -------------------------------------------------------------------- |
+| `Ctrl/Cmd + K`         | Open / close Command Palette                                         |
+| `Ctrl/Cmd + B`         | Toggle collapsible sidebar                                           |
+| `Esc`                  | Close active popover, drawer, command palette, or cancel inline edit |
+| `J` / `K` or `↑` / `↓` | Navigate rows in task lists, tables, and command palette             |
+| `Enter`                | Open selected item or confirm focused action                         |
+| `/`                    | Focus view-level search/filter input (when not typing in an input)   |
 
 All custom keyboard shortcuts must ignore events when focus is inside `<input>`, `<textarea>`, or `[contenteditable="true"]` (except `Esc` and `Ctrl/Cmd+K`).
 

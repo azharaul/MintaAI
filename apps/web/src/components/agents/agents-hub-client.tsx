@@ -445,9 +445,32 @@ export function AgentsHubClient({
           Agents, Skills &amp; MCP Runtime
         </h1>
         <p className="mt-1 text-sm text-[var(--color-subtext0)]">
-          Coordinate Zed and MCP agent sessions, manage reusable Agent Skills,
-          and inspect the live JSON-RPC 2.0 MCP endpoint.
+          Optional control center for connecting external coding agents (like
+          Zed) to MintaAI. You don&apos;t need to fill anything here to use AI
+          Planner.
         </p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3 text-xs text-[var(--color-subtext0)]">
+          <div className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-2">
+            <span className="font-semibold text-[var(--color-text)]">
+              Agent Sessions:
+            </span>{" "}
+            Live status log of coding agents currently working on your tasks.
+          </div>
+          <div className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-2">
+            <span className="font-semibold text-[var(--color-text)]">
+              Skills Registry:
+            </span>{" "}
+            Optional reusable SOP checklists (exported as <code>SKILL.md</code>)
+            so coding agents follow your exact habits.
+          </div>
+          <div className="rounded-lg border border-[var(--color-surface1)] bg-[var(--color-mantle)] px-3 py-2">
+            <span className="font-semibold text-[var(--color-text)]">
+              MCP Bridge:
+            </span>{" "}
+            Local URL that lets Zed read your specs, tasks, and vault
+            automatically.
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-[var(--color-surface1)] pb-3">

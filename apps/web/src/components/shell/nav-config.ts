@@ -49,7 +49,8 @@ export const WORKSPACE_NAV_ITEMS: NavItem[] = [
     label: "AI Planner",
     href: "/planner",
     icon: Sparkles,
-    description: "AI Product Planner, draft specs, and project-aware chat",
+    description:
+      "Grill-Me idea interview, step-by-step PRD/spec checklist, and project chat",
   },
   {
     id: "knowledge",
@@ -90,13 +91,23 @@ export const WORKSPACE_NAV_ITEMS: NavItem[] = [
   },
 ];
 
+export type ProjectSubNavGroup = "Plan" | "Build" | "Knowledge & Proof";
+
 export interface ProjectSubNavItem {
   id: string;
   label: string;
   segment: string;
   icon: LucideIcon;
+  group: ProjectSubNavGroup;
   plannedPhase?: string;
+  description?: string;
 }
+
+export const PROJECT_SUB_NAV_GROUPS: ProjectSubNavGroup[] = [
+  "Plan",
+  "Build",
+  "Knowledge & Proof",
+];
 
 export const PROJECT_SUB_NAV_ITEMS: ProjectSubNavItem[] = [
   {
@@ -104,60 +115,80 @@ export const PROJECT_SUB_NAV_ITEMS: ProjectSubNavItem[] = [
     label: "Overview",
     segment: "",
     icon: LayoutDashboard,
+    group: "Plan",
+    description: "Project summary, document checklist, folders, and Git repos",
   },
   {
     id: "requirements",
     label: "Requirements",
     segment: "/requirements",
     icon: FileText,
+    group: "Plan",
+    description: "Functional and non-functional requirements specs",
   },
   {
     id: "architecture",
     label: "Architecture",
     segment: "/architecture",
     icon: Layers,
+    group: "Plan",
+    description: "System design, data boundaries, and technical specs",
   },
   {
     id: "ui-ux",
     label: "UI/UX",
     segment: "/ui-ux",
     icon: Palette,
-  },
-  {
-    id: "tasks",
-    label: "Tasks",
-    segment: "/tasks",
-    icon: CheckSquare,
+    group: "Plan",
+    description: "Interface design guidelines and user flow documents",
   },
   {
     id: "roadmap",
     label: "Roadmap",
     segment: "/roadmap",
     icon: Compass,
+    group: "Plan",
+    description: "Phased milestones and delivery timeline",
   },
   {
-    id: "decisions",
-    label: "Decisions",
-    segment: "/decisions",
-    icon: Scale,
-  },
-  {
-    id: "memory",
-    label: "Memory",
-    segment: "/memory",
-    icon: Cpu,
-  },
-  {
-    id: "evidence",
-    label: "Evidence",
-    segment: "/evidence",
-    icon: ShieldCheck,
+    id: "tasks",
+    label: "Tasks",
+    segment: "/tasks",
+    icon: CheckSquare,
+    group: "Build",
+    description: "Track implementation tasks, priorities, and blockers",
   },
   {
     id: "workflow",
     label: "Workflow",
     segment: "/workflow",
     icon: Workflow,
+    group: "Build",
+    description: "Git checkpoints, handovers, and release readiness",
+  },
+  {
+    id: "decisions",
+    label: "Decisions",
+    segment: "/decisions",
+    icon: Scale,
+    group: "Knowledge & Proof",
+    description: "Architecture Decision Records (ADRs) and key trade-offs",
+  },
+  {
+    id: "memory",
+    label: "Memory",
+    segment: "/memory",
+    icon: Cpu,
+    group: "Knowledge & Proof",
+    description: "Verified facts and rules shared with coding agents",
+  },
+  {
+    id: "evidence",
+    label: "Evidence",
+    segment: "/evidence",
+    icon: ShieldCheck,
+    group: "Knowledge & Proof",
+    description: "Verification checklist, test proofs, and Zed handover",
   },
 ];
 

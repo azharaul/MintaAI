@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -12,9 +13,11 @@ import {
   Plus,
   Save,
   Search,
+  Sparkles,
   Star,
   Terminal,
   Trash2,
+  X,
 } from "lucide-react";
 import type { ProjectWithRepositories } from "@mintaai/core";
 import type { ActivityLog, GitRepoInfo, ProjectStatus } from "@mintaai/shared";
@@ -27,6 +30,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { FolderPickerInput } from "@/components/ui/folder-picker-input";
 import { Input } from "@/components/ui/input";
 import { ErrorState } from "@/components/ui/state-views";
 
@@ -48,6 +52,7 @@ export function ProjectDetailClient({
   initialProject: ProjectWithRepositories;
   initialActivity: ActivityLog[];
 }) {
+  const router = useRouter();
   const [project, setProject] = React.useState(initialProject);
   const [activities, setActivities] = React.useState(initialActivity);
 
@@ -74,6 +79,45 @@ export function ProjectDetailClient({
 
   const [error, setError] = React.useState<string | null>(null);
   const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = React.useState(false);
+  const [deletingProject, setDeletingProject] = React.useState(false);
+
+  async function handleDeleteProjectPermanently() {
+    setDeletingProject(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}?permanent=true`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.message ?? "Failed to delete project");
+        setDeletingProject(false);
+        return;
+      }
+      try {
+        window.localStorage.removeItem(
+          `mintaai.planner.session.v1.${project.id}`,
+        );
+        window.localStorage.removeItem(
+          `mintaai.planner.session.v1.${project.id}::ui_ux`,
+        );
+        if (
+          window.localStorage.getItem("mintaai.planner.lastProjectId") ===
+          project.id
+        ) {
+          window.localStorage.removeItem("mintaai.planner.lastProjectId");
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      router.push("/projects");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete project");
+      setDeletingProject(false);
+    }
+  }
 
   async function handleCopy(key: string, value: string) {
     try {
@@ -249,64 +293,87 @@ export function ProjectDetailClient({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => handleCopy("project-id", project.id)}
-            title={`Copy project ID: ${project.id}`}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/planner?projectId=${project.id}`}
+            title="Start a Grill-Me interview or generate PRD, requirements, architecture, and roadmap"
           >
-            {copiedKey === "project-id" ? (
-              <Check
-                className="h-3.5 w-3.5 text-[var(--status-success)]"
-                aria-hidden="true"
-              />
-            ) : (
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            {copiedKey === "project-id" ? "Copied ID" : "Copy ID"}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              handleCopy("cli-context", `npx pnpm cli context ${project.id}`)
-            }
-            title={`Copy CLI command: npx pnpm cli context ${project.id}`}
-          >
-            {copiedKey === "cli-context" ? (
-              <Check
-                className="h-3.5 w-3.5 text-[var(--status-success)]"
-                aria-hidden="true"
-              />
-            ) : (
-              <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            {copiedKey === "cli-context" ? "Copied CLI" : "Copy CLI Cmd"}
-          </Button>
-          {project.localWorkspacePath ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() =>
-                handleCopy("workspace-path", project.localWorkspacePath ?? "")
-              }
-              title={`Copy workspace path: ${project.localWorkspacePath}`}
-            >
-              {copiedKey === "workspace-path" ? (
-                <Check
-                  className="h-3.5 w-3.5 text-[var(--status-success)]"
-                  aria-hidden="true"
-                />
-              ) : (
-                <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              {copiedKey === "workspace-path" ? "Copied Path" : "Copy Path"}
+            <Button type="button" variant="primary" size="sm">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Plan with AI
             </Button>
-          ) : null}
+          </Link>
+          <details className="relative">
+            <summary
+              className="flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-3 text-[length:var(--text-xs)] font-medium text-[var(--text-primary)] hover:bg-[var(--surface-1)]"
+              title="Copy developer identifiers, CLI commands, or folder paths"
+            >
+              <Terminal
+                className="h-3.5 w-3.5 text-[var(--text-subtext)]"
+                aria-hidden="true"
+              />
+              Developer Copy ▾
+            </summary>
+            <div className="absolute right-0 z-20 mt-1 flex w-52 flex-col gap-1 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] p-1.5 shadow-lg">
+              <button
+                type="button"
+                onClick={() => handleCopy("project-id", project.id)}
+                title={`Copy internal project ID: ${project.id}`}
+                className="flex items-center gap-2 rounded px-2.5 py-1.5 text-left text-[length:var(--text-xs)] text-[var(--text-primary)] hover:bg-[var(--surface-0)]"
+              >
+                {copiedKey === "project-id" ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-[var(--text-subtext)]" />
+                )}
+                {copiedKey === "project-id"
+                  ? "Copied Project ID"
+                  : "Copy Project ID"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleCopy(
+                    "cli-context",
+                    `npx pnpm cli context ${project.id}`,
+                  )
+                }
+                title={`Copy terminal command: npx pnpm cli context ${project.id}`}
+                className="flex items-center gap-2 rounded px-2.5 py-1.5 text-left text-[length:var(--text-xs)] text-[var(--text-primary)] hover:bg-[var(--surface-0)]"
+              >
+                {copiedKey === "cli-context" ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                ) : (
+                  <Terminal className="h-3.5 w-3.5 text-[var(--text-subtext)]" />
+                )}
+                {copiedKey === "cli-context"
+                  ? "Copied CLI Command"
+                  : "Copy CLI Command"}
+              </button>
+              {project.localWorkspacePath ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleCopy(
+                      "workspace-path",
+                      project.localWorkspacePath ?? "",
+                    )
+                  }
+                  title={`Copy local folder path: ${project.localWorkspacePath}`}
+                  className="flex items-center gap-2 rounded px-2.5 py-1.5 text-left text-[length:var(--text-xs)] text-[var(--text-primary)] hover:bg-[var(--surface-0)]"
+                >
+                  {copiedKey === "workspace-path" ? (
+                    <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                  ) : (
+                    <FolderOpen className="h-3.5 w-3.5 text-[var(--text-subtext)]" />
+                  )}
+                  {copiedKey === "workspace-path"
+                    ? "Copied Folder Path"
+                    : "Copy Folder Path"}
+                </button>
+              ) : null}
+            </div>
+          </details>
         </div>
       </div>
 
@@ -365,20 +432,30 @@ export function ProjectDetailClient({
                   />
                 </label>
 
-                <label className="flex flex-col gap-1.5 sm:col-span-2">
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
                   <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
                     Local Workspace Directory
                   </span>
-                  <Input
+                  <FolderPickerInput
                     value={localWorkspacePath}
-                    onChange={(e) => setLocalWorkspacePath(e.target.value)}
-                    placeholder="Absolute path to local folder"
-                    className="font-mono"
+                    onChange={setLocalWorkspacePath}
+                    title="Select Project Workspace Folder"
+                    placeholder="Click Browse... to choose a folder on your computer"
                   />
-                </label>
+                </div>
 
-                <div className="flex items-center justify-between gap-2 sm:col-span-2">
-                  <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
+                  <div className="flex items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmDeleteOpen(true)}
+                      className="text-[var(--status-danger)] hover:bg-[var(--status-danger)]/10 hover:text-[var(--status-danger)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Delete Permanently
+                    </Button>
                     {saveSuccess ? (
                       <span className="inline-flex items-center gap-1.5 text-[length:var(--text-xs)] text-[var(--status-success)]">
                         <CheckCircle2
@@ -402,6 +479,76 @@ export function ProjectDetailClient({
               </form>
             </CardContent>
           </Card>
+
+          {confirmDeleteOpen ? (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="delete-detail-project-title"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+            >
+              <div className="w-full max-w-md rounded-[var(--radius-lg)] border border-[var(--status-danger)]/40 bg-[var(--bg-mantle)] p-5 shadow-xl">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Trash2
+                      className="h-4 w-4 text-[var(--status-danger)]"
+                      aria-hidden="true"
+                    />
+                    <h2
+                      id="delete-detail-project-title"
+                      className="text-[length:var(--text-base)] font-semibold text-[var(--text-primary)]"
+                    >
+                      Delete &ldquo;{project.name}&rdquo; permanently?
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={deletingProject}
+                    onClick={() => setConfirmDeleteOpen(false)}
+                    aria-label="Close confirmation"
+                    className="rounded p-1 text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)] disabled:opacity-50"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <p className="mt-3 text-[length:var(--text-xs)] leading-relaxed text-[var(--text-subtext)]">
+                  This permanently removes the project and all of its MintaAI
+                  records (specs, tasks, milestones, ADRs, memories, chat
+                  history, and workflow checkpoints) from the local SQLite
+                  database. This cannot be undone.
+                </p>
+                <p className="mt-2 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] px-3 py-2 text-[11px] text-[var(--text-subtext)]">
+                  Your local source code folder and Obsidian Vault files on disk
+                  will{" "}
+                  <strong className="text-[var(--text-primary)]">not</strong> be
+                  deleted.
+                </p>
+
+                <div className="mt-5 flex items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={deletingProject}
+                    onClick={() => setConfirmDeleteOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    isLoading={deletingProject}
+                    onClick={() => void handleDeleteProjectPermanently()}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Delete Permanently
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           <Card>
             <CardHeader>
@@ -506,19 +653,23 @@ export function ProjectDetailClient({
                   Associate Local Repository
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="sm:col-span-2 flex gap-2">
-                    <Input
+                  <div className="sm:col-span-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <FolderPickerInput
                       required
                       value={repoPath}
-                      onChange={(e) => setRepoPath(e.target.value)}
-                      placeholder="e.g. /path/to/repo"
-                      className="font-mono"
+                      onChange={setRepoPath}
+                      title="Select Local Git Repository Folder"
+                      placeholder="Click Browse... to pick a local Git folder"
+                      className="flex-1"
                     />
                     <Button
+                      type="button"
                       variant="secondary"
                       size="md"
                       isLoading={inspecting}
                       onClick={handleInspectGit}
+                      title="Check Git branch and remote info before linking"
+                      className="shrink-0"
                     >
                       <Search className="h-3.5 w-3.5" aria-hidden="true" />
                       Inspect

@@ -57,7 +57,16 @@ describe("Extended Next.js API Route Handlers (memory, sessions, milestones, con
     else process.env.MINTAAI_BACKUP_DIR = prevBackupDir;
     if (prevMintaaiUrl === undefined) delete process.env.MINTAAI_URL;
     else process.env.MINTAAI_URL = prevMintaaiUrl;
-    fs.rmSync(tempDir, { recursive: true, force: true });
+    try {
+      fs.rmSync(tempDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 50,
+      });
+    } catch {
+      // ignore Windows SQLite handle cleanup race
+    }
   });
 
   it("handles /api/memory CRUD, category filtering, invalid category 400, and /api/memory/[id] PATCH/DELETE", async () => {
@@ -78,7 +87,8 @@ describe("Extended Next.js API Route Handlers (memory, sessions, milestones, con
           projectId: project.id,
           category: "architecture_decision",
           title: "Use SQLite WAL mode",
-          content: "Enable WAL journaling and foreign keys on every connection.",
+          content:
+            "Enable WAL journaling and foreign keys on every connection.",
           provenance: "test:api-routes-extended",
           verificationStatus: "verified",
         }),

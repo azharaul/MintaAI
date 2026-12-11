@@ -16,8 +16,18 @@ describe("resolveDatabaseUrl & normalizeDatabaseUrl", () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "mintaai-dburl-"));
   });
 
-  afterEach(() => {
-    fs.rmSync(tempDir, { recursive: true, force: true });
+  afterEach(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    try {
+      fs.rmSync(tempDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 50,
+      });
+    } catch {
+      // ignore Windows SQLite WAL handle cleanup race
+    }
   });
 
   it("handles in-memory SQLite specifications without filesystem mutation", () => {

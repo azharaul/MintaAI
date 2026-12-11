@@ -169,3 +169,22 @@ export async function archiveProject(
 
   return rows[0] ?? null;
 }
+
+export async function deleteProjectPermanently(
+  db: AppDatabase,
+  id: string,
+): Promise<ProjectRow | null> {
+  const existing = await getProjectById(db, id);
+  if (!existing) {
+    return null;
+  }
+
+  // Clean up FTS5 virtual table rows (not governed by SQLite foreign key cascade)
+  await db.$client.execute({
+    sql: "DELETE FROM knowledge_notes_fts WHERE project_id = ?;",
+    args: [id],
+  });
+
+  await db.delete(projects).where(eq(projects.id, id));
+  return existing;
+}

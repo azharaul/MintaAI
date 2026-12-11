@@ -78,3 +78,21 @@ export async function listRecentActivity(
     .orderBy(desc(activityLogs.createdAt))
     .limit(limit);
 }
+
+export async function clearActivityLogs(
+  db: AppDatabase,
+  projectId?: string,
+): Promise<number> {
+  if (projectId) {
+    const deleted = await db
+      .delete(activityLogs)
+      .where(eq(activityLogs.projectId, projectId))
+      .returning({ id: activityLogs.id });
+    return deleted.length;
+  }
+
+  const deleted = await db
+    .delete(activityLogs)
+    .returning({ id: activityLogs.id });
+  return deleted.length;
+}

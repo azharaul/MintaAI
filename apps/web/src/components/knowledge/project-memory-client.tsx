@@ -16,6 +16,7 @@ import type {
   MemoryItem,
   MemoryVerificationStatus,
 } from "@mintaai/shared";
+import { AiAutoFillButton } from "@/components/planner/ai-autofill-button";
 
 const MEMORY_CATEGORIES: { value: MemoryCategory; label: string }[] = [
   { value: "architecture_decision", label: "Architecture Decision" },
@@ -157,6 +158,19 @@ export function ProjectMemoryClient({
     URL.revokeObjectURL(url);
   }
 
+  async function refreshMemories() {
+    const res = await fetch(
+      `/api/memory?projectId=${encodeURIComponent(projectId)}`,
+      { cache: "no-store" },
+    );
+    const json = (await res.json().catch(() => ({}))) as {
+      memories?: MemoryItem[];
+    };
+    if (res.ok && Array.isArray(json.memories)) {
+      setMemories(json.memories);
+    }
+  }
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
@@ -239,17 +253,23 @@ export function ProjectMemoryClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text)]">
             {projectName} — Persistent Memory
           </h1>
           <p className="mt-1 text-sm text-[var(--color-subtext0)]">
-            Structured conventions, decisions, known issues, and verification
-            patterns scoped to this project.
+            Verified rules, constraints, and tech decisions that coding agents
+            automatically obey so you never repeat yourself across sessions.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-start gap-2">
+          <AiAutoFillButton
+            projectId={projectId}
+            targets={["memory"]}
+            label="Generate Memory with AI"
+            onCompleted={refreshMemories}
+          />
           <button
             type="button"
             onClick={handleCopyMarkdown}

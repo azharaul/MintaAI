@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   Trash2,
 } from "lucide-react";
+import { FolderPickerInput } from "@/components/ui/folder-picker-input";
 import type {
   KnowledgeNote,
   KnowledgeSearchResult,
@@ -178,6 +179,17 @@ export function KnowledgeWorkspaceClient({
         return;
       }
       setMapping(json.mapping);
+      if (typeof window !== "undefined" && json.mapping) {
+        window.dispatchEvent(
+          new CustomEvent("mintaai:vault-updated", {
+            detail: {
+              projectId: selectedProjectId,
+              vaultName: json.mapping.vaultName,
+              vaultRootPath: json.mapping.vaultRootPath,
+            },
+          }),
+        );
+      }
       setSyncMessage(
         "Vault mapping saved. Click Sync Vault Now to index notes.",
       );
@@ -652,16 +664,15 @@ export function KnowledgeWorkspaceClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[var(--color-subtext0)]">
+                  <label className="block text-xs font-medium text-[var(--color-subtext0)] mb-1">
                     Local Vault Root Path
                   </label>
-                  <input
-                    type="text"
+                  <FolderPickerInput
                     required
                     value={vaultRootPath}
-                    onChange={(e) => setVaultRootPath(e.target.value)}
-                    placeholder="~/obsidian/MySecondBrain"
-                    className="mt-1 w-full rounded-lg border border-[var(--color-surface1)] bg-[var(--color-base)] px-3 py-2 font-mono text-xs text-[var(--color-text)]"
+                    onChange={setVaultRootPath}
+                    title="Select Obsidian Vault Folder"
+                    placeholder="Click Browse... to pick your Obsidian vault folder"
                   />
                 </div>
                 <div>
@@ -698,11 +709,19 @@ export function KnowledgeWorkspaceClient({
               onSubmit={handleCreateNote}
               className="rounded-xl border border-[var(--color-surface1)] bg-[var(--color-mantle)] p-5 space-y-4"
             >
-              <div className="flex items-center gap-2">
-                <FilePlus2 className="h-4 w-4 text-[var(--color-teal)]" />
-                <h2 className="text-base font-semibold text-[var(--color-text)]">
-                  Write Note to Vault
-                </h2>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <FilePlus2 className="h-4 w-4 text-[var(--color-teal)]" />
+                  <h2 className="text-base font-semibold text-[var(--color-text)]">
+                    Write Note to Vault
+                  </h2>
+                </div>
+                <p className="text-xs text-[var(--color-subtext0)]">
+                  Optional manual scratchpad for extra ideas, meeting notes, or
+                  reference docs. Specs created in AI Planner are already saved
+                  to your Obsidian Vault automatically—you don&apos;t need to
+                  fill this unless you want an extra custom note.
+                </p>
               </div>
 
               <div className="space-y-3">

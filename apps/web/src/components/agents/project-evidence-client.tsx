@@ -16,6 +16,7 @@ import type {
   EvidenceStatus,
   VerificationEvidence,
 } from "@mintaai/shared";
+import { AiAutoFillButton } from "@/components/planner/ai-autofill-button";
 
 const EVIDENCE_KINDS: EvidenceKind[] = [
   "lint",
@@ -84,6 +85,23 @@ export function ProjectEvidenceClient({
     });
   }, [evidence, statusFilter, kindFilter, query]);
 
+  async function refreshEvidence() {
+    const [eRes, hRes] = await Promise.all([
+      fetch(`/api/projects/${projectId}/evidence`, { cache: "no-store" }),
+      fetch(`/api/projects/${projectId}/zed/handover`, { cache: "no-store" }),
+    ]);
+    const [eJson, hJson] = await Promise.all([
+      eRes.json().catch(() => ({})),
+      hRes.json().catch(() => ({})),
+    ]);
+    if (Array.isArray(eJson.evidence)) {
+      setEvidence(eJson.evidence);
+    }
+    if (hJson.handover?.markdown) {
+      setHandoverMd(hJson.handover.markdown);
+    }
+  }
+
   async function handleRecord(e: React.FormEvent) {
     e.preventDefault();
     if (!summary.trim()) return;
@@ -119,7 +137,8 @@ export function ProjectEvidenceClient({
         }
       } else {
         setErrorMessage(
-          json.error ?? `Failed to record verification evidence (HTTP ${res.status}).`,
+          json.error ??
+            `Failed to record verification evidence (HTTP ${res.status}).`,
         );
       }
     } catch {
@@ -213,11 +232,18 @@ export function ProjectEvidenceClient({
             {projectName} — Verification Evidence &amp; Zed Handover
           </h1>
           <p className="mt-1 text-sm text-[var(--color-subtext0)]">
-            Audit ledger of real verification runs and copy-ready Zed session
-            handover packets.
+            Proof log of real test/build checks (never faked) plus a 1-click
+            handover prompt so Zed coding agents read your specs and record real
+            results automatically.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-start gap-2">
+          <AiAutoFillButton
+            projectId={projectId}
+            targets={["evidence_checklist"]}
+            label="Generate Verification Checklist"
+            onCompleted={refreshEvidence}
+          />
           <button
             type="button"
             onClick={handleExportJson}
@@ -236,6 +262,41 @@ export function ProjectEvidenceClient({
           >
             <Download className="h-3.5 w-3.5 text-[var(--color-mauve)]" />
             Export MD
+          </button>
+        </div>
+      </div>
+
+      {/* Quick-Start Coding in Zed Card (3A) */}
+      <div className="rounded-xl border border-[var(--color-mauve)]/40 bg-[var(--color-mantle)] p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <FileCode2 className="h-4 w-4 text-[var(--color-mauve)]" />
+            <h2 className="text-sm font-semibold text-[var(--color-text)]">
+              Ready to Start Coding in Zed? (1-Click Handover)
+            </h2>
+          </div>
+          <p className="text-xs text-[var(--color-subtext0)]">
+            Copy the handover prompt into Zed Agent Chat—Zed will pick up your
+            recommended next task, follow verified Memory rules, and log real
+            build/test evidence here via MCP.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleCopyHandover}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-mauve)] px-3 py-2 text-xs font-semibold text-[var(--color-crust)] hover:opacity-90"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            {copied ? "Copied Zed Prompt!" : "Copy Zed Prompt"}
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyZedConfig}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-surface1)] bg-[var(--color-surface0)] px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface1)]"
+          >
+            <Copy className="h-3.5 w-3.5 text-[var(--color-sky)]" />
+            {copiedZed ? "Copied MCP JSON!" : "Copy Zed MCP Config"}
           </button>
         </div>
       </div>

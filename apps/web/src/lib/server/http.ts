@@ -1,12 +1,13 @@
-import { NextResponse } from 'next/server';
-import { CoreServiceError } from '@mintaai/core';
-import { PathSecurityError, type SafeErrorResponse } from '@mintaai/shared';
+import { NextResponse } from "next/server";
+import { CoreServiceError } from "@mintaai/core";
+import { PathSecurityError, type SafeErrorResponse } from "@mintaai/shared";
 
-const ALLOWED_LOCAL_HOST_RE = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?$/;
+const ALLOWED_LOCAL_HOST_RE =
+  /^(?:127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?$/;
 const ALLOWED_LOCAL_ORIGIN_RE =
   /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?$/;
-const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-const ALLOWED_SEC_FETCH_SITES = new Set(['same-origin', 'none']);
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const ALLOWED_SEC_FETCH_SITES = new Set(["same-origin", "none"]);
 
 function isValidOptionalPort(portText: string | undefined): boolean {
   if (portText === undefined) {
@@ -48,8 +49,7 @@ export interface LocalApiRequestValidationInput {
 }
 
 export type LocalApiRequestValidationResult =
-  | { ok: true }
-  | { ok: false; status: 403; code: string; message: string };
+  { ok: true } | { ok: false; status: 403; code: string; message: string };
 
 export function validateLocalApiRequest(
   req: LocalApiRequestValidationInput,
@@ -58,8 +58,8 @@ export function validateLocalApiRequest(
     return {
       ok: false,
       status: 403,
-      code: 'FORBIDDEN_HOST',
-      message: 'API requests are only permitted from loopback hosts',
+      code: "FORBIDDEN_HOST",
+      message: "API requests are only permitted from loopback hosts",
     };
   }
 
@@ -69,8 +69,9 @@ export function validateLocalApiRequest(
       return {
         ok: false,
         status: 403,
-        code: 'FORBIDDEN_ORIGIN',
-        message: 'Mutating API requests from non-loopback origins are forbidden',
+        code: "FORBIDDEN_ORIGIN",
+        message:
+          "Mutating API requests from non-loopback origins are forbidden",
       };
     }
 
@@ -80,8 +81,9 @@ export function validateLocalApiRequest(
         return {
           ok: false,
           status: 403,
-          code: 'FORBIDDEN_CROSS_SITE',
-          message: 'Cross-site mutating requests to the local API are forbidden',
+          code: "FORBIDDEN_CROSS_SITE",
+          message:
+            "Cross-site mutating requests to the local API are forbidden",
         };
       }
     }
@@ -90,12 +92,54 @@ export function validateLocalApiRequest(
   return { ok: true };
 }
 
+function isCoreServiceErrorLike(err: unknown): err is {
+  code: string;
+  message: string;
+  statusCode: number;
+  details?: Record<string, unknown>;
+  toSafeResponse?: () => SafeErrorResponse;
+} {
+  if (!err || typeof err !== "object") return false;
+  const candidate = err as Record<string, unknown>;
+  return (
+    candidate.name === "CoreServiceError" &&
+    typeof candidate.code === "string" &&
+    typeof candidate.message === "string" &&
+    typeof candidate.statusCode === "number"
+  );
+}
+
+function isPathSecurityErrorLike(
+  err: unknown,
+): err is { code: string; message: string } {
+  if (!err || typeof err !== "object") return false;
+  const candidate = err as Record<string, unknown>;
+  return (
+    candidate.name === "PathSecurityError" &&
+    typeof candidate.code === "string" &&
+    typeof candidate.message === "string"
+  );
+}
+
 export function handleApiError(err: unknown): NextResponse<SafeErrorResponse> {
   if (err instanceof CoreServiceError) {
     return NextResponse.json(err.toSafeResponse(), { status: err.statusCode });
   }
 
-  if (err instanceof PathSecurityError) {
+  if (isCoreServiceErrorLike(err)) {
+    const safeBody: SafeErrorResponse =
+      typeof err.toSafeResponse === "function"
+        ? err.toSafeResponse()
+        : {
+            code: err.code,
+            message: err.message,
+            statusCode: err.statusCode,
+            ...(err.details ? { details: err.details } : {}),
+          };
+    return NextResponse.json(safeBody, { status: err.statusCode });
+  }
+
+  if (err instanceof PathSecurityError || isPathSecurityErrorLike(err)) {
     return NextResponse.json(
       {
         code: err.code,
@@ -109,18 +153,22 @@ export function handleApiError(err: unknown): NextResponse<SafeErrorResponse> {
   if (err instanceof SyntaxError) {
     return NextResponse.json(
       {
-        code: 'INVALID_JSON',
-        message: 'Request body must be valid JSON',
+        code: "INVALID_JSON",
+        message: "Request body must be valid JSON",
         statusCode: 400,
       },
       { status: 400 },
     );
   }
 
+  if (process.env.MINTAAI_LOG_INTERNAL_ERRORS === "1") {
+    console.error("[mintaai-api-error]", err);
+  }
+
   return NextResponse.json(
     {
-      code: 'INTERNAL_ERROR',
-      message: 'An unexpected internal error occurred',
+      code: "INTERNAL_ERROR",
+      message: "An unexpected internal error occurred",
       statusCode: 500,
     },
     { status: 500 },

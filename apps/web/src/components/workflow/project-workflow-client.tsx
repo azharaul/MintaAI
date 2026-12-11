@@ -16,6 +16,7 @@ import type {
   WorkflowRun,
   WorkflowRunStatus,
 } from "@mintaai/shared";
+import { AiAutoFillButton } from "@/components/planner/ai-autofill-button";
 
 const RUN_STATUSES: WorkflowRunStatus[] = [
   "active",
@@ -169,6 +170,23 @@ export function ProjectWorkflowClient({
     URL.revokeObjectURL(url);
   }
 
+  async function refreshWorkflow() {
+    const [rRes, cRes] = await Promise.all([
+      fetch(`/api/projects/${projectId}/workflows`, { cache: "no-store" }),
+      fetch(`/api/projects/${projectId}/checkpoints`, { cache: "no-store" }),
+    ]);
+    const [rJson, cJson] = await Promise.all([
+      rRes.json().catch(() => ({})),
+      cRes.json().catch(() => ({})),
+    ]);
+    if (Array.isArray(rJson.runs)) {
+      setRuns(rJson.runs);
+    }
+    if (Array.isArray(cJson.checkpoints)) {
+      setCheckpoints(cJson.checkpoints);
+    }
+  }
+
   async function handleStartRun(e: React.FormEvent) {
     e.preventDefault();
     if (!runTitle.trim()) return;
@@ -230,7 +248,8 @@ export function ProjectWorkflowClient({
         setRuns((prev) => prev.map((r) => (r.id === runId ? updatedRun : r)));
       } else {
         setErrorMessage(
-          json.message ?? `Failed to update workflow status (HTTP ${res.status}).`,
+          json.message ??
+            `Failed to update workflow status (HTTP ${res.status}).`,
         );
       }
     } catch (err) {
@@ -289,11 +308,18 @@ export function ProjectWorkflowClient({
             {projectName} — Persistent Workflow &amp; Checkpoints
           </h1>
           <p className="mt-1 text-sm text-[var(--color-subtext0)]">
-            Track multi-session workflow runs, resume states, and verified Git
-            checkpoints.
+            Savepoints for your project: track which build phase you&apos;re in
+            and record Git checkpoints so you or Zed can pause and resume
+            cleanly anytime.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-start gap-2">
+          <AiAutoFillButton
+            projectId={projectId}
+            targets={["workflow"]}
+            label="Initialize Workflow with AI"
+            onCompleted={refreshWorkflow}
+          />
           <button
             type="button"
             onClick={handleExportLedger}

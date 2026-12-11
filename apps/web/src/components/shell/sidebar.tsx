@@ -7,6 +7,7 @@ import { PanelLeftClose, PanelLeftOpen, TerminalSquare, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import {
+  PROJECT_SUB_NAV_GROUPS,
   PROJECT_SUB_NAV_ITEMS,
   WORKSPACE_NAV_ITEMS,
   extractProjectIdFromPath,
@@ -152,7 +153,11 @@ export function Sidebar({
                 <Link
                   href={item.href}
                   onClick={onCloseMobile}
-                  title={isCompact ? item.label : undefined}
+                  title={
+                    item.description
+                      ? `${item.label} — ${item.description}`
+                      : item.label
+                  }
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "relative flex items-center rounded-[var(--radius-md)] text-[length:var(--text-sm)] leading-[var(--leading-sm)]",
@@ -195,94 +200,121 @@ export function Sidebar({
               Current Project
             </div>
           ) : null}
-          <ul className="space-y-1">
-            {PROJECT_SUB_NAV_ITEMS.map((sub) => {
-              const Icon = sub.icon;
-              const targetHref = activeProjectId
-                ? `/projects/${activeProjectId}${sub.segment}`
-                : null;
-              const isSubDisabled = Boolean(sub.plannedPhase) || !targetHref;
-              const active = targetHref ? pathname === targetHref : false;
-
-              if (isSubDisabled) {
-                const reason = sub.plannedPhase ?? "Select a project first";
-                return (
-                  <li key={sub.id}>
-                    <button
-                      type="button"
-                      disabled
-                      aria-disabled="true"
-                      title={`${sub.label} — ${reason}`}
-                      className={cn(
-                        "flex w-full items-center rounded-[var(--radius-md)] text-[length:var(--text-sm)] leading-[var(--leading-sm)]",
-                        "text-[var(--text-muted)] opacity-65 cursor-not-allowed",
-                        isCompact
-                          ? "justify-center h-8 px-0"
-                          : "justify-between h-8 px-2.5",
-                      )}
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <Icon
-                          className="h-4 w-4 shrink-0"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        {!isCompact ? (
-                          <span className="truncate">{sub.label}</span>
-                        ) : null}
-                      </span>
-                      {!isCompact && sub.plannedPhase ? (
-                        <Badge variant="secondary" className="ml-2 shrink-0">
-                          {sub.plannedPhase.replace("Planned in ", "")}
-                        </Badge>
-                      ) : null}
-                    </button>
-                  </li>
-                );
-              }
-
+          <div className="space-y-3">
+            {PROJECT_SUB_NAV_GROUPS.map((group) => {
+              const groupItems = PROJECT_SUB_NAV_ITEMS.filter(
+                (item) => item.group === group,
+              );
               return (
-                <li key={sub.id}>
-                  <Link
-                    href={targetHref}
-                    onClick={onCloseMobile}
-                    title={isCompact ? sub.label : undefined}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "relative flex items-center rounded-[var(--radius-md)] text-[length:var(--text-sm)] leading-[var(--leading-sm)]",
-                      "transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-standard)]",
-                      isCompact
-                        ? "justify-center h-8 px-0"
-                        : "gap-2.5 h-8 px-2.5",
-                      active
-                        ? "bg-[var(--surface-0)] text-[var(--text-primary)] font-medium"
-                        : "text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]",
-                    )}
-                  >
-                    {active && !isCompact ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)]"
-                      />
-                    ) : null}
-                    <Icon
-                      className={cn(
-                        "h-4 w-4 shrink-0",
-                        active
-                          ? "text-[var(--accent-primary)]"
-                          : "text-current",
-                      )}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    {!isCompact ? (
-                      <span className="truncate">{sub.label}</span>
-                    ) : null}
-                  </Link>
-                </li>
+                <div key={group}>
+                  {!isCompact ? (
+                    <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      {group}
+                    </div>
+                  ) : null}
+                  <ul className="space-y-1">
+                    {groupItems.map((sub) => {
+                      const Icon = sub.icon;
+                      const targetHref = activeProjectId
+                        ? `/projects/${activeProjectId}${sub.segment}`
+                        : null;
+                      const isSubDisabled =
+                        Boolean(sub.plannedPhase) || !targetHref;
+                      const active = targetHref
+                        ? pathname === targetHref
+                        : false;
+
+                      if (isSubDisabled) {
+                        const reason =
+                          sub.plannedPhase ?? "Select a project first";
+                        return (
+                          <li key={sub.id}>
+                            <button
+                              type="button"
+                              disabled
+                              aria-disabled="true"
+                              title={`${sub.label} — ${reason}`}
+                              className={cn(
+                                "flex w-full items-center rounded-[var(--radius-md)] text-[length:var(--text-sm)] leading-[var(--leading-sm)]",
+                                "text-[var(--text-muted)] opacity-65 cursor-not-allowed",
+                                isCompact
+                                  ? "justify-center h-8 px-0"
+                                  : "justify-between h-8 px-2.5",
+                              )}
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <Icon
+                                  className="h-4 w-4 shrink-0"
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                                {!isCompact ? (
+                                  <span className="truncate">{sub.label}</span>
+                                ) : null}
+                              </span>
+                              {!isCompact && sub.plannedPhase ? (
+                                <Badge
+                                  variant="secondary"
+                                  className="ml-2 shrink-0"
+                                >
+                                  {sub.plannedPhase.replace("Planned in ", "")}
+                                </Badge>
+                              ) : null}
+                            </button>
+                          </li>
+                        );
+                      }
+
+                      return (
+                        <li key={sub.id}>
+                          <Link
+                            href={targetHref}
+                            onClick={onCloseMobile}
+                            title={
+                              sub.description
+                                ? `${sub.label} — ${sub.description}`
+                                : sub.label
+                            }
+                            aria-current={active ? "page" : undefined}
+                            className={cn(
+                              "relative flex items-center rounded-[var(--radius-md)] text-[length:var(--text-sm)] leading-[var(--leading-sm)]",
+                              "transition-[background-color,color] duration-[var(--dur-micro)] ease-[var(--ease-standard)]",
+                              isCompact
+                                ? "justify-center h-8 px-0"
+                                : "gap-2.5 h-8 px-2.5",
+                              active
+                                ? "bg-[var(--surface-0)] text-[var(--text-primary)] font-medium"
+                                : "text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]",
+                            )}
+                          >
+                            {active && !isCompact ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)]"
+                              />
+                            ) : null}
+                            <Icon
+                              className={cn(
+                                "h-4 w-4 shrink-0",
+                                active
+                                  ? "text-[var(--accent-primary)]"
+                                  : "text-current",
+                              )}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                            {!isCompact ? (
+                              <span className="truncate">{sub.label}</span>
+                            ) : null}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               );
             })}
-          </ul>
+          </div>
         </div>
       </nav>
 

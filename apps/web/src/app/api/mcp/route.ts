@@ -20,8 +20,21 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  let payload: unknown;
   try {
-    const payload = await req.json();
+    payload = await req.json();
+  } catch {
+    return NextResponse.json(
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32700, message: "Parse error: invalid JSON" },
+      },
+      { status: 400 },
+    );
+  }
+
+  try {
     const { agents } = await getServices();
     const response = await agents.handleMcpRequest(payload);
     if (response === null) {
@@ -33,9 +46,9 @@ export async function POST(req: Request) {
       {
         jsonrpc: "2.0",
         id: null,
-        error: { code: -32700, message: "Parse error: invalid JSON" },
+        error: { code: -32603, message: "Internal error" },
       },
-      { status: 400 },
+      { status: 500 },
     );
   }
 }

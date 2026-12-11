@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Archive,
   Check,
@@ -13,6 +13,8 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 import type { ProjectWithRepositories } from "@mintaai/core";
@@ -26,6 +28,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { FolderPickerInput } from "@/components/ui/folder-picker-input";
 import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState } from "@/components/ui/state-views";
 
@@ -47,6 +50,7 @@ export function ProjectsClient({
 }: {
   initialProjects: ProjectWithRepositories[];
 }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [projects, setProjects] =
     React.useState<ProjectWithRepositories[]>(initialProjects);
@@ -63,6 +67,9 @@ export function ProjectsClient({
   const [error, setError] = React.useState<string | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
+  const [pendingDeleteProject, setPendingDeleteProject] =
+    React.useState<ProjectWithRepositories | null>(null);
+  const [deletingPermanent, setDeletingPermanent] = React.useState(false);
 
   async function handleCopyId(projectId: string) {
     try {
@@ -136,6 +143,13 @@ export function ProjectsClient({
       setDescription("");
       setLocalWorkspacePath("");
       setShowCreate(false);
+      const createdId = (data as { project?: { id?: string } }).project?.id;
+      if (createdId) {
+        router.push(
+          `/planner?projectId=${encodeURIComponent(createdId)}&welcome=1`,
+        );
+        return;
+      }
       await refreshProjects();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create project");
@@ -166,6 +180,51 @@ export function ProjectsClient({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update project");
     } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleConfirmDeletePermanent() {
+    if (!pendingDeleteProject) return;
+    const target = pendingDeleteProject;
+    setDeletingPermanent(true);
+    setBusyId(target.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/projects/${target.id}?permanent=true`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.message ?? "Failed to permanently delete project");
+        return;
+      }
+      try {
+        window.localStorage.removeItem(
+          `mintaai.planner.session.v1.${target.id}`,
+        );
+        window.localStorage.removeItem(
+          `mintaai.planner.session.v1.${target.id}::ui_ux`,
+        );
+        if (
+          window.localStorage.getItem("mintaai.planner.lastProjectId") ===
+          target.id
+        ) {
+          window.localStorage.removeItem("mintaai.planner.lastProjectId");
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      setPendingDeleteProject(null);
+      await refreshProjects();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to permanently delete project",
+      );
+    } finally {
+      setDeletingPermanent(false);
       setBusyId(null);
     }
   }
@@ -267,7 +326,7 @@ export function ProjectsClient({
 
               <label className="flex flex-col gap-1.5">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-                  Slug (optional, auto-generated)
+                  Short Slug (optional — auto-generated)
                 </span>
                 <Input
                   value={slug}
@@ -283,21 +342,25 @@ export function ProjectsClient({
                 <Input
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Short summary of this project"
+                  placeholder="Short summary of what you are building"
                 />
               </label>
 
-              <label className="flex flex-col gap-1.5 md:col-span-2">
+              <div className="flex flex-col gap-1.5 md:col-span-2">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-                  Local Workspace Directory (optional)
+                  Local Project Folder (optional)
                 </span>
-                <Input
+                <FolderPickerInput
                   value={localWorkspacePath}
-                  onChange={(e) => setLocalWorkspacePath(e.target.value)}
-                  placeholder="e.g. ~/projects/mintaai"
-                  className="font-mono"
+                  onChange={setLocalWorkspacePath}
+                  title="Select Local Project Folder"
+                  placeholder="Click Browse... to choose a folder on your computer"
                 />
-              </label>
+                <span className="text-[11px] text-[var(--text-overlay)]">
+                  Pick the folder where your code lives (or leave empty to plan
+                  first and link a folder later).
+                </span>
+              </div>
 
               <div className="flex items-center justify-end gap-2 md:col-span-2">
                 <Button
@@ -312,8 +375,10 @@ export function ProjectsClient({
                   variant="primary"
                   size="md"
                   isLoading={submitting}
+                  title="Create project and jump directly to AI Planner"
                 >
-                  Create Project
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  Create &amp; Plan with AI
                 </Button>
               </div>
             </form>
@@ -405,17 +470,37 @@ export function ProjectsClient({
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                   {(
                     [
-                      ["Tasks", `/projects/${project.id}/tasks`],
-                      ["Specs", `/projects/${project.id}/specs`],
-                      ["Vault", "/knowledge"],
-                      ["Memory", `/projects/${project.id}/memory`],
-                      ["Evidence", `/projects/${project.id}/evidence`],
-                      ["Workflow", `/projects/${project.id}/workflow`],
+                      [
+                        "Specs",
+                        `/projects/${project.id}/specs`,
+                        "View PRD, requirements, architecture, and roadmap documents",
+                      ],
+                      [
+                        "Tasks",
+                        `/projects/${project.id}/tasks`,
+                        "Track implementation tasks and milestones",
+                      ],
+                      [
+                        "Memory",
+                        `/projects/${project.id}/memory`,
+                        "Saved decisions and conventions for AI agents",
+                      ],
+                      [
+                        "Workflow",
+                        `/projects/${project.id}/workflow`,
+                        "Git checkpoints and release workflow",
+                      ],
+                      [
+                        "Evidence",
+                        `/projects/${project.id}/evidence`,
+                        "Test and build verification records",
+                      ],
                     ] as const
-                  ).map(([label, href]) => (
+                  ).map(([label, href, tip]) => (
                     <Link
                       key={label}
                       href={href}
+                      title={tip}
                       className="rounded border border-[var(--surface-0)] bg-[var(--bg-base)] px-2 py-0.5 font-medium text-[var(--text-subtext)] transition-colors hover:border-[var(--accent-primary)]/50 hover:text-[var(--text-primary)]"
                     >
                       {label}
@@ -423,64 +508,82 @@ export function ProjectsClient({
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <Badge variant="info">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <Badge variant="info" title="Linked local Git repositories">
                     <GitBranch className="h-3 w-3" aria-hidden="true" />
                     {project.repositories.length}{" "}
-                    {project.repositories.length === 1
-                      ? "repository"
-                      : "repositories"}
+                    {project.repositories.length === 1 ? "repo" : "repos"}
                   </Badge>
 
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleCopyId(project.id)}
-                      title={`Copy project ID: ${project.id}`}
+                  <div className="flex items-center gap-1.5">
+                    <Link
+                      href={`/planner?projectId=${project.id}`}
+                      title="Open AI Planner to interview your idea and generate step-by-step specs"
                     >
-                      {copiedId === project.id ? (
-                        <>
-                          <Check
-                            className="h-3.5 w-3.5 text-[var(--status-success)]"
-                            aria-hidden="true"
-                          />
-                          Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                          ID
-                        </>
-                      )}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      isLoading={busyId === project.id}
-                      onClick={() => handleArchiveToggle(project)}
+                      <Button variant="primary" size="sm">
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                        Plan with AI
+                      </Button>
+                    </Link>
+                    <Link
+                      href={`/projects/${project.id}`}
+                      title="Open project dashboard, repositories, and settings"
                     >
-                      {project.status === "archived" ? (
-                        <>
-                          <RotateCcw
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                          Restore
-                        </>
-                      ) : (
-                        <>
-                          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                          Archive
-                        </>
-                      )}
-                    </Button>
-                    <Link href={`/projects/${project.id}`}>
                       <Button variant="secondary" size="sm">
                         Open
                       </Button>
                     </Link>
+                    <details className="relative">
+                      <summary
+                        className="flex h-8 cursor-pointer list-none items-center rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] px-2 text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)] hover:text-[var(--text-primary)]"
+                        title="More actions (Copy ID, Archive, Delete Permanently)"
+                      >
+                        More ▾
+                      </summary>
+                      <div className="absolute right-0 z-20 mt-1 flex w-44 flex-col gap-1 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] p-1.5 shadow-lg">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyId(project.id)}
+                          className="flex items-center gap-2 rounded px-2 py-1.5 text-left text-[length:var(--text-xs)] text-[var(--text-primary)] hover:bg-[var(--surface-0)]"
+                          title={`Copy internal project ID: ${project.id}`}
+                        >
+                          {copiedId === project.id ? (
+                            <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                          {copiedId === project.id ? "Copied ID" : "Copy ID"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === project.id}
+                          onClick={() => handleArchiveToggle(project)}
+                          className="flex items-center gap-2 rounded px-2 py-1.5 text-left text-[length:var(--text-xs)] text-[var(--text-primary)] hover:bg-[var(--surface-0)] disabled:opacity-50"
+                        >
+                          {project.status === "archived" ? (
+                            <>
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              Restore
+                            </>
+                          ) : (
+                            <>
+                              <Archive className="h-3.5 w-3.5" />
+                              Archive
+                            </>
+                          )}
+                        </button>
+                        <div className="my-0.5 border-t border-[var(--surface-1)]" />
+                        <button
+                          type="button"
+                          disabled={busyId === project.id}
+                          onClick={() => setPendingDeleteProject(project)}
+                          className="flex items-center gap-2 rounded px-2 py-1.5 text-left text-[length:var(--text-xs)] font-medium text-[var(--status-danger)] hover:bg-[var(--status-danger)]/10 disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete Permanently
+                        </button>
+                      </div>
+                    </details>
                   </div>
                 </div>
               </CardContent>
@@ -488,6 +591,75 @@ export function ProjectsClient({
           ))}
         </div>
       )}
+
+      {pendingDeleteProject ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-project-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-[var(--radius-lg)] border border-[var(--status-danger)]/40 bg-[var(--bg-mantle)] p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Trash2
+                  className="h-4 w-4 text-[var(--status-danger)]"
+                  aria-hidden="true"
+                />
+                <h2
+                  id="delete-project-title"
+                  className="text-[length:var(--text-base)] font-semibold text-[var(--text-primary)]"
+                >
+                  Delete &ldquo;{pendingDeleteProject.name}&rdquo; permanently?
+                </h2>
+              </div>
+              <button
+                type="button"
+                disabled={deletingPermanent}
+                onClick={() => setPendingDeleteProject(null)}
+                aria-label="Close confirmation"
+                className="rounded p-1 text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)] disabled:opacity-50"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <p className="mt-3 text-[length:var(--text-xs)] leading-relaxed text-[var(--text-subtext)]">
+              This permanently removes the project and all of its MintaAI
+              records (specs, tasks, milestones, ADRs, memories, chat history,
+              and workflow checkpoints) from the local SQLite database. This
+              cannot be undone.
+            </p>
+            <p className="mt-2 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] px-3 py-2 text-[11px] text-[var(--text-subtext)]">
+              Your local source code folder and Obsidian Vault files on disk
+              will <strong className="text-[var(--text-primary)]">not</strong>{" "}
+              be deleted.
+            </p>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={deletingPermanent}
+                onClick={() => setPendingDeleteProject(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                isLoading={deletingPermanent}
+                onClick={() => void handleConfirmDeletePermanent()}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Delete Permanently
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -111,11 +111,19 @@ async function run() {
         ...process.env,
         MINTAAI_DB_PATH: dbPath,
         MINTAAI_BACKUP_DIR: path.join(tmpDir, "backups"),
+        MINTAAI_LOG_INTERNAL_ERRORS: "1",
         NODE_ENV: "production",
       },
-      stdio: "ignore",
+      stdio: ["ignore", "ignore", "pipe"],
     },
   );
+  let serverStderr = "";
+  server.stderr?.on("data", (chunk) => {
+    serverStderr += String(chunk);
+    if (serverStderr.length > 8000) {
+      serverStderr = serverStderr.slice(-8000);
+    }
+  });
 
   let exitCode = 0;
   try {
@@ -294,9 +302,10 @@ async function run() {
         confirm: true,
       }),
     });
+    const backupRestoreBody = await backupRestoreRes.text();
     assert(
       backupRestoreRes.status === 200,
-      `POST /api/backups/restore with confirm: true returned HTTP ${backupRestoreRes.status} (expected 200)`,
+      `POST /api/backups/restore with confirm: true returned HTTP ${backupRestoreRes.status} (expected 200): ${backupRestoreBody}`,
     );
 
     const snapshotRes = await fetch(`${BASE_URL}/api/backups/export`);
@@ -521,6 +530,9 @@ async function run() {
     );
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err));
+    if (serverStderr.trim()) {
+      console.error("--- Server stderr ---\n" + serverStderr.trim());
+    }
     exitCode = 1;
   } finally {
     await stopServer(server);

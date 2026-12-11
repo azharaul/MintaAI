@@ -1,5 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 import {
   createMemoryItem,
   deleteKnowledgeNoteAndIndex,
@@ -14,7 +14,7 @@ import {
   upsertKnowledgeNoteAndIndex,
   upsertVaultMapping,
   type AppDatabase,
-} from '@mintaai/database';
+} from "@mintaai/database";
 import {
   buildObsidianUri,
   configureVaultInputSchema,
@@ -35,10 +35,13 @@ import {
   type MemoryItem,
   type ObsidianVaultMapping,
   type UpdateMemoryInput,
-} from '@mintaai/shared';
-import { ActivityService } from './activity.service';
-import { CoreServiceError } from './errors';
-import { resolveExistingDirectory } from './git-detector';
+} from "@mintaai/shared";
+import { ActivityService } from "./activity.service";
+import { CoreServiceError } from "./errors";
+import {
+  assertSafeLocalDirectoryInput,
+  resolveExistingDirectory,
+} from "./git-detector";
 
 export interface VaultSyncSummary {
   vaultMappingId: string;
@@ -50,15 +53,21 @@ export interface VaultSyncSummary {
   syncedAt: string;
 }
 
-const IGNORED_DIRS = new Set(['.obsidian', '.git', 'node_modules', '.trash', '.next']);
+const IGNORED_DIRS = new Set([
+  ".obsidian",
+  ".git",
+  "node_modules",
+  ".trash",
+  ".next",
+]);
 
 function sanitizeYamlSingleLineScalar(value: string): string {
-  return value.replace(/[\r\n]+/g, ' ').trim();
+  return value.replace(/[\r\n]+/g, " ").trim();
 }
 
 function escapeYamlDoubleQuoted(value: string): string {
   return sanitizeYamlSingleLineScalar(value)
-    .replace(/\\/g, '\\\\')
+    .replace(/\\/g, "\\\\")
     .replace(/"/g, '\\"');
 }
 
@@ -81,7 +90,9 @@ async function walkMarkdownFiles(
   if (visitedDirs.has(canonicalCurrent)) return;
   visitedDirs.add(canonicalCurrent);
 
-  const entries = await fs.promises.readdir(canonicalCurrent, { withFileTypes: true });
+  const entries = await fs.promises.readdir(canonicalCurrent, {
+    withFileTypes: true,
+  });
   for (const entry of entries) {
     if (results.length >= maxFiles) break;
     if (IGNORED_DIRS.has(entry.name.toLowerCase())) {
@@ -101,8 +112,15 @@ async function walkMarkdownFiles(
         const safePath = await validatePathWithinRoot(rootDir, fullPath);
         const stat = await fs.promises.stat(safePath);
         if (stat.isDirectory()) {
-          await walkMarkdownFiles(rootDir, safePath, results, counters, maxFiles, visitedDirs);
-        } else if (stat.isFile() && entry.name.toLowerCase().endsWith('.md')) {
+          await walkMarkdownFiles(
+            rootDir,
+            safePath,
+            results,
+            counters,
+            maxFiles,
+            visitedDirs,
+          );
+        } else if (stat.isFile() && entry.name.toLowerCase().endsWith(".md")) {
           results.push(safePath);
         }
       } catch {
@@ -111,11 +129,18 @@ async function walkMarkdownFiles(
     } else if (entry.isDirectory()) {
       try {
         const safeDir = await validatePathWithinRoot(rootDir, fullPath);
-        await walkMarkdownFiles(rootDir, safeDir, results, counters, maxFiles, visitedDirs);
+        await walkMarkdownFiles(
+          rootDir,
+          safeDir,
+          results,
+          counters,
+          maxFiles,
+          visitedDirs,
+        );
       } catch {
         counters.skippedSensitive += 1;
       }
-    } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) {
       try {
         const safePath = await validatePathWithinRoot(rootDir, fullPath);
         results.push(safePath);
@@ -138,11 +163,16 @@ function safeParseStringArray(raw: string): string[] {
 export class KnowledgeService {
   private readonly activity: ActivityService;
 
-  constructor(private readonly db: AppDatabase, activityService?: ActivityService) {
+  constructor(
+    private readonly db: AppDatabase,
+    activityService?: ActivityService,
+  ) {
     this.activity = activityService ?? new ActivityService(db);
   }
 
-  async getVaultMapping(projectId: string): Promise<ObsidianVaultMapping | null> {
+  async getVaultMapping(
+    projectId: string,
+  ): Promise<ObsidianVaultMapping | null> {
     return getVaultMappingByProject(this.db, projectId);
   }
 
@@ -152,27 +182,38 @@ export class KnowledgeService {
   ): Promise<ObsidianVaultMapping> {
     const parsed = configureVaultInputSchema.safeParse(input);
     if (!parsed.success) {
-      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid vault configuration payload', 400, {
-        issues: parsed.error.issues,
-      });
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Invalid vault configuration payload",
+        400,
+        {
+          issues: parsed.error.issues,
+        },
+      );
     }
 
     const project = await getProjectByIdRepo(this.db, projectId);
     if (!project) {
-      throw new CoreServiceError('NOT_FOUND', `Project "${projectId}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Project "${projectId}" was not found`,
+        404,
+      );
     }
 
-    const canonicalRoot = await resolveExistingDirectory(parsed.data.vaultRootPath);
+    const canonicalRoot = await resolveExistingDirectory(
+      parsed.data.vaultRootPath,
+    );
     const cleanSubfolder = parsed.data.projectSubfolder
-      .replace(/\\/g, '/')
-      .replace(/^\/+|\/+$/g, '');
+      .replace(/\\/g, "/")
+      .replace(/^\/+|\/+$/g, "");
 
     if (cleanSubfolder.length > 0) {
       await validatePathWithinRoot(canonicalRoot, cleanSubfolder);
     }
 
     const saved = await upsertVaultMapping(this.db, {
-      id: generateId('vlt'),
+      id: generateId("vlt"),
       projectId,
       vaultName: parsed.data.vaultName,
       vaultRootPath: canonicalRoot,
@@ -182,9 +223,9 @@ export class KnowledgeService {
 
     await this.activity.record({
       projectId,
-      actorType: 'user',
-      action: 'vault.configured',
-      entityType: 'obsidian_vault',
+      actorType: "user",
+      action: "vault.configured",
+      entityType: "obsidian_vault",
       entityId: saved.id,
       summary: `Configured Obsidian vault "${saved.vaultName}" for project "${project.name}"`,
     });
@@ -196,14 +237,17 @@ export class KnowledgeService {
     const mapping = await getVaultMappingByProject(this.db, projectId);
     if (!mapping) {
       throw new CoreServiceError(
-        'NOT_FOUND',
-        'No Obsidian vault mapping is configured for this project',
+        "NOT_FOUND",
+        "No Obsidian vault mapping is configured for this project",
         404,
       );
     }
 
     const scanRoot = mapping.projectSubfolder
-      ? await validatePathWithinRoot(mapping.vaultRootPath, mapping.projectSubfolder)
+      ? await validatePathWithinRoot(
+          mapping.vaultRootPath,
+          mapping.projectSubfolder,
+        )
       : await resolveExistingDirectory(mapping.vaultRootPath);
 
     await fs.promises.mkdir(scanRoot, { recursive: true });
@@ -213,17 +257,21 @@ export class KnowledgeService {
     await walkMarkdownFiles(scanRoot, scanRoot, files, counters);
 
     const existingNotes = await listKnowledgeNotesByProject(this.db, projectId);
-    const existingByPath = new Map(existingNotes.map((n) => [n.relativePath, n]));
+    const existingByPath = new Map(
+      existingNotes.map((n) => [n.relativePath, n]),
+    );
     const seenPaths = new Set<string>();
 
     let indexedNotes = 0;
     let unchangedNotes = 0;
 
     for (const fullPath of files) {
-      const relativePath = path.relative(scanRoot, fullPath).replace(/\\/g, '/');
+      const relativePath = path
+        .relative(scanRoot, fullPath)
+        .replace(/\\/g, "/");
       seenPaths.add(relativePath);
 
-      const rawMd = await fs.promises.readFile(fullPath, 'utf8');
+      const rawMd = await fs.promises.readFile(fullPath, "utf8");
       const parsed = parseMarkdownDocument(rawMd, path.basename(fullPath));
 
       const prev = existingByPath.get(relativePath);
@@ -233,7 +281,7 @@ export class KnowledgeService {
       }
 
       await upsertKnowledgeNoteAndIndex(this.db, {
-        id: prev?.id ?? generateId('nte'),
+        id: prev?.id ?? generateId("nte"),
         projectId,
         vaultMappingId: mapping.id,
         relativePath,
@@ -263,9 +311,9 @@ export class KnowledgeService {
 
     await this.activity.record({
       projectId,
-      actorType: 'system',
-      action: 'vault.synced',
-      entityType: 'obsidian_vault',
+      actorType: "system",
+      action: "vault.synced",
+      entityType: "obsidian_vault",
       entityId: mapping.id,
       summary: `Synced vault "${mapping.vaultName}": ${indexedNotes} updated, ${unchangedNotes} unchanged, ${removedNotes} removed`,
       metadataJson: JSON.stringify({
@@ -299,30 +347,45 @@ export class KnowledgeService {
   async createNoteInVault(input: CreateVaultNoteInput): Promise<KnowledgeNote> {
     const parsed = createVaultNoteInputSchema.safeParse(input);
     if (!parsed.success) {
-      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid note payload', 400, {
-        issues: parsed.error.issues,
-      });
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Invalid note payload",
+        400,
+        {
+          issues: parsed.error.issues,
+        },
+      );
     }
 
-    const mapping = await getVaultMappingByProject(this.db, parsed.data.projectId);
+    const mapping = await getVaultMappingByProject(
+      this.db,
+      parsed.data.projectId,
+    );
     if (!mapping) {
       throw new CoreServiceError(
-        'NOT_FOUND',
-        'Configure an Obsidian vault mapping before creating vault notes',
+        "NOT_FOUND",
+        "Configure an Obsidian vault mapping before creating vault notes",
         404,
       );
     }
 
     const normalizedRel = parsed.data.relativePath
-      .replace(/\\/g, '/')
-      .replace(/^\/+/, '');
-    const withExt = normalizedRel.toLowerCase().endsWith('.md')
+      .replace(/\\/g, "/")
+      .replace(/^\/+/, "");
+    const withExt = normalizedRel.toLowerCase().endsWith(".md")
       ? normalizedRel
       : `${normalizedRel}.md`;
 
+    assertSafeLocalDirectoryInput(mapping.vaultRootPath);
+    const resolvedVaultRoot = path.resolve(mapping.vaultRootPath.trim());
+    await fs.promises.mkdir(resolvedVaultRoot, { recursive: true });
+
     const scanRoot = mapping.projectSubfolder
-      ? await validatePathWithinRoot(mapping.vaultRootPath, mapping.projectSubfolder)
-      : await resolveExistingDirectory(mapping.vaultRootPath);
+      ? await validatePathWithinRoot(
+          resolvedVaultRoot,
+          mapping.projectSubfolder,
+        )
+      : await resolveExistingDirectory(resolvedVaultRoot);
 
     await fs.promises.mkdir(scanRoot, { recursive: true });
     const safeTarget = await validatePathWithinRoot(scanRoot, withExt);
@@ -333,18 +396,18 @@ export class KnowledgeService {
       .filter((t) => t.length > 0);
     const tagsBlock =
       safeTags.length > 0
-        ? `tags:\n${safeTags.map((t) => `  - ${t}`).join('\n')}\n`
-        : '';
+        ? `tags:\n${safeTags.map((t) => `  - ${t}`).join("\n")}\n`
+        : "";
     const fullMd = `---\ntitle: "${escapeYamlDoubleQuoted(parsed.data.title)}"\n${tagsBlock}updated: ${sanitizeYamlSingleLineScalar(nowUtc())}\n---\n\n${parsed.data.contentMd.trim()}\n`;
 
     // Atomic write via temp file + rename
-    const tempFile = `${safeTarget}.${generateId('tmp')}.part`;
-    await fs.promises.writeFile(tempFile, fullMd, 'utf8');
+    const tempFile = `${safeTarget}.${generateId("tmp")}.part`;
+    await fs.promises.writeFile(tempFile, fullMd, "utf8");
     await fs.promises.rename(tempFile, safeTarget);
 
     const doc = parseMarkdownDocument(fullMd, path.basename(safeTarget));
     const saved = await upsertKnowledgeNoteAndIndex(this.db, {
-      id: generateId('nte'),
+      id: generateId("nte"),
       projectId: parsed.data.projectId,
       vaultMappingId: mapping.id,
       relativePath: withExt,
@@ -358,9 +421,9 @@ export class KnowledgeService {
 
     await this.activity.record({
       projectId: parsed.data.projectId,
-      actorType: 'user',
-      action: 'knowledge.note_written',
-      entityType: 'knowledge_note',
+      actorType: "user",
+      action: "knowledge.note_written",
+      entityType: "knowledge_note",
       entityId: saved.id,
       summary: `Wrote vault note "${saved.title}" (${saved.relativePath})`,
     });
@@ -373,7 +436,12 @@ export class KnowledgeService {
     projectId?: string,
     limit = 25,
   ): Promise<KnowledgeSearchResult[]> {
-    const rows = await searchKnowledgeNotesFts(this.db, query, projectId, limit);
+    const rows = await searchKnowledgeNotesFts(
+      this.db,
+      query,
+      projectId,
+      limit,
+    );
     return rows.map((row) => {
       const fullVaultRel = row.projectSubfolder
         ? `${row.projectSubfolder}/${row.relativePath}`
@@ -386,7 +454,9 @@ export class KnowledgeService {
         snippet: row.snippet,
         tags: safeParseStringArray(row.tagsJson),
         wikilinks: safeParseStringArray(row.wikilinksJson),
-        obsidianUri: row.vaultName ? buildObsidianUri(row.vaultName, fullVaultRel) : null,
+        obsidianUri: row.vaultName
+          ? buildObsidianUri(row.vaultName, fullVaultRel)
+          : null,
         updatedAt: row.updatedAt,
       };
     });
@@ -394,23 +464,30 @@ export class KnowledgeService {
 
   // --- Persistent Memory (Module F) ---
 
-  async listMemories(options: {
-    projectId?: string;
-    category?: MemoryCategory;
-  } = {}): Promise<MemoryItem[]> {
+  async listMemories(
+    options: {
+      projectId?: string;
+      category?: MemoryCategory;
+    } = {},
+  ): Promise<MemoryItem[]> {
     return listMemoryItems(this.db, options);
   }
 
   async createMemory(input: CreateMemoryInput): Promise<MemoryItem> {
     const parsed = createMemoryInputSchema.safeParse(input);
     if (!parsed.success) {
-      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid memory item payload', 400, {
-        issues: parsed.error.issues,
-      });
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Invalid memory item payload",
+        400,
+        {
+          issues: parsed.error.issues,
+        },
+      );
     }
 
     const created = await createMemoryItem(this.db, {
-      id: generateId('mem'),
+      id: generateId("mem"),
       projectId: parsed.data.projectId ?? null,
       category: parsed.data.category,
       title: parsed.data.title,
@@ -422,9 +499,9 @@ export class KnowledgeService {
 
     await this.activity.record({
       projectId: created.projectId,
-      actorType: 'user',
-      action: 'memory.created',
-      entityType: 'memory_item',
+      actorType: "user",
+      action: "memory.created",
+      entityType: "memory_item",
       entityId: created.id,
       summary: `Recorded ${created.category} memory "${created.title}" (${created.verificationStatus})`,
     });
@@ -432,24 +509,36 @@ export class KnowledgeService {
     return created;
   }
 
-  async updateMemory(id: string, input: UpdateMemoryInput): Promise<MemoryItem> {
+  async updateMemory(
+    id: string,
+    input: UpdateMemoryInput,
+  ): Promise<MemoryItem> {
     const parsed = updateMemoryInputSchema.safeParse(input);
     if (!parsed.success) {
-      throw new CoreServiceError('VALIDATION_ERROR', 'Invalid memory update payload', 400, {
-        issues: parsed.error.issues,
-      });
+      throw new CoreServiceError(
+        "VALIDATION_ERROR",
+        "Invalid memory update payload",
+        400,
+        {
+          issues: parsed.error.issues,
+        },
+      );
     }
 
     const updated = await updateMemoryItem(this.db, id, parsed.data);
     if (!updated) {
-      throw new CoreServiceError('NOT_FOUND', `Memory item "${id}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Memory item "${id}" was not found`,
+        404,
+      );
     }
 
     await this.activity.record({
       projectId: updated.projectId,
-      actorType: 'user',
-      action: 'memory.updated',
-      entityType: 'memory_item',
+      actorType: "user",
+      action: "memory.updated",
+      entityType: "memory_item",
       entityId: updated.id,
       summary: `Updated memory "${updated.title}" (${updated.verificationStatus})`,
     });
@@ -460,7 +549,11 @@ export class KnowledgeService {
   async deleteMemory(id: string): Promise<void> {
     const deleted = await deleteMemoryItem(this.db, id);
     if (!deleted) {
-      throw new CoreServiceError('NOT_FOUND', `Memory item "${id}" was not found`, 404);
+      throw new CoreServiceError(
+        "NOT_FOUND",
+        `Memory item "${id}" was not found`,
+        404,
+      );
     }
   }
 }
