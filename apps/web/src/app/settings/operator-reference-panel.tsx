@@ -10,7 +10,18 @@ const CLI_COMMANDS: Array<{ command: string; summary: string }> = [
     command: "npx pnpm cli context <projectId>",
     summary: "Consolidated project packet",
   },
-  { command: "npx pnpm cli next <projectId>", summary: "Next recommended task" },
+  {
+    command: "npx pnpm cli specs <projectId>",
+    summary: "List project specifications",
+  },
+  {
+    command: "npx pnpm cli tasks <projectId>",
+    summary: "List project tasks & owners",
+  },
+  {
+    command: "npx pnpm cli next <projectId>",
+    summary: "Next recommended task",
+  },
   {
     command: "npx pnpm cli impact <taskId>",
     summary: "DAG change-impact radius",
@@ -44,7 +55,10 @@ const CLI_COMMANDS: Array<{ command: string; summary: string }> = [
 const LOCAL_ENDPOINTS: Array<{ label: string; path: string }> = [
   { label: "Live MCP JSON-RPC 2.0 (8 tools)", path: "/api/mcp" },
   { label: "Health & WAL Telemetry", path: "/api/health" },
-  { label: "Activity Audit CSV Export", path: "/api/activity/export?format=csv" },
+  {
+    label: "Activity Audit CSV Export",
+    path: "/api/activity/export?format=csv",
+  },
   { label: "Redacted JSON Snapshot", path: "/api/backups/export" },
 ];
 
@@ -148,9 +162,7 @@ export function OperatorReferencePanel() {
               onClick={() => setShowAllCli((prev) => !prev)}
               className="text-[11px] font-medium text-[var(--color-lavender)] hover:underline"
             >
-              {showAllCli
-                ? "Show fewer"
-                : `Show all ${CLI_COMMANDS.length}`}
+              {showAllCli ? "Show fewer" : `Show all ${CLI_COMMANDS.length}`}
             </button>
           </div>
 

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-MVP Headless CLI `specs` & `tasks` Subcommands (16 CLI Commands) & Live Smoke Coverage (`CP-0069`):**
+  - Added `specs <projectId> [docType]` and `tasks <projectId> [status]` subcommands to `scripts/mintaai-cli.mjs` (16 CLI commands total).
+  - Surfaced both commands with 1-click Copy in `/settings` `OperatorReferencePanel` (`apps/web/src/app/settings/operator-reference-panel.tsx`), added live CLI assertions in `scripts/smoke-e2e.mjs`, and synced `README.md`.
 - **Post-MVP Real SQLite FTS5 Hostile-Input Integration & Shared ID Unit Tests (`CP-0068`):**
   - Added end-to-end FTS5 security integration tests in `packages/core/src/__tests__/phase7-fts5-security.integration.test.ts` verifying against a real SQLite FTS5 index that operator injections (`OR`, `NOT`, `NEAR/3`), unbalanced quotes, brackets/braces/backslashes, control bytes (`\u0000`–`\u001f`, `\u007f`), and 40-token flood queries never throw SQLite syntax errors while preserving accurate matching.
   - Added Crockford Base32 ULID & UTC timestamp unit tests in `packages/shared/src/__tests__/ids.test.ts`, bringing the monorepo Vitest suite to **63/63 passing** across 23 test files (`@mintaai/shared` 30/30, `@mintaai/database` 12/12, `@mintaai/core` 21/21).

@@ -316,12 +316,30 @@ async function run() {
       cliMcpCallOut.includes(project.id),
       "CLI mcp-call mintaai_get_project_context output missing project ID",
     );
+    const cliSpecsOut = execFileSync(
+      process.execPath,
+      [path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"), "specs", project.id],
+      { env: cliEnv, encoding: "utf8" },
+    );
+    assert(
+      cliSpecsOut.includes("No specifications found."),
+      `CLI specs output unexpected: ${cliSpecsOut}`,
+    );
+    const cliTasksOut = execFileSync(
+      process.execPath,
+      [path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"), "tasks", project.id],
+      { env: cliEnv, encoding: "utf8" },
+    );
+    assert(
+      cliTasksOut.includes("No tasks found."),
+      `CLI tasks output unexpected: ${cliTasksOut}`,
+    );
     assert(
       cliProjectsOut.includes("Smoke Control Plane"),
-      "CLI projects output missing smoke project",
+      "CLI projects output missing created smoke project",
     );
     console.log(
-      "  ✓ Headless CLI (mcp-tools, projects, mcp-call) verified against live server",
+      "  ✓ Headless CLI (mcp-tools, projects, specs, tasks, mcp-call) verified against live server",
     );
 
     console.log(

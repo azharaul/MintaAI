@@ -20,6 +20,8 @@ Commands:
   health                          Check API health and integrations status
   projects                        List registered local projects
   context <projectId>             Fetch consolidated project context packet
+  specs <projectId> [docType]     List versioned specifications for a project
+  tasks <projectId> [status]      List tasks and claim owners for a project
   next <projectId>                Show deterministic next recommended task
   impact <taskId>                 Show reverse-DAG change-impact blast radius
   search <query>                  Search projects, tasks, FTS5 notes & memories
@@ -92,6 +94,41 @@ async function main() {
         `/api/projects/${encodeURIComponent(projectId)}/context`,
       );
       console.log(JSON.stringify(data.context ?? data, null, 2));
+      return;
+    }
+
+    case "specs": {
+      const projectId = args[0];
+      if (!projectId) throw new Error("Usage: specs <projectId> [docType]");
+      const docType = args[1];
+      const qs = docType ? `?docType=${encodeURIComponent(docType)}` : "";
+      const data = await fetchJson(
+        `/api/projects/${encodeURIComponent(projectId)}/specifications${qs}`,
+      );
+      for (const s of data.specifications ?? []) {
+        console.log(
+          `${s.id}\t[${s.status}]\t(${s.docType} v${s.version})\t${s.title}`,
+        );
+      }
+      if (!data.specifications?.length) console.log("No specifications found.");
+      return;
+    }
+
+    case "tasks": {
+      const projectId = args[0];
+      if (!projectId) throw new Error("Usage: tasks <projectId> [status]");
+      const status = args[1];
+      const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+      const data = await fetchJson(
+        `/api/projects/${encodeURIComponent(projectId)}/tasks${qs}`,
+      );
+      for (const t of data.tasks ?? []) {
+        const owner = t.claimedBy ? ` @${t.claimedBy}` : "";
+        console.log(
+          `${t.code}\t[${t.status}]\t(${t.priority})${owner}\t${t.title}`,
+        );
+      }
+      if (!data.tasks?.length) console.log("No tasks found.");
       return;
     }
 
