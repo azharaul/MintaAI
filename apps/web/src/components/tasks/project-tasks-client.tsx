@@ -755,7 +755,7 @@ export function ProjectTasksClient({
                 {impactReport.taskTitle}
               </h3>
               <span
-                className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                className={`rounded px-2 py-0.5 text-[10px] font-semibold capitalize ${
                   impactReport.impactLevel === "high"
                     ? "bg-[var(--color-red)]/15 text-[var(--color-red)]"
                     : impactReport.impactLevel === "medium"
@@ -865,7 +865,7 @@ export function ProjectTasksClient({
                           {t.code}
                         </span>
                         <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${priorityBadgeClass(t.priority)}`}
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium capitalize ${priorityBadgeClass(t.priority)}`}
                         >
                           {t.priority}
                         </span>
@@ -962,7 +962,7 @@ export function ProjectTasksClient({
                       {t.code}
                     </span>
                     <span
-                      className={`rounded px-2 py-0.5 text-[11px] font-medium uppercase ${priorityBadgeClass(t.priority)}`}
+                      className={`rounded px-2 py-0.5 text-[11px] font-medium capitalize ${priorityBadgeClass(t.priority)}`}
                     >
                       {t.priority}
                     </span>

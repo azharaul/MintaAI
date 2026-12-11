@@ -609,7 +609,7 @@ export function ProjectWorkflowClient({
                         {cp.phase}
                       </span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold capitalize ${
                           cp.verificationStatus === "verified"
                             ? "bg-[var(--color-green)]/15 text-[var(--color-green)]"
                             : cp.verificationStatus === "partial"
