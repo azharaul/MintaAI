@@ -219,6 +219,19 @@ describe("Headless Local CLI (scripts/mintaai-cli.mjs)", () => {
             ],
           });
         }
+        if (url === "/api/projects/prj_1/workflows") {
+          return sendJson(200, {
+            runs: [
+              {
+                id: "wfl_1",
+                status: "active",
+                phase: "phase-8",
+                title: "Cross-Device Hardening",
+                currentStep: "Expand MCP lifecycle",
+              },
+            ],
+          });
+        }
         if (url.startsWith("/api/skills")) {
           return sendJson(200, {
             skills: [
@@ -297,7 +310,7 @@ describe("Headless Local CLI (scripts/mintaai-cli.mjs)", () => {
     requests = [];
   });
 
-  it("prints help text with MINTAAI_URL and all 19 commands", async () => {
+  it("prints help text with MINTAAI_URL and all 20 commands", async () => {
     const res = await runCli(["--help"]);
     expect(res.status).toBe(0);
     expect(res.stdout).toContain(baseUrl);
@@ -318,6 +331,7 @@ describe("Headless Local CLI (scripts/mintaai-cli.mjs)", () => {
       "handover",
       "evidence",
       "checkpoints",
+      "workflows",
       "skills",
       "mcp-tools",
       "mcp-call",
@@ -394,6 +408,12 @@ describe("Headless Local CLI (scripts/mintaai-cli.mjs)", () => {
     expect(checkpoints.status).toBe(0);
     expect(checkpoints.stdout).toContain(
       "CP-0074\t[verified]\tphase-8 (develop@e7a6754) — Continuity sync",
+    );
+
+    const workflows = await runCli(["workflows", "prj_1"]);
+    expect(workflows.status).toBe(0);
+    expect(workflows.stdout).toContain(
+      "wfl_1\t[active]\t(phase-8)\tCross-Device Hardening — Expand MCP lifecycle",
     );
 
     const skills = await runCli(["skills", "prj_1"]);

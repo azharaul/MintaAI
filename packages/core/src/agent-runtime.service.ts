@@ -46,6 +46,7 @@ import {
   type CreateAgentSessionInput,
   type CreateEvidenceInput,
   type CreateSkillInput,
+  type CreateTaskInput,
   type MemoryCategory,
   type SkillRecord,
   type SpecDocStatus,
@@ -423,6 +424,71 @@ export const MCP_TOOLS = [
         resumeNotes: { type: "string" },
       },
       required: ["runId"],
+    },
+  },
+  {
+    name: "mintaai_create_task",
+    description:
+      "Create a new tracked task in a project with optional priority, status, code, description, milestoneId, and acceptanceCriteria.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+        title: { type: "string" },
+        code: { type: "string" },
+        description: { type: "string" },
+        milestoneId: { type: "string" },
+        status: {
+          type: "string",
+          enum: ["backlog", "ready", "in_progress", "in_review", "blocked", "done"],
+        },
+        priority: {
+          type: "string",
+          enum: ["low", "medium", "high", "urgent"],
+        },
+        acceptanceCriteria: {
+          type: "array",
+          items: { type: "string" },
+        },
+      },
+      required: ["projectId", "title"],
+    },
+  },
+  {
+    name: "mintaai_release_task",
+    description:
+      "Release an active claim on a task so another operator or subagent can pick it up. Optionally enforces owner match.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        taskId: { type: "string" },
+        owner: { type: "string" },
+      },
+      required: ["taskId"],
+    },
+  },
+  {
+    name: "mintaai_list_evidence",
+    description:
+      "List verification evidence runs (tests, builds, lint, typecheck, manual checks) recorded for a project.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+      },
+      required: ["projectId"],
+    },
+  },
+  {
+    name: "mintaai_list_skills",
+    description:
+      "List registered Agent Skills, optionally filtered to a specific projectId (includes global workspace skills when omitted).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+      },
+      required: [],
     },
   },
 ] as const;
@@ -1570,6 +1636,76 @@ export class AgentRuntimeService {
           summary: `Updated workflow "${existing.title}" -> status: ${updated!.status}`,
         });
         return updated!;
+      }
+      case "mintaai_create_task": {
+        const projectId = String(args.projectId ?? "");
+        const payload = {
+          title: String(args.title ?? ""),
+          ...(typeof args.code === "string" && args.code.trim().length > 0
+            ? { code: args.code }
+            : {}),
+          ...(typeof args.description === "string"
+            ? { description: args.description }
+            : {}),
+          ...(typeof args.milestoneId === "string" &&
+          args.milestoneId.trim().length > 0
+            ? { milestoneId: args.milestoneId }
+            : {}),
+          ...(typeof args.status === "string" && args.status.trim().length > 0
+            ? { status: args.status }
+            : {}),
+          ...(typeof args.priority === "string" &&
+          args.priority.trim().length > 0
+            ? { priority: args.priority }
+            : {}),
+          ...(Array.isArray(args.acceptanceCriteria)
+            ? {
+                acceptanceCriteria: args.acceptanceCriteria.map((item) =>
+                  String(item),
+                ),
+              }
+            : {}),
+        };
+        return this.tasks.createTask(projectId, payload as CreateTaskInput);
+      }
+      case "mintaai_release_task": {
+        const taskId = String(args.taskId ?? "");
+        const owner =
+          typeof args.owner === "string" && args.owner.trim().length > 0
+            ? args.owner.trim()
+            : undefined;
+        return this.tasks.releaseTask(taskId, owner);
+      }
+      case "mintaai_list_evidence": {
+        const projectId = String(args.projectId ?? "");
+        const project = await getProjectByIdRepo(this.db, projectId);
+        if (!project) {
+          throw new CoreServiceError(
+            "NOT_FOUND",
+            `Project "${projectId}" was not found`,
+            404,
+          );
+        }
+        const evidence = await listEvidenceByProject(this.db, projectId);
+        return { projectId, evidence };
+      }
+      case "mintaai_list_skills": {
+        const projectId =
+          typeof args.projectId === "string" && args.projectId.trim().length > 0
+            ? args.projectId.trim()
+            : undefined;
+        if (projectId) {
+          const project = await getProjectByIdRepo(this.db, projectId);
+          if (!project) {
+            throw new CoreServiceError(
+              "NOT_FOUND",
+              `Project "${projectId}" was not found`,
+              404,
+            );
+          }
+        }
+        const skills = await this.listSkills(projectId);
+        return { projectId: projectId ?? null, skills };
       }
       default:
         throw new CoreServiceError(

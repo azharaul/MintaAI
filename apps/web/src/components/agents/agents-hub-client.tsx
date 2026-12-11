@@ -182,6 +182,19 @@ export function AgentsHubClient({
         status: "completed",
         resumeNotes: "All checks verified.",
       },
+      mintaai_create_task: {
+        projectId: defaultProj,
+        title: "Verify MCP lifecycle coverage",
+        priority: "high",
+        status: "ready",
+        acceptanceCriteria: ["Automated tests pass"],
+      },
+      mintaai_release_task: {
+        taskId: "",
+        owner: "zed-agent",
+      },
+      mintaai_list_evidence: { projectId: defaultProj },
+      mintaai_list_skills: { projectId: defaultProj },
     };
     setMcpArgsJson(JSON.stringify(templates[name] ?? {}, null, 2));
   }
@@ -905,6 +918,18 @@ export function AgentsHubClient({
                     </option>
                     <option value="mintaai_update_workflow">
                       mintaai_update_workflow
+                    </option>
+                    <option value="mintaai_create_task">
+                      mintaai_create_task
+                    </option>
+                    <option value="mintaai_release_task">
+                      mintaai_release_task
+                    </option>
+                    <option value="mintaai_list_evidence">
+                      mintaai_list_evidence
+                    </option>
+                    <option value="mintaai_list_skills">
+                      mintaai_list_skills
                     </option>
                   </select>
                   <button

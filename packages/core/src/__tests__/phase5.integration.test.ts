@@ -115,7 +115,7 @@ describe("@mintaai/core Phase 5 integration (Agents, Skills, Evidence, Zed, MCP)
       method: "tools/list",
     });
     const tools = (listRes.result as { tools: unknown[] }).tools;
-    expect(tools.length).toBe(20);
+    expect(tools.length).toBe(24);
 
     const ctxRes = await runtime.handleMcpRequest({
       jsonrpc: "2.0",

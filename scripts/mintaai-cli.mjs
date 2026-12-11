@@ -33,6 +33,7 @@ Commands:
   handover <projectId>            Print copy-ready Zed Handover Markdown packet
   evidence <projectId>            List verification evidence runs for a project
   checkpoints <projectId>         List recorded Git checkpoints for a project
+  workflows <projectId>           List persistent workflow runs for a project
   skills [projectId]              List registered Agent Skills (optionally scoped by project)
   mcp-tools                       List live MCP JSON-RPC 2.0 tools from /api/mcp
   mcp-call <toolName> [jsonArgs]  Invoke a live MCP JSON-RPC 2.0 tool directly
@@ -286,6 +287,22 @@ async function main() {
         );
       }
       if (!data.checkpoints?.length) console.log("No checkpoints found.");
+      return;
+    }
+
+    case "workflows": {
+      const projectId = args[0];
+      if (!projectId) throw new Error("Usage: workflows <projectId>");
+      const data = await fetchJson(
+        `/api/projects/${encodeURIComponent(projectId)}/workflows`,
+      );
+      for (const run of data.runs ?? []) {
+        const step = run.currentStep ? ` — ${run.currentStep}` : "";
+        console.log(
+          `${run.id}\t[${run.status}]\t(${run.phase})\t${run.title}${step}`,
+        );
+      }
+      if (!data.runs?.length) console.log("No workflow runs found.");
       return;
     }
 

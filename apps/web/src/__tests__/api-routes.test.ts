@@ -62,7 +62,7 @@ describe("Next.js API Route Handlers (/api/health, /api/mcp, /api/backups)", () 
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it("returns WAL status and dynamic 20 MCP tool count from GET /api/health", async () => {
+  it("returns WAL status and dynamic 24 MCP tool count from GET /api/health", async () => {
     const res = await getHealth();
     expect(res.status).toBe(200);
     const json = (await res.json()) as {
@@ -72,7 +72,7 @@ describe("Next.js API Route Handlers (/api/health, /api/mcp, /api/backups)", () 
     };
     expect(json.status).toBe("ok");
     expect(json.journalMode).toBe("wal");
-    expect(json.counts.mcpTools).toBe(20);
+    expect(json.counts.mcpTools).toBe(24);
     expect(json.counts.projects).toBe(0);
   });
 
@@ -84,9 +84,15 @@ describe("Next.js API Route Handlers (/api/health, /api/mcp, /api/backups)", () 
       tools: Array<{ name: string }>;
     };
     expect(discoverJson.server).toBe("mintaai-mcp");
-    expect(discoverJson.tools).toHaveLength(20);
+    expect(discoverJson.tools).toHaveLength(24);
     expect(discoverJson.tools.map((t) => t.name)).toContain(
       "mintaai_create_workflow",
+    );
+    expect(discoverJson.tools.map((t) => t.name)).toContain(
+      "mintaai_create_task",
+    );
+    expect(discoverJson.tools.map((t) => t.name)).toContain(
+      "mintaai_list_skills",
     );
 
     const notifRes = await postMcp(

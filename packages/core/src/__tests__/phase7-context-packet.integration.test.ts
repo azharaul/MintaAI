@@ -34,6 +34,10 @@ const EXPECTED_MCP_TOOLS = [
   "mintaai_list_workflows",
   "mintaai_create_workflow",
   "mintaai_update_workflow",
+  "mintaai_create_task",
+  "mintaai_release_task",
+  "mintaai_list_evidence",
+  "mintaai_list_skills",
 ];
 
 describe("Phase 7 Project Context Packet & MCP Tool Registry", () => {
@@ -60,7 +64,7 @@ describe("Phase 7 Project Context Packet & MCP Tool Registry", () => {
     }
   });
 
-  it("assembles a filtered project context packet and exposes all 20 MCP tools", async () => {
+  it("assembles a filtered project context packet and exposes all 24 MCP tools", async () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "mintaai-context-"));
     const dbPath = path.join(tempDir, "context.db");
 
@@ -153,7 +157,7 @@ describe("Phase 7 Project Context Packet & MCP Tool Registry", () => {
       packet.enabledSkills.some((s) => s.name === "Deprecated Skill"),
     ).toBe(false);
 
-    // 2. MCP notifications/initialized & tools/list registry check (all 20 tools)
+    // 2. MCP notifications/initialized & tools/list registry check (all 24 tools)
     const notifRes = await agents.handleMcpRequest({
       jsonrpc: "2.0",
       method: "notifications/initialized",
@@ -172,7 +176,7 @@ describe("Phase 7 Project Context Packet & MCP Tool Registry", () => {
     for (const toolName of EXPECTED_MCP_TOOLS) {
       expect(listedNames).toContain(toolName);
     }
-    expect(listedNames).toHaveLength(20);
+    expect(listedNames).toHaveLength(24);
 
     // 3. MCP tools/call for mintaai_get_project_context
     const callRes = await agents.handleMcpRequest({
