@@ -226,7 +226,7 @@ async function run() {
       healthRes.ok &&
         healthJson.status === "ok" &&
         healthJson.journalMode === "wal" &&
-        healthJson.counts?.mcpTools === 16 &&
+        healthJson.counts?.mcpTools === 20 &&
         healthJson.counts?.projects >= 1 &&
         typeof healthJson.counts?.specifications === "number" &&
         typeof healthJson.counts?.checkpoints === "number" &&
@@ -240,7 +240,7 @@ async function run() {
     assert(
       mcpDiscoverRes.ok &&
         mcpDiscoverJson.server === "mintaai-mcp" &&
-        (mcpDiscoverJson.tools?.length ?? 0) === 16,
+        (mcpDiscoverJson.tools?.length ?? 0) === 20,
       `GET /api/mcp discovery invalid: ${JSON.stringify(mcpDiscoverJson)}`,
     );
 
@@ -310,7 +310,7 @@ async function run() {
       "  ✓ REST APIs (/health CSP + WAL telemetry, /integrations/status, /backups + verify + restore guard/apply + export, /context, /agents-md, /api/search, /api/activity/export)",
     );
 
-    // 5. Live MCP JSON-RPC 2.0 ping + notifications/initialized + tools/list (16 tools) + tools/call
+    // 5. Live MCP JSON-RPC 2.0 ping + notifications/initialized + tools/list (20 tools) + tools/call
     const mcpPingRes = await fetch(`${BASE_URL}/api/mcp`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -353,7 +353,7 @@ async function run() {
     });
     const mcpList = await mcpListRes.json();
     const toolCount = mcpList?.result?.tools?.length ?? 0;
-    assert(toolCount === 16, `Expected 16 live MCP tools, got ${toolCount}`);
+    assert(toolCount === 20, `Expected 20 live MCP tools, got ${toolCount}`);
 
     const mcpCallRes = await fetch(`${BASE_URL}/api/mcp`, {
       method: "POST",
@@ -385,7 +385,11 @@ async function run() {
       cliToolsOut.includes("mintaai_get_project_context") &&
         cliToolsOut.includes("mintaai_analyze_impact") &&
         cliToolsOut.includes("mintaai_list_checkpoints") &&
-        cliToolsOut.includes("mintaai_list_memories"),
+        cliToolsOut.includes("mintaai_list_memories") &&
+        cliToolsOut.includes("mintaai_create_memory") &&
+        cliToolsOut.includes("mintaai_list_workflows") &&
+        cliToolsOut.includes("mintaai_create_workflow") &&
+        cliToolsOut.includes("mintaai_update_workflow"),
       "CLI mcp-tools output missing expected MCP tools",
     );
     const cliProjectsOut = execFileSync(

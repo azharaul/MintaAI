@@ -54,7 +54,7 @@ const CLI_COMMANDS: Array<{ command: string; summary: string }> = [
     command: "npx pnpm cli skills [projectId]",
     summary: "List registered Agent Skills",
   },
-  { command: "npx pnpm cli mcp-tools", summary: "List 16 live MCP tools" },
+  { command: "npx pnpm cli mcp-tools", summary: "List 20 live MCP tools" },
   {
     command: "npx pnpm cli mcp-call mintaai_list_projects '{}'",
     summary: "Invoke MCP JSON-RPC tool",
@@ -62,7 +62,7 @@ const CLI_COMMANDS: Array<{ command: string; summary: string }> = [
 ];
 
 const LOCAL_ENDPOINTS: Array<{ label: string; path: string }> = [
-  { label: "Live MCP JSON-RPC 2.0 (16 tools)", path: "/api/mcp" },
+  { label: "Live MCP JSON-RPC 2.0 (20 tools)", path: "/api/mcp" },
   { label: "Health & WAL Telemetry", path: "/api/health" },
   {
     label: "Activity Audit CSV Export",
@@ -107,7 +107,7 @@ export function OperatorReferencePanel() {
             {CLI_COMMANDS.length} CLI commands
           </span>
           <span className="rounded bg-[var(--color-surface0)] px-2 py-0.5">
-            16 MCP tools
+            20 MCP tools
           </span>
         </div>
       </div>

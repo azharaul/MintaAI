@@ -5,11 +5,13 @@ import {
   createCheckpointRow,
   createEvidenceRow,
   createSkillRow,
+  createWorkflowRunRow,
   deleteSkillRow,
   getAgentSessionById,
   getProjectById as getProjectByIdRepo,
   getSkillById,
   getSkillBySlug,
+  getWorkflowRunById,
   listAgentSessions,
   listByProject as listRepositoriesByProjectRepo,
   listCheckpointsByProject,
@@ -17,7 +19,9 @@ import {
   listProjects,
   listSkillRows,
   listSpecificationsByProject,
+  listWorkflowRunsByProject,
   updateAgentSessionRow,
+  updateWorkflowRunRow,
   type AppDatabase,
 } from "@mintaai/database";
 import {
@@ -25,6 +29,7 @@ import {
   createCheckpointInputSchema,
   createEvidenceInputSchema,
   createSkillInputSchema,
+  createWorkflowRunInputSchema,
   formatSkillMarkdown,
   generateId,
   mcpJsonRpcRequestSchema,
@@ -34,6 +39,7 @@ import {
   specDocTypeSchema,
   taskStatusSchema,
   updateAgentSessionInputSchema,
+  updateWorkflowRunInputSchema,
   validatePathWithinRoot,
   type AgentSession,
   type AgentSessionStatus,
@@ -332,6 +338,91 @@ export const MCP_TOOLS = [
           ],
         },
       },
+    },
+  },
+  {
+    name: "mintaai_create_memory",
+    description:
+      "Record a persistent project or workspace memory item with provenance and verification status.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+        category: {
+          type: "string",
+          enum: [
+            "architecture_decision",
+            "convention",
+            "constraint",
+            "troubleshooting",
+            "domain_fact",
+            "workflow_note",
+            "preference",
+            "lesson_learned",
+            "handover",
+          ],
+        },
+        title: { type: "string" },
+        content: { type: "string" },
+        provenance: { type: "string" },
+        verificationStatus: {
+          type: "string",
+          enum: ["unverified", "agent_reported", "verified", "human_confirmed"],
+        },
+        sourceNotePath: { type: "string" },
+      },
+      required: ["category", "title", "content"],
+    },
+  },
+  {
+    name: "mintaai_list_workflows",
+    description:
+      "List persistent resumable workflow runs for a project.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+      },
+      required: ["projectId"],
+    },
+  },
+  {
+    name: "mintaai_create_workflow",
+    description:
+      "Start a persistent resumable workflow run for a project.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+        title: { type: "string" },
+        phase: { type: "string" },
+        status: {
+          type: "string",
+          enum: ["active", "paused", "blocked", "completed", "cancelled"],
+        },
+        currentStep: { type: "string" },
+        resumeNotes: { type: "string" },
+      },
+      required: ["projectId", "title"],
+    },
+  },
+  {
+    name: "mintaai_update_workflow",
+    description:
+      "Update status, phase, currentStep, or resumeNotes on an existing persistent workflow run.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        runId: { type: "string" },
+        phase: { type: "string" },
+        status: {
+          type: "string",
+          enum: ["active", "paused", "blocked", "completed", "cancelled"],
+        },
+        currentStep: { type: "string" },
+        resumeNotes: { type: "string" },
+      },
+      required: ["runId"],
     },
   },
 ] as const;
@@ -1322,6 +1413,163 @@ export class AgentRuntimeService {
           ...(category ? { category } : {}),
         });
         return { memories };
+      }
+      case "mintaai_create_memory": {
+        const projectId =
+          typeof args.projectId === "string" && args.projectId.trim().length > 0
+            ? args.projectId.trim()
+            : null;
+        if (projectId) {
+          const project = await getProjectByIdRepo(this.db, projectId);
+          if (!project) {
+            throw new CoreServiceError(
+              "NOT_FOUND",
+              `Project "${projectId}" was not found`,
+              404,
+            );
+          }
+        }
+        return this.knowledge.createMemory({
+          projectId,
+          category: String(args.category ?? "") as MemoryCategory,
+          title: String(args.title ?? ""),
+          content: String(args.content ?? ""),
+          provenance:
+            typeof args.provenance === "string" &&
+            args.provenance.trim().length > 0
+              ? args.provenance
+              : "agent:mcp",
+          verificationStatus: (typeof args.verificationStatus === "string" &&
+          args.verificationStatus.trim().length > 0
+            ? args.verificationStatus
+            : "agent_reported") as
+            | "unverified"
+            | "agent_reported"
+            | "verified"
+            | "human_confirmed",
+          sourceNotePath:
+            typeof args.sourceNotePath === "string" &&
+            args.sourceNotePath.trim().length > 0
+              ? args.sourceNotePath
+              : null,
+        });
+      }
+      case "mintaai_list_workflows": {
+        const projectId = String(args.projectId ?? "");
+        const project = await getProjectByIdRepo(this.db, projectId);
+        if (!project) {
+          throw new CoreServiceError(
+            "NOT_FOUND",
+            `Project "${projectId}" was not found`,
+            404,
+          );
+        }
+        const workflowRuns = await listWorkflowRunsByProject(
+          this.db,
+          projectId,
+        );
+        return { workflowRuns };
+      }
+      case "mintaai_create_workflow": {
+        const projectId = String(args.projectId ?? "");
+        const project = await getProjectByIdRepo(this.db, projectId);
+        if (!project) {
+          throw new CoreServiceError(
+            "NOT_FOUND",
+            `Project "${projectId}" was not found`,
+            404,
+          );
+        }
+        const parsed = createWorkflowRunInputSchema.safeParse({
+          title: String(args.title ?? ""),
+          phase:
+            typeof args.phase === "string" && args.phase.trim().length > 0
+              ? args.phase
+              : undefined,
+          status:
+            typeof args.status === "string" && args.status.trim().length > 0
+              ? args.status
+              : undefined,
+          currentStep:
+            typeof args.currentStep === "string" ? args.currentStep : null,
+          resumeNotes:
+            typeof args.resumeNotes === "string" ? args.resumeNotes : null,
+        });
+        if (!parsed.success) {
+          throw new CoreServiceError(
+            "VALIDATION_ERROR",
+            "Invalid workflow run payload",
+            400,
+            { issues: parsed.error.issues },
+          );
+        }
+        const run = await createWorkflowRunRow(this.db, {
+          id: generateId("wfl"),
+          projectId,
+          title: parsed.data.title,
+          phase: parsed.data.phase,
+          status: parsed.data.status,
+          currentStep: parsed.data.currentStep ?? null,
+          resumeNotes: parsed.data.resumeNotes ?? null,
+        });
+        await this.activity.record({
+          projectId,
+          actorType: "agent",
+          action: "workflow.started",
+          entityType: "workflow_run",
+          entityId: run.id,
+          summary: `Started workflow run "${run.title}" (${run.phase})`,
+        });
+        return run;
+      }
+      case "mintaai_update_workflow": {
+        const runId = String(args.runId ?? "");
+        const existing = await getWorkflowRunById(this.db, runId);
+        if (!existing) {
+          throw new CoreServiceError(
+            "NOT_FOUND",
+            `Workflow run "${runId}" was not found`,
+            404,
+          );
+        }
+        const parsed = updateWorkflowRunInputSchema.safeParse({
+          ...(typeof args.phase === "string" && args.phase.trim().length > 0
+            ? { phase: args.phase }
+            : {}),
+          ...(typeof args.status === "string" && args.status.trim().length > 0
+            ? { status: args.status }
+            : {}),
+          ...(args.currentStep !== undefined
+            ? {
+                currentStep:
+                  args.currentStep === null ? null : String(args.currentStep),
+              }
+            : {}),
+          ...(args.resumeNotes !== undefined
+            ? {
+                resumeNotes:
+                  args.resumeNotes === null ? null : String(args.resumeNotes),
+              }
+            : {}),
+        });
+        if (!parsed.success) {
+          throw new CoreServiceError(
+            "VALIDATION_ERROR",
+            "Invalid workflow update payload",
+            400,
+            { issues: parsed.error.issues },
+          );
+        }
+        const updated = await updateWorkflowRunRow(this.db, runId, parsed.data);
+        await this.activity.record({
+          projectId: existing.projectId,
+          actorType: "agent",
+          action: "workflow.updated",
+          entityType: "workflow_run",
+          entityId: existing.id,
+          summary: `Updated workflow "${existing.title}" -> status: ${updated!.status}`,
+        });
+        return updated!;
       }
       default:
         throw new CoreServiceError(

@@ -163,6 +163,25 @@ export function AgentsHubClient({
         verificationStatus: "verified",
       },
       mintaai_list_memories: { projectId: defaultProj },
+      mintaai_create_memory: {
+        projectId: defaultProj,
+        category: "workflow_note",
+        title: "MCP Session Note",
+        content: "Recorded directly through MCP Playground.",
+        verificationStatus: "agent_reported",
+      },
+      mintaai_list_workflows: { projectId: defaultProj },
+      mintaai_create_workflow: {
+        projectId: defaultProj,
+        title: "Feature Delivery Run",
+        phase: "phase-8",
+        currentStep: "Verification pass",
+      },
+      mintaai_update_workflow: {
+        runId: "wfl_replace_me",
+        status: "completed",
+        resumeNotes: "All checks verified.",
+      },
     };
     setMcpArgsJson(JSON.stringify(templates[name] ?? {}, null, 2));
   }
@@ -874,6 +893,18 @@ export function AgentsHubClient({
                     </option>
                     <option value="mintaai_list_memories">
                       mintaai_list_memories
+                    </option>
+                    <option value="mintaai_create_memory">
+                      mintaai_create_memory
+                    </option>
+                    <option value="mintaai_list_workflows">
+                      mintaai_list_workflows
+                    </option>
+                    <option value="mintaai_create_workflow">
+                      mintaai_create_workflow
+                    </option>
+                    <option value="mintaai_update_workflow">
+                      mintaai_update_workflow
                     </option>
                   </select>
                   <button

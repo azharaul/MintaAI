@@ -109,7 +109,7 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
     expect(unknownToolRes.error?.code).toBe(-32000);
   });
 
-  it("dispatches all 8 expanded MCP lifecycle tools (16 total) accurately", async () => {
+  it("dispatches all 12 expanded MCP lifecycle tools (20 total) accurately", async () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "mintaai-mcp-13-"));
     const repoDir = path.join(tempDir, "sample-repo");
     fs.mkdirSync(repoDir, { recursive: true });
@@ -175,7 +175,7 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
       method: "tools/list",
     });
     const tools = (listRes.result as { tools: Array<{ name: string }> }).tools;
-    expect(tools).toHaveLength(16);
+    expect(tools).toHaveLength(20);
 
     // 1. mintaai_get_project
     const projRes = await agents.handleMcpRequest({
@@ -397,6 +397,91 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
       },
     });
     expect(badMemCatRes.error?.code).toBe(-32000);
+
+    // 8. mintaai_create_memory via MCP
+    const createdMemRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "create-mem",
+      method: "tools/call",
+      params: {
+        name: "mintaai_create_memory",
+        arguments: {
+          projectId: project.id,
+          category: "workflow_note",
+          title: "MCP Workflow Handover",
+          content: "Created directly via mintaai_create_memory tool.",
+          verificationStatus: "verified",
+        },
+      },
+    });
+    expect(createdMemRes.error).toBeUndefined();
+    const createdMemData = JSON.parse(
+      (createdMemRes.result as { content: Array<{ text: string }> }).content[0]!
+        .text,
+    ) as { id: string; title: string; provenance: string; verificationStatus: string };
+    expect(createdMemData.title).toBe("MCP Workflow Handover");
+    expect(createdMemData.provenance).toBe("agent:mcp");
+    expect(createdMemData.verificationStatus).toBe("verified");
+
+    // 9. mintaai_create_workflow, mintaai_update_workflow, mintaai_list_workflows
+    const createWfRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "create-wf",
+      method: "tools/call",
+      params: {
+        name: "mintaai_create_workflow",
+        arguments: {
+          projectId: project.id,
+          title: "Phase 8 Hardening",
+          phase: "phase-8",
+          currentStep: "Expand MCP lifecycle",
+        },
+      },
+    });
+    expect(createWfRes.error).toBeUndefined();
+    const createdWf = JSON.parse(
+      (createWfRes.result as { content: Array<{ text: string }> }).content[0]!
+        .text,
+    ) as { id: string; status: string; title: string };
+    expect(createdWf.status).toBe("active");
+
+    const updateWfRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "update-wf",
+      method: "tools/call",
+      params: {
+        name: "mintaai_update_workflow",
+        arguments: {
+          runId: createdWf.id,
+          status: "completed",
+          resumeNotes: "Verified 20 live MCP tools.",
+        },
+      },
+    });
+    expect(updateWfRes.error).toBeUndefined();
+    const updatedWf = JSON.parse(
+      (updateWfRes.result as { content: Array<{ text: string }> }).content[0]!
+        .text,
+    ) as { id: string; status: string; resumeNotes: string | null };
+    expect(updatedWf.status).toBe("completed");
+    expect(updatedWf.resumeNotes).toBe("Verified 20 live MCP tools.");
+
+    const listWfRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "list-wf",
+      method: "tools/call",
+      params: {
+        name: "mintaai_list_workflows",
+        arguments: { projectId: project.id },
+      },
+    });
+    expect(listWfRes.error).toBeUndefined();
+    const listWfData = JSON.parse(
+      (listWfRes.result as { content: Array<{ text: string }> }).content[0]!
+        .text,
+    ) as { workflowRuns: Array<{ id: string; status: string }> };
+    expect(listWfData.workflowRuns).toHaveLength(1);
+    expect(listWfData.workflowRuns[0]?.status).toBe("completed");
   });
 
   it("reports accurate live diagnostics in WorkflowService.getIntegrationsOverview", async () => {
@@ -418,7 +503,7 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
     expect(sqliteItem?.status).toBe("healthy");
     expect(sqliteItem?.summary.toLowerCase()).toContain("journal_mode=wal");
     expect(mcpItem?.status).toBe("healthy");
-    expect(mcpItem?.summary).toContain("16 MintaAI tools");
+    expect(mcpItem?.summary).toContain("20 MintaAI tools");
     expect(mcpItem?.endpointOrPath).toBe("http://127.0.0.1:3000/api/mcp");
     expect(gitItem?.status).toBe("unconfigured");
 
