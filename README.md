@@ -2,7 +2,7 @@
 
 > **Build with context.**
 
-**Current Status:** Phases 0–7 + Post-MVP Polish Complete & Verified on `develop` (`CP-0001..CP-0069`). Full local-first monorepo with Next.js 16.5.1 (61 routes, 0 warnings), SQLite WAL + FTS5, OpenAI-compatible AI Planner & Chat, Obsidian Vault sync, DAG Task Management & Change-Impact Analyzer, live 8-tool MCP JSON-RPC 2.0 server, Project `AGENTS.md` Generator, Agent Skills export, Verification Evidence, Persistent Workflows, Online WAL Backup + Integrity Verification, Activity CSV/JSON Export, Live `Ctrl+K` Command Palette (Search + Quick Actions), `G + Key` Quick-Jump Navigation, `?` Keyboard Shortcuts Modal, Interactive Integrations Health Dashboard + Live MCP Ping Probe, Strict HTTP Security Headers, GitHub Actions CI, Live 21-Route E2E Smoke Suite (`pnpm smoke`), and 16-Command Headless Local CLI (`pnpm cli`).
+**Current Status:** Phases 0–7 + Post-MVP Polish + Cross-Device Hardening Complete & Verified on `develop` (`CP-0001..CP-0071`). Full local-first monorepo with Next.js 16.5.1 (62 routes + local-only CSRF/Host Proxy, 0 warnings), SQLite WAL + FTS5, OpenAI-compatible AI Planner & Chat, Obsidian Vault sync, DAG Task Management & Change-Impact Analyzer, live 13-tool MCP JSON-RPC 2.0 server (`notifications/initialized` `202`, configurable `MINTAAI_URL`), 5 Project-Local Agent Skills (`skills/mintaai-*`), Project `AGENTS.md` Generator, Verification Evidence, Persistent Workflows, Online WAL Backup + Integrity Verification + Verified Restore (`POST /api/backups/restore`), Activity CSV/JSON Export, Live `Ctrl+K` Command Palette, `G + Key` Quick-Jump Navigation, `?` Keyboard Shortcuts Modal, Interactive Integrations Health Dashboard, Strict CSP & HTTP Security Headers, `.env.example` / `.nvmrc`, GitHub Actions CI, Vitest Suite (157/157 tests across 26 files), Live 21-Route E2E Smoke Suite (`pnpm smoke`), and 16-Command Headless Local CLI (`pnpm cli`).
 
 ## Quick Start
 
@@ -16,9 +16,7 @@ npx pnpm dev
 # Quality & Verification Suite
 npx pnpm lint
 npx pnpm typecheck
-npx pnpm --filter @mintaai/shared test
-npx pnpm --filter @mintaai/database test
-npx pnpm --filter @mintaai/core test
+npx pnpm test
 npx pnpm build
 npx pnpm smoke
 
@@ -117,8 +115,8 @@ flowchart TD
 | Validation                      | Zod                                                                                                                                   |
 | AI Integration                  | OpenAI-compatible provider adapters (Ollama, LM Studio, OpenRouter, OpenAI)                                                           |
 | Markdown & Knowledge            | Safe Obsidian vault scanner, YAML frontmatter/wikilink parser                                                                         |
-| Agent & Tooling Interfaces      | Live MCP JSON-RPC 2.0 server (8 tools), `AGENTS.md` exporter, zero-dependency CLI (`npx pnpm cli`), shell-free `execFile` Git adapter |
-| Testing & Tooling               | Vitest (63 unit/integration tests), ESLint, TypeScript, pnpm, GitHub Actions CI, Live HTTP E2E Smoke Suite (`pnpm smoke`)             |
+| Agent & Tooling Interfaces      | Live MCP JSON-RPC 2.0 server (13 tools), 5 project-local `skills/mintaai-*`, `AGENTS.md` exporter, zero-dependency CLI (`npx pnpm cli`), shell-free `execFile` Git adapter |
+| Testing & Tooling               | Vitest (157 unit/integration tests across 26 files), ESLint, TypeScript, pnpm, GitHub Actions CI, Live HTTP E2E Smoke Suite (`pnpm smoke`)             |
 
 ## Development Roadmap
 

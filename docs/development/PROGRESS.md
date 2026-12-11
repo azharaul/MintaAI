@@ -2,15 +2,15 @@
 id: dev-progress
 title: MintaAI Development Progress
 type: progress
-status: completed
-updated: 2026-12-11T01:45:00Z
+status: active
+updated: 2026-12-11T05:48:00Z
 ---
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phases 0–7 + Post-MVP Polish Complete & Verified (`CP-0069`)** — Ready for user review & merge approval to `main`.
+- **Current Phase:** **Cross-Device Linux Hardening, 13-Tool MCP, WAL Restore & Continuity Sync Complete (`CP-0070..CP-0071`)** — Ready for `gh` re-auth push to `origin/develop` and user review/approval before merging to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
-- **Active Integration Branch:** `develop` (synced with `origin/develop`).
+- **Active Integration Branch:** `develop` (local `CP-0070` at `e523b7a`, ahead of `origin/develop` `5f390d1`).
 
 ## Completed Milestones
 
@@ -81,8 +81,11 @@ updated: 2026-12-11T01:45:00Z
   - `CP-0066` (`8466313`): Hardened & exported `buildSafeFtsQuery` in `@mintaai/database` (control-byte stripping, FTS5 syntax stripping, 16-token fan-out cap) with 5 unit tests (`fts-query.test.ts`, bringing Vitest suite to **58/58 passing**).
   - `CP-0067` (`4f9bef5`): Completed 1-click Markdown export parity across `/knowledge` (`Export MD` Knowledge & Memory Brief), `/projects/[id]/memory` (`Export MD`), and `/projects/[id]/specs` (`Export Bundle MD`).
   - `CP-0068` (`fa529c9`): Added end-to-end real SQLite FTS5 hostile-input security integration tests (`phase7-fts5-security.integration.test.ts`) and shared ULID/timestamp unit tests (`ids.test.ts`), bringing Vitest suite to **63/63 passing** across 23 test files.
-  - `CP-0069`: Added `specs <projectId> [docType]` and `tasks <projectId> [status]` subcommands to `scripts/mintaai-cli.mjs` (16 CLI commands total), updated `/settings` `OperatorReferencePanel`, verified live in `scripts/smoke-e2e.mjs`, and synced `README.md`.
+  - `CP-0069` (`8952292`): Added `specs <projectId> [docType]` and `tasks <projectId> [status]` subcommands to `scripts/mintaai-cli.mjs` (16 CLI commands total), updated `/settings` `OperatorReferencePanel`, verified live in `scripts/smoke-e2e.mjs`, and synced `README.md`.
+- [x] **Cross-Device Linux Resume & Hardening (`CP-0070..CP-0071`):**
+  - `CP-0070` (`e523b7a`): Resumed on Fedora 45 Linux (`x86_64`), hardened cross-platform path/DB/Git/frontmatter security, added local-only Host/Origin CSRF proxy (`apps/web/src/proxy.ts`) + strict `Content-Security-Policy` + 80 `@mintaai/web` Vitest tests (fixing root `pnpm test` CI -> **157/157 tests across 26 files**), remediated all 1,066 undefined Hallmark CSS variables / 33 tracked-caps / eyebrows / ARIA / Windows placeholders, upgraded MCP JSON-RPC 2.0 from 8 -> **13 live tools** + `notifications/initialized` (`202`) + configurable `MINTAAI_URL`, implemented verified human-in-the-loop WAL Backup Restore (`POST /api/backups/restore` + pre-restore safety backup + `resetServices` + UI), added `.env.example`, `.nvmrc`, and 5 project-local `skills/mintaai-*/SKILL.md`, and verified 62-route build + 21/21 SSR + CSRF/CSP/13-MCP/restore/CLI smoke.
+  - `CP-0071`: Synchronized `ROADMAP.md`, `TASKS.md`, `PROGRESS.md`, `HANDOVER.md`, `CHECKPOINTS.md`, `AGENT-REGISTRY.md`, `AGENT-ACTIVITY.md`, `CHANGELOG.md`, `README.md`, and `.mintaai/state.json`.
 
 ## Next Action
 
-- Await user review and explicit approval before merging `develop` into `main` or tagging `v0.1.0`.
+- Re-authenticate `gh` (`gh auth login -h github.com`) to push `develop` (`CP-0070`+) to `origin/develop`, then await user review and explicit approval before merging `develop` into `main` or tagging `v0.1.0`.

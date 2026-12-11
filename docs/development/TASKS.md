@@ -3,12 +3,12 @@ id: dev-tasks
 title: MintaAI Development Backlog
 type: task-backlog
 status: active
-updated: 2026-12-10T17:36:00Z
+updated: 2026-12-11T05:48:00Z
 ---
 
 # MintaAI — Task Backlog
 
-## Phase 0 — Initialization
+## Phase 0 — Initialization (`Completed`)
 
 | Task ID  | Title                                                                  | Owner        | Status    | Checkpoint |
 | -------- | ---------------------------------------------------------------------- | ------------ | --------- | ---------- |
@@ -19,25 +19,35 @@ updated: 2026-12-10T17:36:00Z
 | INIT-005 | Create `SECURITY.md` and Phase 1 test strategy                         | SA-09        | Completed | CP-0002    |
 | INIT-006 | Create `README.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/development/*`  | SA-10 / Lead | Completed | CP-0002    |
 
-## Phase 1 — Core Application
+## Phases 1–7 — Core MVP Delivery (`Completed`)
 
-| Task ID | Title                                                                                                                                                | Owner        | Status    | Checkpoint |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | --------- | ---------- |
-| P1-001  | Scaffold `pnpm` monorepo (`apps/web`, `packages/shared`, `packages/database`, `packages/core`) + Vitest/ESLint/TS configs                            | Lead / SA-10 | Completed | CP-0003    |
-| P1-002  | Implement `packages/shared` (Zod schemas, types, canonical path/boundary validator) & unit tests                                                     | Lead / SA-05 | Completed | CP-0003    |
-| P1-003  | Implement `packages/database` (SQLite + Drizzle schema, migrations, repositories for projects, repos, activity_logs, settings) & integration tests   | Lead / SA-06 | Completed | CP-0003    |
-| P1-004  | Implement `packages/core` (ProjectService, ActivityService, SettingsService, safe Git repo detector) & unit/integration tests                        | Lead Agent   | Completed | CP-0003    |
-| P1-005  | Implement `apps/web` Catppuccin Mocha tokens (`tokens.css`, `globals.css`), app shell, collapsible sidebar, command palette (`Ctrl+K`)               | Lead / SA-03 | Completed | CP-0003    |
-| P1-006  | Implement API routes + UI pages: Overview, Projects (create/edit/archive/associate repo), Activity, Settings, and honest placeholders for Phases 2-6 | Lead Agent   | Completed | CP-0003    |
-| P1-007  | QA, lint, typecheck, unit/integration tests, live HTTP E2E smoke tests, and production build verification                                            | Lead Agent   | Completed | CP-0003    |
+| Phase   | Tasks           | Scope Summary                                                                                   | Status    | Checkpoints        |
+| ------- | --------------- | ----------------------------------------------------------------------------------------------- | --------- | ------------------ |
+| Phase 1 | P1-001..P1-007  | 4-package monorepo, Catppuccin Mocha App Shell, SQLite WAL + Drizzle, Projects, Activity, Git   | Completed | CP-0003            |
+| Phase 2 | P2-001..P2-006  | OpenAI-compatible Providers, 14-type Specifications, AI Product Planner, Chat Workspace         | Completed | CP-0004            |
+| Phase 3 | P3-001..P3-006  | Obsidian Vault sync, YAML frontmatter/wikilinks, FTS5 search, 9-category Persistent Memory      | Completed | CP-0005            |
+| Phase 4 | P4-001..P4-006  | Milestones, Tasks, DAG cycle rejection (`409`), claim/release locks, Board/Backlog UI           | Completed | CP-0006            |
+| Phase 5 | P5-001..P5-006  | Live MCP JSON-RPC 2.0 server, Agent Sessions, Skills Registry/Export, Evidence, Zed Handover    | Completed | CP-0007            |
+| Phase 6 | P6-001..P6-006  | Persistent Workflow Runs, Git Checkpoints, Integrations Hub (`/integrations`, `/workflow`)      | Completed | CP-0008            |
+| Phase 7 | P7-001..P7-008  | WAL-safe SQLite backups, JSON snapshot export, security audit, CI, E2E smoke, 16-command CLI    | Completed | CP-0009..CP-0069   |
 
-## Phase 2 — AI Planning
+## Cross-Device Linux Resume & Hardening (`Completed — CP-0070..CP-0071`)
 
-| Task ID | Title                                                                                                                                                 | Owner      | Status    | Checkpoint |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------- | ---------- |
-| P2-001  | Add Phase 2 Zod schemas, types, and `redactSecret` in `packages/shared` + unit tests                                                                  | Lead Agent | Completed | CP-0004    |
-| P2-002  | Add `ai_providers`, `specifications`, `chat_threads`, `chat_messages` tables & repos in `packages/database`                                           | Lead Agent | Completed | CP-0004    |
-| P2-003  | Implement OpenAI-compatible client, `ProviderService`, `SpecificationService`, `ChatService`, `PlannerService` in `packages/core` + integration tests | Lead Agent | Completed | CP-0004    |
-| P2-004  | Implement Phase 2 REST API routes (`/api/providers`, `/api/projects/[id]/specifications`, `/api/chat/threads`, `/api/planner`)                        | Lead Agent | Completed | CP-0004    |
-| P2-005  | Implement AI Providers settings UI, `/planner` (Product Planner + Chat Workspace), and Project Specification Manager UI                               | Lead Agent | Completed | CP-0004    |
-| P2-006  | Full Phase 2 QA (`lint`, `typecheck`, Vitest, `next build`, live HTTP E2E smoke test)                                                                 | Lead Agent | Completed | CP-0004    |
+| Task ID | Title                                                                                                                            | Owner              | Status    | Checkpoint |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------- | ---------- |
+| CD-001  | Cross-device Linux bootstrap (Fedora 45, Zed Node v24.22.1, frozen lockfile `pnpm@12.28.0`) & 4-agent parallel baseline audit    | Lead + SA-02/04/08/09/10 | Completed | CP-0070    |
+| CD-002  | Security & cross-platform hardening: NTFS/reserved-device paths, `isSafeExternalUri`, `file:///` DB URLs, `safeGitHeadInfo`, FTS/frontmatter | SA-05 / SA-06      | Completed | CP-0070    |
+| CD-003  | Local-only API Host/Origin CSRF proxy (`apps/web/src/proxy.ts`), strict `CSP` header, and 80-test `@mintaai/web` Vitest suite    | SA-09              | Completed | CP-0070    |
+| CD-004  | Hallmark v2.0.0 Catppuccin Mocha UI remediation: `--color-*` tokens, `@theme inline`, 0 tracked-caps/eyebrows, ARIA & portable placeholders | SA-03 / SA-04      | Completed | CP-0070    |
+| CD-005  | MCP JSON-RPC 2.0 lifecycle upgrade (8 -> 13 live tools, `notifications/initialized` 202, `MINTAAI_URL`) & WAL Backup Restore     | SA-05 / SA-06 / SA-08 | Completed | CP-0070    |
+| CD-006  | Cross-device config (`.env.example`, `.nvmrc`), 5 project-local `skills/mintaai-*/SKILL.md`, and live 13-tool/CSRF/CSP/restore E2E smoke | SA-07 / SA-10      | Completed | CP-0070    |
+| CD-007  | Synchronize all continuity docs (`ROADMAP`, `TASKS`, `PROGRESS`, `HANDOVER`, `CHECKPOINTS`, `AGENT-REGISTRY`, `AGENT-ACTIVITY`, `CHANGELOG`, `README`, `state.json`) | Lead / SA-10       | Completed | CP-0071    |
+
+## Next / Backlog
+
+| Task ID | Title                                                                                             | Owner      | Status  | Checkpoint |
+| ------- | ------------------------------------------------------------------------------------------------- | ---------- | ------- | ---------- |
+| CD-008  | Re-authenticate `gh` (`gh auth login -h github.com`) and push `develop` to `origin/develop`       | User/Lead  | Blocked | —          |
+| REL-001 | Review `develop` and approve merge into `main` / tag `v0.1.0`                                     | User       | Pending | —          |
+| P8-001  | Add headless CLI `backup-restore` & `skills` subcommands + expanded CLI smoke coverage            | SA-08/SA-09 | Queued  | —          |
+| P8-002  | Add remaining MCP lifecycle tools (checkpoints, workflows, memory search, handover sync)          | SA-05/SA-08 | Queued  | —          |

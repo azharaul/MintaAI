@@ -3,7 +3,7 @@ id: dev-checkpoints
 title: MintaAI Git Checkpoints
 type: checkpoints
 status: active
-updated: 2026-12-10T17:36:00Z
+updated: 2026-12-11T05:48:00Z
 ---
 
 # MintaAI — Checkpoints
@@ -258,4 +258,64 @@ decisions:
   - Held merge to main pending explicit user approval per repository Git policy
 blockers: []
 next_task: User review & merge approval (develop -> main)
+```
+
+```yaml
+checkpoint_id: CP-0011..CP-0069
+phase: post-mvp-polish
+task_id: P7-003..P7-008
+agent: lead-agent
+branch: develop
+baseline_commit: 85fe489
+commit_sha: 5f390d16da4888cb84867ea3e2a14af9876d2d6c
+remote_sync: synced (origin/develop)
+status: verified
+verification:
+  lint: passed
+  typecheck: passed
+  unit_tests: passed (30/30 @mintaai/shared)
+  integration_tests: passed (12/12 @mintaai/database, 21/21 @mintaai/core)
+  e2e_tests: passed (21/21 SSR routes, REST APIs, 8 MCP tools, 16-command CLI)
+  build: passed (Next.js 16.5.1 Turbopack, 61 routes, 0 warnings)
+summary:
+  - Consolidated Post-MVP Polish wave (59 checkpoints: CP-0011..CP-0069, final state sync 5f390d1)
+  - Delivered Ctrl+K global search, AGENTS.md exporter, backup integrity verification, reverse-DAG change-impact analyzer, 1-click Markdown/CSV exports, FTS5 hostile-input hardening, 16-command headless CLI, and 21-route smoke suite
+decisions:
+  - Retained develop as active integration branch pending explicit merge approval for main
+blockers: []
+next_task: CD-001 (Cross-Device Linux Resume)
+```
+
+```yaml
+checkpoint_id: CP-0070
+phase: cross-device-hardening
+task_id: CD-001..CD-006
+agent: lead-agent (coordinating SA-02..SA-10 via sub_1..sub_9)
+branch: develop
+baseline_commit: 5f390d16da4888cb84867ea3e2a14af9876d2d6c
+commit_sha: e523b7a
+remote_sync: blocked (gh HTTP 401 Bad credentials; requires gh auth login -h github.com)
+status: verified
+verification:
+  lint: passed (0 errors across 4 packages)
+  typecheck: passed (0 errors across 4 packages)
+  unit_tests: passed (34/34 @mintaai/shared, 80/80 @mintaai/web)
+  integration_tests: passed (17/17 @mintaai/database, 26/26 @mintaai/core)
+  e2e_tests: passed (21/21 SSR routes, CSRF Origin 403, CSP header, WAL backup+verify+restore, 13 MCP tools + notifications/initialized 202, 16-command CLI)
+  build: passed (Next.js 16.5.1 Turbopack, 62 routes + Proxy middleware, 0 warnings)
+  hallmark_audit: passed (all --color-* tokens defined, @theme inline wired, 0 tracked-caps, 0 eyebrows, ARIA labels & focus-visible rings verified)
+summary:
+  - Bootstrapped on Fedora 45 Linux x86_64 (Zed bundled Node v24.22.1, frozen lockfile pnpm@12.28.0) and ran 4-agent parallel baseline audit
+  - Hardened cross-platform path security (NTFS trailing dot/space, reserved devices, isSafeExternalUri), file:/// DB URLs, safeGitHeadInfo, scanRoot containment, and YAML frontmatter CRLF stripping
+  - Implemented local-only Host/Origin CSRF proxy (apps/web/src/proxy.ts), strict Content-Security-Policy, and 80-test @mintaai/web Vitest suite (fixing root pnpm test CI -> 157/157 total tests)
+  - Remediated all 1,066 undefined CSS vars, 33 tracked-caps, 2 eyebrows, shadow/backdrop violations, ARIA gaps, and 4 Windows path placeholders
+  - Expanded live MCP JSON-RPC 2.0 server from 8 to 13 tools + notifications/initialized (202) + configurable MINTAAI_URL
+  - Implemented safe verified WAL backup restore (PRAGMA integrity_check, automatic safety backup, resetServices, POST /api/backups/restore, inline 2-step BackupPanel UI)
+  - Created .env.example, .nvmrc, and 5 project-local skills/mintaai-*/SKILL.md
+decisions:
+  - Kept Obsidian vault unconfigured on this Linux device (not installed; zero fabricated vault data)
+  - Kept global ~/.agents/skills untouched; authored project-local skills under MintaAI/skills/
+blockers:
+  - gh auth status returns HTTP 401 (Bad credentials) for azharaul; push to origin/develop held until re-auth
+next_task: CD-007 (Continuity Docs Sync — CP-0071)
 ```
