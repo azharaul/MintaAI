@@ -500,3 +500,71 @@ summary:
   - Added apps/web/src/__tests__/api-routes-extended.test.ts covering /api/memory CRUD, /api/agents/sessions, /api/projects/[id]/milestones, /api/projects/[id]/context, /api/projects/[id]/zed/handover, /api/integrations/status (MINTAAI_URL), /api/settings, /api/backups/verify (incl. traversal 400), and /api/backups/export
 next_task: Continuity Sync (CP-0080) -> P8-008 (AI Providers, Chat, Vault/Knowledge & Skills Export Route Tests + Remaining UI Audit)
 ```
+
+```yaml
+checkpoint_id: CP-0080
+date: 2026-12-11
+branch: develop
+commit: 985d3a8
+phase: phase-8-mcp-cli-api-hardening
+status: verified
+summary:
+  - Synchronized all 9 continuity docs (.mintaai/state.json, CHANGELOG.md, README.md, TASKS.md, ROADMAP.md, PROGRESS.md, HANDOVER.md, CHECKPOINTS.md, AGENT-ACTIVITY.md) with CP-0078..CP-0079
+next_task: P8-008 (Vault Subfolder Fix, Evidence UI Hardening & Provider/Vault/Skills Route Tests)
+```
+
+```yaml
+checkpoint_id: CP-0081
+date: 2026-12-11
+branch: develop
+commit: ef01e3c
+phase: phase-8-mcp-cli-api-hardening
+status: verified
+verification:
+  lint: passed (0 errors)
+  typecheck: passed (0 errors)
+  tests: passed (177/177 across 30 files: shared 34, database 17, core 26, web 100)
+  build: passed (Next.js 16.5.1 Turbopack, 62 routes + Proxy middleware, 0 warnings)
+  smoke: passed (21/21 SSR routes, CSRF 403, CSP, WAL backup/verify/restore/export, 24 MCP tools, 20 CLI commands)
+summary:
+  - Fixed KnowledgeService.createNoteInVault so newly configured projectSubfolder paths inside validated vaultRootPath are created safely before target containment validation
+  - Hardened ProjectEvidenceClient with Catppuccin Red role="alert" error banner, 5 aria-label attributes, updated 62-route placeholder, and Hallmark capitalize badges
+  - Added apps/web/src/__tests__/api-routes-providers-vault.test.ts (providers + API key redaction, chat threads, workflows, git inspect, vault configure/sync/notes + hostile FTS5, skills export/delete)
+next_task: P8-009 (Remaining Hallmark Uppercase Badge Cleanup & Repository/Task/Restore/Search Route Tests)
+```
+
+```yaml
+checkpoint_id: CP-0082
+date: 2026-12-11
+branch: develop
+commit: 0a72a84
+phase: phase-8-mcp-cli-api-hardening
+status: verified
+verification:
+  lint: passed (0 errors)
+  typecheck: passed (0 errors)
+  tests: passed (181/181 across 31 files: shared 34, database 17, core 26, web 104)
+  build: passed (Next.js 16.5.1 Turbopack, 62 routes + Proxy middleware, 0 warnings)
+  smoke: passed (21/21 SSR routes, CSRF 403, CSP, WAL backup/verify/restore/export, 24 MCP tools, 20 CLI commands)
+summary:
+  - Eliminated all remaining CSS uppercase pill badges across project-tasks-client.tsx and project-workflow-client.tsx (0 remaining across apps/web/src/components/)
+  - Added apps/web/src/__tests__/api-routes-repositories-restore-search.test.ts covering repository associations, single task CRUD/404, WAL backup restore confirmation/traversal/rollback+audit, and multi-entity global search + hostile FTS5
+next_task: P8-010 (100% API Route Test Coverage: Provider Test, AI Planner Generate/Approve & Chat Messages)
+```
+
+```yaml
+checkpoint_id: CP-0083
+date: 2026-12-11
+branch: develop
+commit: 16bf93f
+phase: phase-8-mcp-cli-api-hardening
+status: verified
+verification:
+  lint: passed (0 errors)
+  typecheck: passed (0 errors)
+  tests: passed (184/184 across 32 files: shared 34, database 17, core 26, web 107; 52/52 API routes tested)
+summary:
+  - Added apps/web/src/__tests__/api-routes-ai-planner-chat.test.ts testing /api/providers/[id]/test, /api/planner/generate, /api/planner/approve (with Markdown workspace export), and /api/chat/threads/[threadId]/messages (GET/POST/404) against an isolated loopback OpenAI-compatible mock server
+  - Achieved 100% (52/52) Next.js API Route Handler integration test coverage across apps/web
+next_task: Continuity Sync (CP-0084)
+```

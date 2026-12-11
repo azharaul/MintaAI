@@ -43,7 +43,7 @@ updated: 2026-12-11T06:30:00Z
 | CD-006  | Cross-device config (`.env.example`, `.nvmrc`), 5 project-local `skills/mintaai-*/SKILL.md`, and live 13-tool/CSRF/CSP/restore E2E smoke | SA-07 / SA-10      | Completed | CP-0070    |
 | CD-007  | Synchronize all continuity docs (`ROADMAP`, `TASKS`, `PROGRESS`, `HANDOVER`, `CHECKPOINTS`, `AGENT-REGISTRY`, `AGENT-ACTIVITY`, `CHANGELOG`, `README`, `state.json`) | Lead / SA-10       | Completed | CP-0071    |
 
-## Phase 8 — Post-v0.1 MCP, Headless CLI & Route Test Expansion (`In Progress — CP-0072..CP-0080`)
+## Phase 8 — Post-v0.1 MCP, Headless CLI & Route Test Expansion (`In Progress — CP-0072..CP-0084`)
 
 | Task ID | Title                                                                                                                            | Owner              | Status    | Checkpoint |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------- | ---------- |
@@ -54,6 +54,9 @@ updated: 2026-12-11T06:30:00Z
 | P8-005  | Expand live MCP server to 24 tools (`create_task`, `release_task`, `list_evidence`, `list_skills`), CLI `workflows` (20 cmds) & UI | SA-03 / SA-05 / SA-08 | Completed | CP-0076    |
 | P8-006  | Fix dynamic MCP count on `/integrations`, harden `/workflow` accessibility/alerts & expand `api-routes.test.ts` (specs/evidence/CSV/DAG) | SA-03 / SA-09      | Completed | CP-0078    |
 | P8-007  | Wire dynamic `MINTAAI_URL` MCP endpoint on `/agents` & add `api-routes-extended.test.ts` (memory, sessions, milestones, handover, backups) | SA-03 / SA-09      | Completed | CP-0079    |
+| P8-008  | Fix `createNoteInVault` subfolder creation, harden Evidence UI (`role="alert"` + `aria-label`) & add provider/vault/skills API tests | SA-03 / SA-05 / SA-09 | Completed | CP-0081    |
+| P8-009  | Eliminate remaining CSS `uppercase` pill badges (`tasks`, `workflow`) & add repository/task/restore/search API tests              | SA-03 / SA-09      | Completed | CP-0082    |
+| P8-010  | Complete 100% (52/52) Next.js API route test coverage (provider test, AI planner generate/approve, chat messages via mock LLM)   | SA-09              | Completed | CP-0083    |
 
 ## Next / Backlog
 
