@@ -1,0 +1,269 @@
+import fs from "node:fs";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { NextRequest } from "next/server";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { POST as createProject } from "@/app/api/projects/route";
+import { POST as createProvider } from "@/app/api/providers/route";
+import { POST as testProvider } from "@/app/api/providers/[id]/test/route";
+import { POST as generatePlan } from "@/app/api/planner/generate/route";
+import { POST as approvePlan } from "@/app/api/planner/approve/route";
+import { POST as createChatThread } from "@/app/api/chat/threads/route";
+import {
+  GET as getThreadMessages,
+  POST as sendThreadMessage,
+} from "@/app/api/chat/threads/[threadId]/messages/route";
+import { resetServices } from "@/lib/server/services";
+
+describe("API Route Handlers (provider connection test, AI planner generate/approve, chat messages)", () => {
+  let mockServer: http.Server;
+  let mockBaseUrl: string;
+  let tempDir: string;
+  let workspaceDir: string;
+  let prevDbPath: string | undefined;
+
+  beforeAll(async () => {
+    mockServer = http.createServer((req, res) => {
+      if (req.method === "GET" && req.url?.endsWith("/models")) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            object: "list",
+            data: [{ id: "mock-local-v1", object: "model" }],
+          }),
+        );
+        return;
+      }
+
+      if (req.method === "POST" && req.url?.endsWith("/chat/completions")) {
+        let body = "";
+        req.on("data", (chunk) => {
+          body += String(chunk);
+        });
+        req.on("end", () => {
+          const isPlanner = body.toLowerCase().includes("prd");
+          const reply = isPlanner
+            ? "# Generated PRD Draft\n\n## Goals\n- Local-first continuity across devices."
+            : "Acknowledged. Local SQLite WAL continuity is healthy.";
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(
+            JSON.stringify({
+              id: "chatcmpl-mock-1",
+              object: "chat.completion",
+              model: "mock-local-v1",
+              choices: [
+                {
+                  index: 0,
+                  message: { role: "assistant", content: reply },
+                  finish_reason: "stop",
+                },
+              ],
+              usage: { prompt_tokens: 24, completion_tokens: 18, total_tokens: 42 },
+            }),
+          );
+        });
+        return;
+      }
+
+      res.writeHead(404, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "Not found" }));
+    });
+
+    await new Promise<void>((resolve) => {
+      mockServer.listen(0, "127.0.0.1", () => resolve());
+    });
+    const addr = mockServer.address() as AddressInfo;
+    mockBaseUrl = `http://127.0.0.1:${addr.port}/v1`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve) => mockServer.close(() => resolve()));
+  });
+
+  beforeEach(async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "mintaai-web-ai-"));
+    workspaceDir = path.join(tempDir, "workspace");
+    fs.mkdirSync(workspaceDir, { recursive: true });
+    prevDbPath = process.env.MINTAAI_DB_PATH;
+    process.env.MINTAAI_DB_PATH = path.join(tempDir, "test.db");
+    await resetServices();
+  });
+
+  afterEach(async () => {
+    await resetServices();
+    if (prevDbPath === undefined) {
+      delete process.env.MINTAAI_DB_PATH;
+    } else {
+      process.env.MINTAAI_DB_PATH = prevDbPath;
+    }
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  async function seedProjectAndProvider() {
+    const projectRes = await createProject(
+      new NextRequest("http://127.0.0.1:3000/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "AI Planner & Chat Project",
+          localWorkspacePath: workspaceDir,
+        }),
+      }),
+    );
+    expect(projectRes.status).toBe(201);
+    const { project } = (await projectRes.json()) as {
+      project: { id: string };
+    };
+
+    const providerRes = await createProvider(
+      new NextRequest("http://127.0.0.1:3000/api/providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Loopback Mock LLM",
+          kind: "openai_compatible",
+          baseUrl: mockBaseUrl,
+          apiKey: "sk-local-test-only",
+          defaultModel: "mock-local-v1",
+          isDefault: true,
+        }),
+      }),
+    );
+    expect(providerRes.status).toBe(201);
+    const { provider } = (await providerRes.json()) as {
+      provider: { id: string };
+    };
+
+    return { project, provider };
+  }
+
+  it("tests AI provider connectivity via /api/providers/[id]/test against loopback endpoint", async () => {
+    const { provider } = await seedProjectAndProvider();
+
+    const testRes = await testProvider(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/providers/${provider.id}/test`,
+        { method: "POST" },
+      ),
+      { params: Promise.resolve({ id: provider.id }) },
+    );
+    expect(testRes.status).toBe(200);
+    const body = (await testRes.json()) as {
+      result: { ok: boolean; status: string; modelsFound: string[] };
+    };
+    expect(body.result.ok).toBe(true);
+    expect(body.result.status).toBe("ok");
+    expect(body.result.modelsFound).toContain("mock-local-v1");
+  });
+
+  it("generates a planner draft via /api/planner/generate and approves/exports it via /api/planner/approve", async () => {
+    const { project } = await seedProjectAndProvider();
+
+    const genRes = await generatePlan(
+      new NextRequest("http://127.0.0.1:3000/api/planner/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: project.id,
+          artifactType: "prd",
+          ideaPrompt:
+            "Build a local-first cross-device software control plane.",
+        }),
+      }),
+    );
+    expect(genRes.status).toBe(200);
+    const { draft } = (await genRes.json()) as {
+      draft: { contentMd: string; modelUsed: string };
+    };
+    expect(draft.contentMd).toContain("Generated PRD Draft");
+    expect(draft.modelUsed).toBe("mock-local-v1");
+
+    const approveRes = await approvePlan(
+      new NextRequest("http://127.0.0.1:3000/api/planner/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: project.id,
+          docType: "prd",
+          title: "Control Plane PRD",
+          contentMd: draft.contentMd,
+          approveImmediately: true,
+          exportToWorkspace: true,
+        }),
+      }),
+    );
+    expect(approveRes.status).toBe(201);
+    const { specification } = (await approveRes.json()) as {
+      specification: { status: string; filePath: string | null };
+    };
+    expect(specification.status).toBe("approved");
+    expect(specification.filePath).toBeTruthy();
+    expect(fs.existsSync(specification.filePath!)).toBe(true);
+  });
+
+  it("sends and retrieves thread messages via /api/chat/threads/[threadId]/messages and returns 404 for unknown thread", async () => {
+    const { project, provider } = await seedProjectAndProvider();
+
+    const missingRes = await getThreadMessages(
+      new NextRequest(
+        "http://127.0.0.1:3000/api/chat/threads/thr_missing/messages",
+      ),
+      { params: Promise.resolve({ threadId: "thr_missing" }) },
+    );
+    expect(missingRes.status).toBe(404);
+
+    const threadRes = await createChatThread(
+      new NextRequest("http://127.0.0.1:3000/api/chat/threads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: project.id,
+          providerId: provider.id,
+          title: "SQLite Verification Thread",
+          mode: "general",
+        }),
+      }),
+    );
+    expect(threadRes.status).toBe(201);
+    const { thread } = (await threadRes.json()) as { thread: { id: string } };
+
+    const sendRes = await sendThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: "Confirm SQLite WAL continuity status.",
+          }),
+        },
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(sendRes.status).toBe(201);
+
+    const getRes = await getThreadMessages(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(getRes.status).toBe(200);
+    const threadData = (await getRes.json()) as {
+      thread: { id: string };
+      messages: Array<{ role: string; content: string }>;
+    };
+    expect(threadData.thread.id).toBe(thread.id);
+    expect(threadData.messages.length).toBeGreaterThanOrEqual(2);
+    expect(threadData.messages.some((m) => m.role === "user")).toBe(true);
+    expect(
+      threadData.messages.some(
+        (m) =>
+          m.role === "assistant" &&
+          m.content.includes("Local SQLite WAL continuity is healthy"),
+      ),
+    ).toBe(true);
+  });
+});
