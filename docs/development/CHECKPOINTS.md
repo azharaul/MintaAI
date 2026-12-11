@@ -440,3 +440,63 @@ summary:
   - Updated Sidebar (24 MCP), OperatorReferencePanel, MCP Playground templates, 5 Vitest suites, and smoke-e2e.mjs
 next_task: Continuity Sync (CP-0077) -> P8-006 (Extended API Route Integration Tests & Hallmark Workflow/Integrations Audit)
 ```
+
+```yaml
+checkpoint_id: CP-0077
+phase: phase-8-continuity-sync
+task_id: P8-004..P8-005 (docs sync)
+agent: lead-agent (SA-10)
+branch: develop
+baseline_commit: d75cb3a
+commit_sha: c3959f6
+remote_sync: blocked (gh HTTP 401 Bad credentials)
+status: verified
+summary:
+  - Synchronized TASKS.md, ROADMAP.md, PROGRESS.md, HANDOVER.md, CHECKPOINTS.md, AGENT-ACTIVITY.md, CHANGELOG.md, README.md, and .mintaai/state.json with CP-0075..CP-0076
+next_task: P8-006 (Dynamic /integrations MCP Count, /workflow Accessibility & Expanded API Route Tests — CP-0078)
+```
+
+```yaml
+checkpoint_id: CP-0078
+phase: phase-8-ui-a11y-api-tests
+task_id: P8-006
+agent: lead-agent (SA-03, SA-09)
+branch: develop
+baseline_commit: c3959f6
+commit_sha: 9c55f82
+remote_sync: blocked (gh HTTP 401 Bad credentials)
+status: verified
+verification:
+  lint: passed (0 errors across 4 packages)
+  typecheck: passed (0 errors across 4 packages)
+  tests: passed (169/169 across 28 files: shared 34, database 17, core 26, web 92)
+  build: passed (Next.js 16.5.1 Turbopack, 62 routes + Proxy middleware, 0 warnings)
+  smoke: passed (21/21 SSR routes, CSRF 403, CSP, WAL backup/verify/restore/export, 24 MCP tools, 20 CLI commands)
+summary:
+  - Fixed hardcoded 8 MCP count & static Zed MCP config snippet on /integrations using dynamic @mintaai/core MCP_TOOLS.length & endpointOrPath
+  - Added visible role="alert" error banner and descriptive aria-label attributes across /projects/[id]/workflow
+  - Expanded apps/web/src/__tests__/api-routes.test.ts to 8 tests (specifications CRUD/approve, evidence, AGENTS.md preview/export, OWASP CSV escaping, task claim/release, DAG cycle 409, impact analysis)
+next_task: P8-007 (Dynamic /agents MCP URL & Extended API Route Suite — CP-0079)
+```
+
+```yaml
+checkpoint_id: CP-0079
+phase: phase-8-extended-api-routes
+task_id: P8-007
+agent: lead-agent (SA-03, SA-09)
+branch: develop
+baseline_commit: 9c55f82
+commit_sha: 13a8057
+remote_sync: blocked (gh HTTP 401 Bad credentials)
+status: verified
+verification:
+  lint: passed (0 errors across 4 packages)
+  typecheck: passed (0 errors across 4 packages)
+  tests: passed (173/173 across 29 files: shared 34, database 17, core 26, web 96)
+  build: passed (Next.js 16.5.1 Turbopack, 62 routes + Proxy middleware, 0 warnings)
+  smoke: passed (21/21 SSR routes, CSRF 403, CSP, WAL backup/verify/restore/export, 24 MCP tools, 20 CLI commands)
+summary:
+  - Wired dynamic getMcpEndpointUrl() from @mintaai/core into /agents (AgentsHubClient) and normalized clientType badge to capitalize
+  - Added apps/web/src/__tests__/api-routes-extended.test.ts covering /api/memory CRUD, /api/agents/sessions, /api/projects/[id]/milestones, /api/projects/[id]/context, /api/projects/[id]/zed/handover, /api/integrations/status (MINTAAI_URL), /api/settings, /api/backups/verify (incl. traversal 400), and /api/backups/export
+next_task: Continuity Sync (CP-0080) -> P8-008 (AI Providers, Chat, Vault/Knowledge & Skills Export Route Tests + Remaining UI Audit)
+```

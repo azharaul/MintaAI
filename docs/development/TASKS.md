@@ -43,7 +43,7 @@ updated: 2026-12-11T06:30:00Z
 | CD-006  | Cross-device config (`.env.example`, `.nvmrc`), 5 project-local `skills/mintaai-*/SKILL.md`, and live 13-tool/CSRF/CSP/restore E2E smoke | SA-07 / SA-10      | Completed | CP-0070    |
 | CD-007  | Synchronize all continuity docs (`ROADMAP`, `TASKS`, `PROGRESS`, `HANDOVER`, `CHECKPOINTS`, `AGENT-REGISTRY`, `AGENT-ACTIVITY`, `CHANGELOG`, `README`, `state.json`) | Lead / SA-10       | Completed | CP-0071    |
 
-## Phase 8 — Post-v0.1 MCP, Headless CLI & Route Test Expansion (`In Progress — CP-0072..CP-0077`)
+## Phase 8 — Post-v0.1 MCP, Headless CLI & Route Test Expansion (`In Progress — CP-0072..CP-0080`)
 
 | Task ID | Title                                                                                                                            | Owner              | Status    | Checkpoint |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------- | ---------- |
@@ -52,6 +52,8 @@ updated: 2026-12-11T06:30:00Z
 | P8-003  | Add live Next.js Route Handler integration tests (`apps/web/src/__tests__/api-routes.test.ts`: health, MCP, backup/restore)       | SA-09              | Completed | CP-0073    |
 | P8-004  | Add automated unit tests for `scripts/mintaai-cli.mjs` + expanded API route CRUD tests + fix `includeArchived=1`                 | SA-08 / SA-09      | Completed | CP-0075    |
 | P8-005  | Expand live MCP server to 24 tools (`create_task`, `release_task`, `list_evidence`, `list_skills`), CLI `workflows` (20 cmds) & UI | SA-03 / SA-05 / SA-08 | Completed | CP-0076    |
+| P8-006  | Fix dynamic MCP count on `/integrations`, harden `/workflow` accessibility/alerts & expand `api-routes.test.ts` (specs/evidence/CSV/DAG) | SA-03 / SA-09      | Completed | CP-0078    |
+| P8-007  | Wire dynamic `MINTAAI_URL` MCP endpoint on `/agents` & add `api-routes-extended.test.ts` (memory, sessions, milestones, handover, backups) | SA-03 / SA-09      | Completed | CP-0079    |
 
 ## Next / Backlog
 
@@ -59,4 +61,4 @@ updated: 2026-12-11T06:30:00Z
 | ------- | ------------------------------------------------------------------------------------------------- | ---------- | ------- | ---------- |
 | CD-008  | Re-authenticate `gh` (`gh auth login -h github.com`) and push `develop` to `origin/develop`       | User/Lead  | Blocked | —          |
 | REL-001 | Review `develop` and approve merge into `main` / tag `v0.1.0`                                     | User       | Pending | —          |
-| P8-006  | Expand live API route tests for specifications, evidence, agents-md, activity CSV & Hallmark UI audit | SA-03/SA-09 | Queued  | —          |
+| P8-008  | Add route handler tests for AI Providers (`/api/providers`), Chat Threads, Vault/Knowledge & Skills export + remaining UI audit | SA-03/SA-09 | Queued  | —          |
