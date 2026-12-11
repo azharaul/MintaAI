@@ -459,6 +459,32 @@ async function run() {
       cliWorkflowsOut.includes("No workflow runs found."),
       `CLI workflows output unexpected: ${cliWorkflowsOut}`,
     );
+    const cliMemoriesOut = execFileSync(
+      process.execPath,
+      [
+        path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"),
+        "memories",
+        project.id,
+      ],
+      { env: cliEnv, encoding: "utf8" },
+    );
+    assert(
+      cliMemoriesOut.includes("No memory items found."),
+      `CLI memories output unexpected: ${cliMemoriesOut}`,
+    );
+    const cliSessionsOut = execFileSync(
+      process.execPath,
+      [
+        path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"),
+        "sessions",
+        project.id,
+      ],
+      { env: cliEnv, encoding: "utf8" },
+    );
+    assert(
+      cliSessionsOut.includes("No agent sessions found."),
+      `CLI sessions output unexpected: ${cliSessionsOut}`,
+    );
     const cliSkillsOut = execFileSync(
       process.execPath,
       [path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"), "skills"],
@@ -487,7 +513,7 @@ async function run() {
       "CLI backup-restore must fail without explicit --confirm flag",
     );
     console.log(
-      "  ✓ Headless CLI (mcp-tools, projects, specs, tasks, workflows, skills, backups, mcp-call) verified against live server",
+      "  ✓ Headless CLI (mcp-tools, projects, specs, tasks, workflows, memories, sessions, skills, backups, mcp-call) verified against live server",
     );
 
     console.log(

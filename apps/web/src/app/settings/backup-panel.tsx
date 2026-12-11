@@ -240,6 +240,7 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
 
       {message && (
         <p
+          role={messageTone === "error" ? "alert" : "status"}
           className={
             messageTone === "error"
               ? "rounded-lg border border-[var(--color-red)]/40 bg-[var(--color-red)]/10 px-3 py-2 text-xs text-[var(--color-red)]"

@@ -55,6 +55,14 @@ const CLI_COMMANDS: Array<{ command: string; summary: string }> = [
     summary: "Persistent workflow runs",
   },
   {
+    command: "npx pnpm cli memories [projectId] [category]",
+    summary: "Persistent memory items",
+  },
+  {
+    command: "npx pnpm cli sessions [projectId] [status]",
+    summary: "Registered agent sessions",
+  },
+  {
     command: "npx pnpm cli skills [projectId]",
     summary: "List registered Agent Skills",
   },

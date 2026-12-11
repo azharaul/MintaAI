@@ -232,6 +232,32 @@ describe("Headless Local CLI (scripts/mintaai-cli.mjs)", () => {
             ],
           });
         }
+        if (url.startsWith("/api/memory")) {
+          return sendJson(200, {
+            memories: [
+              {
+                id: "mem_1",
+                verificationStatus: "verified",
+                category: "architecture_decision",
+                title: "Use SQLite WAL mode",
+              },
+            ],
+          });
+        }
+        if (url.startsWith("/api/agents/sessions")) {
+          return sendJson(200, {
+            sessions: [
+              {
+                id: "agt_1",
+                status: "active",
+                clientType: "zed",
+                role: "lead-agent",
+                agentName: "Zed Orchestrator",
+                summary: "Phase 8 verification",
+              },
+            ],
+          });
+        }
         if (url.startsWith("/api/skills")) {
           return sendJson(200, {
             skills: [
@@ -332,6 +358,8 @@ describe("Headless Local CLI (scripts/mintaai-cli.mjs)", () => {
       "evidence",
       "checkpoints",
       "workflows",
+      "memories",
+      "sessions",
       "skills",
       "mcp-tools",
       "mcp-call",
@@ -415,6 +443,28 @@ describe("Headless Local CLI (scripts/mintaai-cli.mjs)", () => {
     expect(workflows.stdout).toContain(
       "wfl_1\t[active]\t(phase-8)\tCross-Device Hardening — Expand MCP lifecycle",
     );
+
+    const memories = await runCli(["memories", "prj_1", "architecture_decision"]);
+    expect(memories.status).toBe(0);
+    expect(memories.stdout).toContain(
+      "mem_1\t[verified]\t(architecture_decision)\tUse SQLite WAL mode",
+    );
+    expect(
+      requests.some(
+        (r) => r.url === "/api/memory?projectId=prj_1&category=architecture_decision",
+      ),
+    ).toBe(true);
+
+    const sessions = await runCli(["sessions", "prj_1", "active"]);
+    expect(sessions.status).toBe(0);
+    expect(sessions.stdout).toContain(
+      "agt_1\t[active]\t(zed/lead-agent)\tZed Orchestrator — Phase 8 verification",
+    );
+    expect(
+      requests.some(
+        (r) => r.url === "/api/agents/sessions?projectId=prj_1&status=active",
+      ),
+    ).toBe(true);
 
     const skills = await runCli(["skills", "prj_1"]);
     expect(skills.status).toBe(0);

@@ -8,27 +8,32 @@ type CopyKind = "agents-md" | "context" | "handover";
 export function ProjectContextQuickCopy({ projectId }: { projectId: string }) {
   const [busy, setBusy] = React.useState<CopyKind | null>(null);
   const [copied, setCopied] = React.useState<CopyKind | null>(null);
+  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
   async function handleCopy(kind: CopyKind) {
     setBusy(kind);
+    setErrorMsg(null);
     try {
       let text = "";
       if (kind === "agents-md") {
         const res = await fetch(`/api/projects/${projectId}/agents-md`, {
           cache: "no-store",
         });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = (await res.json()) as { bundle?: { markdown?: string } };
         text = json.bundle?.markdown ?? JSON.stringify(json, null, 2);
       } else if (kind === "context") {
         const res = await fetch(`/api/projects/${projectId}/context`, {
           cache: "no-store",
         });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         text = JSON.stringify(json, null, 2);
       } else {
         const res = await fetch(`/api/projects/${projectId}/zed/handover`, {
           cache: "no-store",
         });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = (await res.json()) as { handover?: { markdown?: string } };
         text = json.handover?.markdown ?? JSON.stringify(json, null, 2);
       }
@@ -39,7 +44,7 @@ export function ProjectContextQuickCopy({ projectId }: { projectId: string }) {
         setCopied((prev) => (prev === kind ? null : prev));
       }, 1800);
     } catch {
-      // Ignore clipboard/network errors silently in compact bar
+      setErrorMsg("Unable to copy packet (API or clipboard unavailable).");
     } finally {
       setBusy(null);
     }
@@ -94,6 +99,12 @@ export function ProjectContextQuickCopy({ projectId }: { projectId: string }) {
         )}
         {copied === "handover" ? "Copied" : "Handover MD"}
       </button>
+
+      {errorMsg ? (
+        <span role="alert" className="text-[var(--color-red)]">
+          {errorMsg}
+        </span>
+      ) : null}
     </div>
   );
 }

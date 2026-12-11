@@ -34,6 +34,8 @@ Commands:
   evidence <projectId>            List verification evidence runs for a project
   checkpoints <projectId>         List recorded Git checkpoints for a project
   workflows <projectId>           List persistent workflow runs for a project
+  memories [projectId] [category] List persistent memory items (optionally filtered)
+  sessions [projectId] [status]   List agent sessions (optionally filtered)
   skills [projectId]              List registered Agent Skills (optionally scoped by project)
   mcp-tools                       List live MCP JSON-RPC 2.0 tools from /api/mcp
   mcp-call <toolName> [jsonArgs]  Invoke a live MCP JSON-RPC 2.0 tool directly
@@ -303,6 +305,37 @@ async function main() {
         );
       }
       if (!data.runs?.length) console.log("No workflow runs found.");
+      return;
+    }
+
+    case "memories": {
+      const params = new URLSearchParams();
+      if (args[0] && args[0] !== "-") params.set("projectId", args[0]);
+      if (args[1]) params.set("category", args[1]);
+      const qs = params.toString() ? `?${params.toString()}` : "";
+      const data = await fetchJson(`/api/memory${qs}`);
+      for (const m of data.memories ?? []) {
+        console.log(
+          `${m.id}\t[${m.verificationStatus}]\t(${m.category})\t${m.title}`,
+        );
+      }
+      if (!data.memories?.length) console.log("No memory items found.");
+      return;
+    }
+
+    case "sessions": {
+      const params = new URLSearchParams();
+      if (args[0] && args[0] !== "-") params.set("projectId", args[0]);
+      if (args[1]) params.set("status", args[1]);
+      const qs = params.toString() ? `?${params.toString()}` : "";
+      const data = await fetchJson(`/api/agents/sessions${qs}`);
+      for (const s of data.sessions ?? []) {
+        const summary = s.summary ? ` — ${s.summary}` : "";
+        console.log(
+          `${s.id}\t[${s.status}]\t(${s.clientType}/${s.role})\t${s.agentName}${summary}`,
+        );
+      }
+      if (!data.sessions?.length) console.log("No agent sessions found.");
       return;
     }
 
