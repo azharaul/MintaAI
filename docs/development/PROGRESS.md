@@ -3,14 +3,14 @@ id: dev-progress
 title: MintaAI Development Progress
 type: progress
 status: active
-updated: 2026-12-11T05:48:00Z
+updated: 2026-12-11T06:10:00Z
 ---
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Cross-Device Linux Hardening, 13-Tool MCP, WAL Restore & Continuity Sync Complete (`CP-0070..CP-0071`)** — Ready for `gh` re-auth push to `origin/develop` and user review/approval before merging to `main`.
+- **Current Phase:** **Phase 8 — 20-Tool MCP, 19-Command Headless CLI & Route Integration Tests (`CP-0072..CP-0074`)** — Continuing post-v0.1 hardening on `develop`; ready for `gh` re-auth push to `origin/develop` and user review/approval before merging to `main`.
 - **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`).
-- **Active Integration Branch:** `develop` (local `CP-0070` at `e523b7a`, ahead of `origin/develop` `5f390d1`).
+- **Active Integration Branch:** `develop` (local `CP-0070..CP-0073` through `ae556d8`, ahead of `origin/develop` `5f390d1`).
 
 ## Completed Milestones
 
@@ -84,8 +84,12 @@ updated: 2026-12-11T05:48:00Z
   - `CP-0069` (`8952292`): Added `specs <projectId> [docType]` and `tasks <projectId> [status]` subcommands to `scripts/mintaai-cli.mjs` (16 CLI commands total), updated `/settings` `OperatorReferencePanel`, verified live in `scripts/smoke-e2e.mjs`, and synced `README.md`.
 - [x] **Cross-Device Linux Resume & Hardening (`CP-0070..CP-0071`):**
   - `CP-0070` (`e523b7a`): Resumed on Fedora 45 Linux (`x86_64`), hardened cross-platform path/DB/Git/frontmatter security, added local-only Host/Origin CSRF proxy (`apps/web/src/proxy.ts`) + strict `Content-Security-Policy` + 80 `@mintaai/web` Vitest tests (fixing root `pnpm test` CI -> **157/157 tests across 26 files**), remediated all 1,066 undefined Hallmark CSS variables / 33 tracked-caps / eyebrows / ARIA / Windows placeholders, upgraded MCP JSON-RPC 2.0 from 8 -> **13 live tools** + `notifications/initialized` (`202`) + configurable `MINTAAI_URL`, implemented verified human-in-the-loop WAL Backup Restore (`POST /api/backups/restore` + pre-restore safety backup + `resetServices` + UI), added `.env.example`, `.nvmrc`, and 5 project-local `skills/mintaai-*/SKILL.md`, and verified 62-route build + 21/21 SSR + CSRF/CSP/13-MCP/restore/CLI smoke.
-  - `CP-0071`: Synchronized `ROADMAP.md`, `TASKS.md`, `PROGRESS.md`, `HANDOVER.md`, `CHECKPOINTS.md`, `AGENT-REGISTRY.md`, `AGENT-ACTIVITY.md`, `CHANGELOG.md`, `README.md`, and `.mintaai/state.json`.
+  - `CP-0071` (`010e416`): Synchronized `ROADMAP.md`, `TASKS.md`, `PROGRESS.md`, `HANDOVER.md`, `CHECKPOINTS.md`, `AGENT-REGISTRY.md`, `AGENT-ACTIVITY.md`, `CHANGELOG.md`, `README.md`, and `.mintaai/state.json`.
+- [x] **Phase 8 — Post-v0.1 MCP, CLI & API Route Test Expansion (`CP-0072..CP-0074`):**
+  - `CP-0072` (`f43e6ce`): Expanded live MCP JSON-RPC 2.0 server from 13 -> **16 tools** (`mintaai_list_checkpoints`, `mintaai_record_checkpoint`, `mintaai_list_memories`) and Headless CLI from 16 -> **19 commands** (`backups`, `backup-restore <file> --confirm`, `skills [projectId]`), updated UI & smoke suite.
+  - `CP-0073` (`ae556d8`): Expanded live MCP JSON-RPC 2.0 server from 16 -> **20 tools** (`mintaai_create_memory`, `mintaai_list_workflows`, `mintaai_create_workflow`, `mintaai_update_workflow`), added live Next.js Route Handler integration tests (`apps/web/src/__tests__/api-routes.test.ts` — 160/160 Vitest across 27 files), updated sidebar/settings/playground UI & 20-tool E2E smoke.
+  - `CP-0074`: Synchronized continuity docs (`TASKS.md`, `PROGRESS.md`, `HANDOVER.md`, `CHECKPOINTS.md`, `AGENT-ACTIVITY.md`, `CHANGELOG.md`, `README.md`, `.mintaai/state.json`) with `CP-0072..CP-0073`.
 
 ## Next Action
 
-- Re-authenticate `gh` (`gh auth login -h github.com`) to push `develop` (`CP-0070`+) to `origin/develop`, then await user review and explicit approval before merging `develop` into `main` or tagging `v0.1.0`.
+- Continue Phase 8 (`P8-004` Headless CLI unit tests & expanded API route tests, `P8-005` additional MCP lifecycle tools & UI polish), and re-authenticate `gh` (`gh auth login -h github.com`) to push `develop` (`CP-0070`+) to `origin/develop` before user review/approval for `main` / `v0.1.0`.

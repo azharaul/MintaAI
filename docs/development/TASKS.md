@@ -3,7 +3,7 @@ id: dev-tasks
 title: MintaAI Development Backlog
 type: task-backlog
 status: active
-updated: 2026-12-11T05:48:00Z
+updated: 2026-12-11T06:10:00Z
 ---
 
 # MintaAI — Task Backlog
@@ -43,11 +43,19 @@ updated: 2026-12-11T05:48:00Z
 | CD-006  | Cross-device config (`.env.example`, `.nvmrc`), 5 project-local `skills/mintaai-*/SKILL.md`, and live 13-tool/CSRF/CSP/restore E2E smoke | SA-07 / SA-10      | Completed | CP-0070    |
 | CD-007  | Synchronize all continuity docs (`ROADMAP`, `TASKS`, `PROGRESS`, `HANDOVER`, `CHECKPOINTS`, `AGENT-REGISTRY`, `AGENT-ACTIVITY`, `CHANGELOG`, `README`, `state.json`) | Lead / SA-10       | Completed | CP-0071    |
 
+## Phase 8 — Post-v0.1 MCP, Headless CLI & Route Test Expansion (`In Progress — CP-0072..CP-0074`)
+
+| Task ID | Title                                                                                                                            | Owner              | Status    | Checkpoint |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------- | ---------- |
+| P8-001  | Add headless CLI `backups`, `backup-restore <file> --confirm` & `skills [projectId]` subcommands (19 CLI commands) + smoke tests | SA-08 / SA-09      | Completed | CP-0072    |
+| P8-002  | Expand live MCP JSON-RPC 2.0 server from 13 -> 20 tools (checkpoints, memory list/create, workflow list/create/update) + UI/tests | SA-05 / SA-08      | Completed | CP-0072..73 |
+| P8-003  | Add live Next.js Route Handler integration tests (`apps/web/src/__tests__/api-routes.test.ts`: health, MCP, backup/restore)       | SA-09              | Completed | CP-0073    |
+
 ## Next / Backlog
 
 | Task ID | Title                                                                                             | Owner      | Status  | Checkpoint |
 | ------- | ------------------------------------------------------------------------------------------------- | ---------- | ------- | ---------- |
 | CD-008  | Re-authenticate `gh` (`gh auth login -h github.com`) and push `develop` to `origin/develop`       | User/Lead  | Blocked | —          |
 | REL-001 | Review `develop` and approve merge into `main` / tag `v0.1.0`                                     | User       | Pending | —          |
-| P8-001  | Add headless CLI `backup-restore` & `skills` subcommands + expanded CLI smoke coverage            | SA-08/SA-09 | Queued  | —          |
-| P8-002  | Add remaining MCP lifecycle tools (checkpoints, workflows, memory search, handover sync)          | SA-05/SA-08 | Queued  | —          |
+| P8-004  | Add automated unit tests for `scripts/mintaai-cli.mjs` (19 commands) + expanded API route tests   | SA-08/SA-09 | Queued  | —          |
+| P8-005  | Add additional MCP lifecycle tools (skills, task/spec creation) & Hallmark UI polish              | SA-03/SA-05 | Queued  | —          |

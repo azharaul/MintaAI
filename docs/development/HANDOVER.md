@@ -3,7 +3,7 @@ id: dev-handover
 title: MintaAI Session Handover
 type: handover
 status: active
-updated: 2026-12-11T05:48:00Z
+updated: 2026-12-11T06:10:00Z
 ---
 
 # MintaAI — Session Handover
@@ -11,16 +11,19 @@ updated: 2026-12-11T05:48:00Z
 ## Latest Verified State
 
 - **Active Workstation:** Fedora 45 Linux (`x86_64`, kernel `7.3.8-300.fc45.x86_64`), Node `v24.22.1` (Zed bundled), `pnpm@12.28.0` (repo-local cache in gitignored `.mintaai/cache/pnpm-bin`), Git `2.56.1`.
-- **Branch:** `develop` (local commits ahead of `origin/develop` starting at `CP-0070`; remote push blocked until `gh` re-authentication).
-- **Latest Code Checkpoint:** `CP-0070` (`e523b7a`) — Security & Cross-Platform Hardening, Hallmark Catppuccin Mocha UI Remediation, 13-Tool MCP Lifecycle Upgrade, Safe Verified WAL Backup Restore, `.env.example`, `.nvmrc`, and 5 Project-Local Agent Skills.
-- **Latest Continuity Checkpoint:** `CP-0071` — Synchronized all continuity documents (`ROADMAP.md`, `TASKS.md`, `PROGRESS.md`, `HANDOVER.md`, `CHECKPOINTS.md`, `AGENT-REGISTRY.md`, `AGENT-ACTIVITY.md`, `CHANGELOG.md`, `README.md`, `.mintaai/state.json`).
+- **Branch:** `develop` (local commits `CP-0070..CP-0074` ahead of `origin/develop` `5f390d1`; remote push blocked until `gh` re-authentication).
+- **Latest Code Checkpoints:**
+  - `CP-0070` (`e523b7a`): Security & Cross-Platform Hardening, Hallmark Catppuccin Mocha UI Remediation, 13-Tool MCP Upgrade, Verified WAL Backup Restore, `.env.example`, `.nvmrc`, and 5 Project-Local Agent Skills.
+  - `CP-0072` (`f43e6ce`): Expanded live MCP to 16 tools (`mintaai_list_checkpoints`, `mintaai_record_checkpoint`, `mintaai_list_memories`) and Headless CLI to 19 commands (`backups`, `backup-restore <file> --confirm`, `skills [projectId]`).
+  - `CP-0073` (`ae556d8`): Expanded live MCP to **20 tools** (`mintaai_create_memory`, `mintaai_list_workflows`, `mintaai_create_workflow`, `mintaai_update_workflow`) and added live Next.js Route Handler integration tests (`apps/web/src/__tests__/api-routes.test.ts`).
+- **Latest Continuity Checkpoint:** `CP-0074` — Synchronized all continuity docs (`TASKS.md`, `PROGRESS.md`, `HANDOVER.md`, `CHECKPOINTS.md`, `AGENT-ACTIVITY.md`, `CHANGELOG.md`, `README.md`, `.mintaai/state.json`) with `CP-0072..CP-0073`.
 - **Verification Summary (100% Passing on Linux x86_64):**
   - `pnpm lint`: **0 errors** across all 4 packages
   - `pnpm typecheck`: **0 errors** across all 4 packages
-  - `pnpm test` (Vitest): **157/157 passing across 26 test files** (`@mintaai/shared` 34/34, `@mintaai/database` 17/17, `@mintaai/core` 26/26, `@mintaai/web` 80/80 — fixes root CI failure!)
+  - `pnpm test` (Vitest): **160/160 passing across 27 test files** (`@mintaai/shared` 34/34 in 9 files, `@mintaai/database` 17/17 in 3 files, `@mintaai/core` 26/26 in 13 files, `@mintaai/web` 83/83 in 2 files)
   - `pnpm build`: **62 Next.js 16.5.1 Turbopack routes** (+ `Proxy` middleware), **0 warnings**
-  - Live MCP Tools: **13 tools** (`mintaai_list_projects`, `mintaai_get_project`, `mintaai_get_project_context`, `mintaai_list_tasks`, `mintaai_get_next_task`, `mintaai_claim_task`, `mintaai_update_task_status`, `mintaai_analyze_impact`, `mintaai_list_specifications`, `mintaai_search_knowledge`, `mintaai_record_memory`, `mintaai_record_evidence`, `mintaai_get_handover_packet`) + `notifications/initialized` HTTP `202` + configurable `MINTAAI_URL`
-  - Live E2E Smoke (`pnpm smoke`): **21/21 SSR routes** + CSRF `Origin: https://evil.example -> 403` + `Content-Security-Policy` header + WAL backup create/verify/restore-guard(`400`)/restore-apply(`200`)/export + MCP 13-tool `tools/list`/`tools/call`/`notifications/initialized` + live Headless CLI (`16` commands) verified against isolated temp SQLite DB
+  - Live MCP Tools: **20 tools** (`mintaai_list_projects`, `mintaai_get_project`, `mintaai_get_project_context`, `mintaai_list_tasks`, `mintaai_get_next_task`, `mintaai_claim_task`, `mintaai_update_task_status`, `mintaai_analyze_impact`, `mintaai_list_specifications`, `mintaai_search_knowledge`, `mintaai_record_memory`, `mintaai_list_memories`, `mintaai_create_memory`, `mintaai_record_evidence`, `mintaai_get_handover_packet`, `mintaai_list_checkpoints`, `mintaai_record_checkpoint`, `mintaai_list_workflows`, `mintaai_create_workflow`, `mintaai_update_workflow`) + `notifications/initialized` HTTP `202` + configurable `MINTAAI_URL`
+  - Live E2E Smoke (`pnpm smoke`): **21/21 SSR routes** + CSRF `Origin: https://evil.example -> 403` + `Content-Security-Policy` header + WAL backup create/verify/restore-guard(`400`)/restore-apply(`200`)/export + MCP 20-tool `tools/list`/`tools/call`/`notifications/initialized` + live Headless CLI (`19` commands) verified against isolated temp SQLite DB
   - Security Audit: 0 `execSync` / `shell: true` / `child_process.exec` calls; local-only Host/Origin CSRF proxy on `/api/:path*`; strict CSP; NTFS/Windows reserved device & symlink containment checks; `obsidian://` URI scheme validation; YAML frontmatter CRLF sanitization.
 
 ## Known Environment Constraints & Blockers
@@ -33,4 +36,4 @@ updated: 2026-12-11T05:48:00Z
 
 - Re-authenticate `gh` and push `develop` to `origin/develop`.
 - Review `develop` and approve merging `develop` into `main` (per Git policy, `main` is never pushed or merged without explicit approval).
-- Continue post-v0.1 roadmap enhancements (`P8-001` CLI `backup-restore` & `skills`, `P8-002` additional MCP tools).
+- Continue Phase 8 enhancements (`P8-004` Headless CLI unit tests & expanded API route tests, `P8-005` additional MCP tools & Hallmark UI polish).

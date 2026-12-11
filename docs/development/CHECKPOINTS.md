@@ -319,3 +319,64 @@ blockers:
   - gh auth status returns HTTP 401 (Bad credentials) for azharaul; push to origin/develop held until re-auth
 next_task: CD-007 (Continuity Docs Sync — CP-0071)
 ```
+
+```yaml
+checkpoint_id: CP-0071
+phase: cross-device-continuity-sync
+task_id: CD-007
+agent: lead-agent / SA-10
+branch: develop
+baseline_commit: e523b7a
+commit_sha: 010e416
+remote_sync: blocked (gh HTTP 401 Bad credentials)
+status: verified
+summary:
+  - Synchronized ROADMAP.md, TASKS.md, PROGRESS.md, HANDOVER.md, CHECKPOINTS.md, AGENT-REGISTRY.md, AGENT-ACTIVITY.md, CHANGELOG.md, README.md, and .mintaai/state.json with CP-0070 baseline
+next_task: P8-001 & P8-002 (CLI & MCP Expansion — CP-0072)
+```
+
+```yaml
+checkpoint_id: CP-0072
+phase: phase-8-mcp-cli-expansion
+task_id: P8-001, P8-002 (part 1)
+agent: lead-agent (SA-05, SA-08, SA-09)
+branch: develop
+baseline_commit: 010e416
+commit_sha: f43e6ce
+remote_sync: blocked (gh HTTP 401 Bad credentials)
+status: verified
+verification:
+  lint: passed (0 errors across 4 packages)
+  typecheck: passed (0 errors across 4 packages)
+  tests: passed (157/157 across 26 files)
+  build: passed (Next.js 16.5.1 Turbopack, 62 routes + Proxy middleware, 0 warnings)
+  smoke: passed (21/21 SSR routes, 16 MCP tools, 19 CLI commands including backup-restore guard)
+summary:
+  - Expanded live MCP JSON-RPC 2.0 server from 13 -> 16 tools (mintaai_list_checkpoints, mintaai_record_checkpoint, mintaai_list_memories)
+  - Expanded Headless CLI from 16 -> 19 commands (backups, backup-restore <file> --confirm, skills [projectId])
+  - Updated sidebar, OperatorReferencePanel, MCP Playground, integration tests, and smoke-e2e.mjs
+next_task: P8-002 completion & P8-003 (20-tool MCP + API Route Tests — CP-0073)
+```
+
+```yaml
+checkpoint_id: CP-0073
+phase: phase-8-mcp-api-tests
+task_id: P8-002 (completion), P8-003
+agent: lead-agent (SA-05, SA-08, SA-09)
+branch: develop
+baseline_commit: f43e6ce
+commit_sha: ae556d8
+remote_sync: blocked (gh HTTP 401 Bad credentials)
+status: verified
+verification:
+  lint: passed (0 errors across 4 packages)
+  typecheck: passed (0 errors across 4 packages)
+  tests: passed (160/160 across 27 files: shared 34, database 17, core 26, web 83)
+  build: passed (Next.js 16.5.1 Turbopack, 62 routes + Proxy middleware, 0 warnings)
+  smoke: passed (21/21 SSR routes, CSRF 403, CSP, WAL backup/verify/restore/export, 20 MCP tools, 19 CLI commands)
+summary:
+  - Expanded live MCP JSON-RPC 2.0 server from 16 -> 20 tools (mintaai_create_memory, mintaai_list_workflows, mintaai_create_workflow, mintaai_update_workflow)
+  - Added live Next.js Route Handler integration test suite (apps/web/src/__tests__/api-routes.test.ts) covering /api/health, /api/mcp, /api/backups, and /api/backups/restore
+  - Updated sidebar (20 MCP), OperatorReferencePanel, MCP Playground templates, core tests, and smoke-e2e.mjs
+next_task: Continuity Sync (CP-0074) -> P8-004 (Headless CLI Unit Tests & Expanded API Route Tests)
+```

@@ -3,7 +3,7 @@ id: dev-roadmap
 title: MintaAI Development Roadmap
 type: roadmap
 status: active
-updated: 2026-12-11T05:48:00Z
+updated: 2026-12-11T06:10:00Z
 ---
 
 # MintaAI — Development Roadmap
@@ -35,8 +35,8 @@ updated: 2026-12-11T05:48:00Z
 - Backlog, Kanban board, Milestones, Roadmap view.
 - Task dependencies (DAG cycle rejection), priorities, acceptance criteria, requirements traceability, deterministic next-task selection & claim ownership.
 
-## Phase 5 — Zed, MCP, and Skills (`Completed — CP-0007, Upgraded CP-0070`)
-- Live JSON-RPC 2.0 MCP server (`/api/mcp`) with **13 live tools** + `notifications/initialized` (`202`) + configurable `MINTAAI_URL`.
+## Phase 5 — Zed, MCP, and Skills (`Completed — CP-0007, Upgraded CP-0070..CP-0073`)
+- Live JSON-RPC 2.0 MCP server (`/api/mcp`) with **20 live tools** (projects, tasks, impact, specs, knowledge, memory, evidence, handover, checkpoints, workflows) + `notifications/initialized` (`202`) + configurable `MINTAAI_URL`.
 - Zed setup screen, handover packet generator, `AGENTS.md` generator, and 5 project-local Agent Skills (`skills/mintaai-*/SKILL.md`).
 
 ## Phase 6 — Verification and Persistent Workflow (`Completed — CP-0008`)
@@ -46,7 +46,7 @@ updated: 2026-12-11T05:48:00Z
 - Online WAL-safe SQLite backup (`VACUUM INTO`), integrity verification (`PRAGMA integrity_check`), and verified human-in-the-loop WAL restore (`POST /api/backups/restore` + pre-restore safety backup + `resetServices`).
 - Local-only CSRF/Origin/Host proxy (`apps/web/src/proxy.ts`), strict `Content-Security-Policy`, cross-platform path & DB URL hardening (Linux/Windows/macOS), Hallmark Catppuccin Mocha token & accessibility remediation, `@mintaai/web` Vitest suite (157/157 total monorepo tests), `.env.example`, `.nvmrc`, and live 21-route E2E smoke suite (`pnpm smoke`).
 
-## Next Milestone — Release Merge Approval & Post-v0.1 Enhancements (`Active`)
-- Authenticate GitHub CLI (`gh auth login -h github.com`) on this Linux workstation to push `develop` commits (`CP-0070`+) to `origin/develop`.
-- Await explicit user approval before merging `develop` into `main` or tagging `v0.1.0`.
-- Candidate post-v0.1 backlog: CLI `backup-restore` & `skills` subcommands, additional MCP lifecycle tools (memory/evidence/checkpoint mutations), and Playwright browser visual regression suite.
+## Phase 8 — Post-v0.1 MCP, CLI & API Test Hardening (`Active — CP-0072..CP-0074`)
+- Completed: 19-command Headless CLI (`backups`, `backup-restore <file> --confirm`, `skills [projectId]`), 20-tool live MCP server (checkpoints, memory list/create, workflows list/create/update), and live Next.js Route Handler integration tests (`api-routes.test.ts`, 160/160 total Vitest across 27 files).
+- Queued: Automated unit tests for `scripts/mintaai-cli.mjs` + expanded API route test coverage (`P8-004`), additional MCP lifecycle tools & Hallmark UI polish (`P8-005`).
+- Release Gate: Authenticate GitHub CLI (`gh auth login -h github.com`) on this Linux workstation to push `develop` commits (`CP-0070`+) to `origin/develop`, then await explicit user approval before merging `develop` into `main` or tagging `v0.1.0`.
