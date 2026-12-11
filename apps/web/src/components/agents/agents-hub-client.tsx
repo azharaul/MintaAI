@@ -155,6 +155,14 @@ export function AgentsHubClient({
         summary: "Verified via MCP playground",
       },
       mintaai_get_handover_packet: { projectId: defaultProj },
+      mintaai_list_checkpoints: { projectId: defaultProj },
+      mintaai_record_checkpoint: {
+        projectId: defaultProj,
+        phase: "phase-8",
+        summary: "Recorded checkpoint via MCP playground",
+        verificationStatus: "verified",
+      },
+      mintaai_list_memories: { projectId: defaultProj },
     };
     setMcpArgsJson(JSON.stringify(templates[name] ?? {}, null, 2));
   }
@@ -857,6 +865,15 @@ export function AgentsHubClient({
                     </option>
                     <option value="mintaai_get_handover_packet">
                       mintaai_get_handover_packet
+                    </option>
+                    <option value="mintaai_list_checkpoints">
+                      mintaai_list_checkpoints
+                    </option>
+                    <option value="mintaai_record_checkpoint">
+                      mintaai_record_checkpoint
+                    </option>
+                    <option value="mintaai_list_memories">
+                      mintaai_list_memories
                     </option>
                   </select>
                   <button

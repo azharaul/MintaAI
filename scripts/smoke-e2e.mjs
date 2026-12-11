@@ -226,7 +226,7 @@ async function run() {
       healthRes.ok &&
         healthJson.status === "ok" &&
         healthJson.journalMode === "wal" &&
-        healthJson.counts?.mcpTools === 13 &&
+        healthJson.counts?.mcpTools === 16 &&
         healthJson.counts?.projects >= 1 &&
         typeof healthJson.counts?.specifications === "number" &&
         typeof healthJson.counts?.checkpoints === "number" &&
@@ -240,7 +240,7 @@ async function run() {
     assert(
       mcpDiscoverRes.ok &&
         mcpDiscoverJson.server === "mintaai-mcp" &&
-        (mcpDiscoverJson.tools?.length ?? 0) === 13,
+        (mcpDiscoverJson.tools?.length ?? 0) === 16,
       `GET /api/mcp discovery invalid: ${JSON.stringify(mcpDiscoverJson)}`,
     );
 
@@ -310,7 +310,7 @@ async function run() {
       "  ✓ REST APIs (/health CSP + WAL telemetry, /integrations/status, /backups + verify + restore guard/apply + export, /context, /agents-md, /api/search, /api/activity/export)",
     );
 
-    // 5. Live MCP JSON-RPC 2.0 ping + notifications/initialized + tools/list (13 tools) + tools/call
+    // 5. Live MCP JSON-RPC 2.0 ping + notifications/initialized + tools/list (16 tools) + tools/call
     const mcpPingRes = await fetch(`${BASE_URL}/api/mcp`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -353,7 +353,7 @@ async function run() {
     });
     const mcpList = await mcpListRes.json();
     const toolCount = mcpList?.result?.tools?.length ?? 0;
-    assert(toolCount === 13, `Expected 13 live MCP tools, got ${toolCount}`);
+    assert(toolCount === 16, `Expected 16 live MCP tools, got ${toolCount}`);
 
     const mcpCallRes = await fetch(`${BASE_URL}/api/mcp`, {
       method: "POST",
@@ -383,7 +383,9 @@ async function run() {
     );
     assert(
       cliToolsOut.includes("mintaai_get_project_context") &&
-        cliToolsOut.includes("mintaai_analyze_impact"),
+        cliToolsOut.includes("mintaai_analyze_impact") &&
+        cliToolsOut.includes("mintaai_list_checkpoints") &&
+        cliToolsOut.includes("mintaai_list_memories"),
       "CLI mcp-tools output missing expected MCP tools",
     );
     const cliProjectsOut = execFileSync(
@@ -426,6 +428,42 @@ async function run() {
     assert(
       cliProjectsOut.includes("Smoke Control Plane"),
       "CLI projects output missing created smoke project",
+    );
+    const cliBackupsOut = execFileSync(
+      process.execPath,
+      [path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"), "backups"],
+      { env: cliEnv, encoding: "utf8" },
+    );
+    assert(
+      cliBackupsOut.includes(".db") || cliBackupsOut.includes("No backups"),
+      `CLI backups output unexpected: ${cliBackupsOut}`,
+    );
+    const cliSkillsOut = execFileSync(
+      process.execPath,
+      [path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"), "skills"],
+      { env: cliEnv, encoding: "utf8" },
+    );
+    assert(
+      typeof cliSkillsOut === "string" && cliSkillsOut.trim().length > 0,
+      `CLI skills output unexpected: ${cliSkillsOut}`,
+    );
+    let restoreGuardFailed = false;
+    try {
+      execFileSync(
+        process.execPath,
+        [
+          path.join(ROOT_DIR, "scripts", "mintaai-cli.mjs"),
+          "backup-restore",
+          "dummy.db",
+        ],
+        { env: cliEnv, encoding: "utf8", stdio: "pipe" },
+      );
+    } catch {
+      restoreGuardFailed = true;
+    }
+    assert(
+      restoreGuardFailed,
+      "CLI backup-restore must fail without explicit --confirm flag",
     );
     console.log(
       "  ✓ Headless CLI (mcp-tools, projects, specs, tasks, mcp-call) verified against live server",

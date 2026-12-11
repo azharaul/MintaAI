@@ -109,7 +109,7 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
     expect(unknownToolRes.error?.code).toBe(-32000);
   });
 
-  it("dispatches all 5 expanded MCP lifecycle tools (13 total) accurately", async () => {
+  it("dispatches all 8 expanded MCP lifecycle tools (16 total) accurately", async () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "mintaai-mcp-13-"));
     const repoDir = path.join(tempDir, "sample-repo");
     fs.mkdirSync(repoDir, { recursive: true });
@@ -175,7 +175,7 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
       method: "tools/list",
     });
     const tools = (listRes.result as { tools: Array<{ name: string }> }).tools;
-    expect(tools).toHaveLength(13);
+    expect(tools).toHaveLength(16);
 
     // 1. mintaai_get_project
     const projRes = await agents.handleMcpRequest({
@@ -285,6 +285,118 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
       if (prevUrl === undefined) delete process.env.MINTAAI_URL;
       else process.env.MINTAAI_URL = prevUrl;
     }
+
+    // 6. mintaai_record_checkpoint (auto-code CP-0001 + explicit CP-0072) & mintaai_list_checkpoints
+    const cpAutoRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "cp-auto",
+      method: "tools/call",
+      params: {
+        name: "mintaai_record_checkpoint",
+        arguments: {
+          projectId: project.id,
+          phase: "phase-8",
+          branch: "develop",
+          commitSha: "abc1234",
+          summary: "Auto-numbered checkpoint via MCP",
+          verificationStatus: "verified",
+        },
+      },
+    });
+    expect(cpAutoRes.error).toBeUndefined();
+    const cpAutoData = JSON.parse(
+      (cpAutoRes.result as { content: Array<{ text: string }> }).content[0]!
+        .text,
+    ) as { code: string; phase: string; verificationStatus: string };
+    expect(cpAutoData.code).toBe("CP-0001");
+    expect(cpAutoData.verificationStatus).toBe("verified");
+
+    const cpExplicitRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "cp-explicit",
+      method: "tools/call",
+      params: {
+        name: "mintaai_record_checkpoint",
+        arguments: {
+          projectId: project.id,
+          code: "cp-0072",
+          phase: "phase-8",
+          summary: "Explicit checkpoint code normalized uppercase",
+        },
+      },
+    });
+    expect(cpExplicitRes.error).toBeUndefined();
+    const cpExplicitData = JSON.parse(
+      (cpExplicitRes.result as { content: Array<{ text: string }> }).content[0]!
+        .text,
+    ) as { code: string };
+    expect(cpExplicitData.code).toBe("CP-0072");
+
+    const listCpRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "list-cp",
+      method: "tools/call",
+      params: {
+        name: "mintaai_list_checkpoints",
+        arguments: { projectId: project.id },
+      },
+    });
+    expect(listCpRes.error).toBeUndefined();
+    const listCpData = JSON.parse(
+      (listCpRes.result as { content: Array<{ text: string }> }).content[0]!
+        .text,
+    ) as { checkpoints: Array<{ code: string }> };
+    expect(listCpData.checkpoints.map((c) => c.code)).toContain("CP-0001");
+    expect(listCpData.checkpoints.map((c) => c.code)).toContain("CP-0072");
+
+    // 7. mintaai_list_memories (category filter + invalid category error)
+    await knowledge.createMemory({
+      projectId: project.id,
+      category: "architecture_decision",
+      title: "Local-first SQLite WAL",
+      content: "Keep all control-plane metadata inside WAL-mode SQLite.",
+      provenance: "test:mcp",
+      verificationStatus: "verified",
+    });
+    await knowledge.createMemory({
+      projectId: project.id,
+      category: "convention",
+      title: "Conventional Commits",
+      content: "Always append (CP-XXXX) on milestone commits.",
+      provenance: "test:mcp",
+      verificationStatus: "verified",
+    });
+
+    const filteredMemRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "list-mem-filtered",
+      method: "tools/call",
+      params: {
+        name: "mintaai_list_memories",
+        arguments: {
+          projectId: project.id,
+          category: "architecture_decision",
+        },
+      },
+    });
+    expect(filteredMemRes.error).toBeUndefined();
+    const filteredMemData = JSON.parse(
+      (filteredMemRes.result as { content: Array<{ text: string }> })
+        .content[0]!.text,
+    ) as { memories: Array<{ title: string; category: string }> };
+    expect(filteredMemData.memories).toHaveLength(1);
+    expect(filteredMemData.memories[0]?.title).toBe("Local-first SQLite WAL");
+
+    const badMemCatRes = await agents.handleMcpRequest({
+      jsonrpc: "2.0",
+      id: "list-mem-bad-cat",
+      method: "tools/call",
+      params: {
+        name: "mintaai_list_memories",
+        arguments: { projectId: project.id, category: "invalid_category" },
+      },
+    });
+    expect(badMemCatRes.error?.code).toBe(-32000);
   });
 
   it("reports accurate live diagnostics in WorkflowService.getIntegrationsOverview", async () => {
@@ -306,7 +418,7 @@ describe("Phase 7 MCP JSON-RPC Edge Cases & Integrations Overview", () => {
     expect(sqliteItem?.status).toBe("healthy");
     expect(sqliteItem?.summary.toLowerCase()).toContain("journal_mode=wal");
     expect(mcpItem?.status).toBe("healthy");
-    expect(mcpItem?.summary).toContain("13 MintaAI tools");
+    expect(mcpItem?.summary).toContain("16 MintaAI tools");
     expect(mcpItem?.endpointOrPath).toBe("http://127.0.0.1:3000/api/mcp");
     expect(gitItem?.status).toBe("unconfigured");
 

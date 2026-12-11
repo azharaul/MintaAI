@@ -26,11 +26,14 @@ Commands:
   impact <taskId>                 Show reverse-DAG change-impact blast radius
   search <query>                  Search projects, tasks, FTS5 notes & memories
   backup                          Create WAL-safe SQLite backup and run PRAGMA integrity_check
+  backups                         List available local SQLite WAL backups
+  backup-restore <file> --confirm Restore a verified SQLite backup safely (requires --confirm)
   snapshot                        Export secret-redacted JSON workspace snapshot to stdout
   agents-md <projectId> [--export] Preview or atomically export AGENTS.md to project workspace
   handover <projectId>            Print copy-ready Zed Handover Markdown packet
   evidence <projectId>            List verification evidence runs for a project
   checkpoints <projectId>         List recorded Git checkpoints for a project
+  skills [projectId]              List registered Agent Skills (optionally scoped by project)
   mcp-tools                       List live MCP JSON-RPC 2.0 tools from /api/mcp
   mcp-call <toolName> [jsonArgs]  Invoke a live MCP JSON-RPC 2.0 tool directly
 `);
@@ -184,6 +187,36 @@ async function main() {
       return;
     }
 
+    case "backups": {
+      const data = await fetchJson("/api/backups");
+      for (const b of data.backups ?? []) {
+        const kb =
+          typeof b.sizeBytes === "number"
+            ? `${Math.max(1, Math.round(b.sizeBytes / 1024))} KB`
+            : "unknown";
+        console.log(`${b.filename}\t${kb}\t${b.createdAt ?? ""}`);
+      }
+      if (!data.backups?.length) console.log("No backups found.");
+      return;
+    }
+
+    case "backup-restore": {
+      const filename = args[0];
+      const confirmed = args.includes("--confirm");
+      if (!filename || !confirmed) {
+        throw new Error(
+          "Usage: backup-restore <filename> --confirm (explicit --confirm flag is required for safety)",
+        );
+      }
+      const res = await fetchJson("/api/backups/restore", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ filename, confirm: true }),
+      });
+      console.log(JSON.stringify(res.restore ?? res, null, 2));
+      return;
+    }
+
     case "agents-md": {
       const projectId = args[0];
       if (!projectId)
@@ -253,6 +286,18 @@ async function main() {
         );
       }
       if (!data.checkpoints?.length) console.log("No checkpoints found.");
+      return;
+    }
+
+    case "skills": {
+      const projectId = args[0];
+      const qs = projectId ? `?projectId=${encodeURIComponent(projectId)}` : "";
+      const data = await fetchJson(`/api/skills${qs}`);
+      for (const s of data.skills ?? []) {
+        const scope = s.projectId ? `project:${s.projectId}` : "workspace";
+        console.log(`${s.slug}\t[${scope}]\t${s.name} — ${s.description}`);
+      }
+      if (!data.skills?.length) console.log("No skills registered.");
       return;
     }
 

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   createAgentSessionRow,
+  createCheckpointRow,
   createEvidenceRow,
   createSkillRow,
   deleteSkillRow,
@@ -11,6 +12,7 @@ import {
   getSkillBySlug,
   listAgentSessions,
   listByProject as listRepositoriesByProjectRepo,
+  listCheckpointsByProject,
   listEvidenceByProject,
   listProjects,
   listSkillRows,
@@ -20,11 +22,13 @@ import {
 } from "@mintaai/database";
 import {
   createAgentSessionInputSchema,
+  createCheckpointInputSchema,
   createEvidenceInputSchema,
   createSkillInputSchema,
   formatSkillMarkdown,
   generateId,
   mcpJsonRpcRequestSchema,
+  memoryCategorySchema,
   nowUtc,
   specDocStatusSchema,
   specDocTypeSchema,
@@ -36,6 +40,7 @@ import {
   type CreateAgentSessionInput,
   type CreateEvidenceInput,
   type CreateSkillInput,
+  type MemoryCategory,
   type SkillRecord,
   type SpecDocStatus,
   type SpecDocType,
@@ -269,6 +274,64 @@ export const MCP_TOOLS = [
         projectId: { type: "string" },
       },
       required: ["projectId"],
+    },
+  },
+  {
+    name: "mintaai_list_checkpoints",
+    description:
+      "List recorded Git development checkpoints for a project in reverse chronological order.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+      },
+      required: ["projectId"],
+    },
+  },
+  {
+    name: "mintaai_record_checkpoint",
+    description:
+      "Record a verified Git development checkpoint for a project with auto-incremented CP-XXXX code when omitted.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+        code: { type: "string" },
+        phase: { type: "string" },
+        branch: { type: "string" },
+        commitSha: { type: "string" },
+        summary: { type: "string" },
+        verificationStatus: {
+          type: "string",
+          enum: ["verified", "partial", "unverified"],
+        },
+      },
+      required: ["projectId", "phase", "summary"],
+    },
+  },
+  {
+    name: "mintaai_list_memories",
+    description:
+      "List persistent verified/unverified project or workspace memory items with optional projectId and category filters.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+        category: {
+          type: "string",
+          enum: [
+            "architecture_decision",
+            "convention",
+            "constraint",
+            "troubleshooting",
+            "domain_fact",
+            "workflow_note",
+            "preference",
+            "lesson_learned",
+            "handover",
+          ],
+        },
+      },
     },
   },
 ] as const;
@@ -1139,6 +1202,127 @@ export class AgentRuntimeService {
       }
       case "mintaai_get_handover_packet":
         return this.generateZedHandoverPacket(String(args.projectId ?? ""));
+      case "mintaai_list_checkpoints": {
+        const projectId = String(args.projectId ?? "");
+        const project = await getProjectByIdRepo(this.db, projectId);
+        if (!project) {
+          throw new CoreServiceError(
+            "NOT_FOUND",
+            `Project "${projectId}" was not found`,
+            404,
+          );
+        }
+        const checkpoints = await listCheckpointsByProject(this.db, projectId);
+        return { checkpoints };
+      }
+      case "mintaai_record_checkpoint": {
+        const projectId = String(args.projectId ?? "");
+        const project = await getProjectByIdRepo(this.db, projectId);
+        if (!project) {
+          throw new CoreServiceError(
+            "NOT_FOUND",
+            `Project "${projectId}" was not found`,
+            404,
+          );
+        }
+        const parsed = createCheckpointInputSchema.safeParse({
+          code:
+            typeof args.code === "string" && args.code.trim().length > 0
+              ? args.code
+              : undefined,
+          phase: String(args.phase ?? ""),
+          branch:
+            typeof args.branch === "string" && args.branch.trim().length > 0
+              ? args.branch
+              : undefined,
+          commitSha:
+            typeof args.commitSha === "string" &&
+            args.commitSha.trim().length > 0
+              ? args.commitSha
+              : undefined,
+          summary: String(args.summary ?? ""),
+          verificationStatus:
+            typeof args.verificationStatus === "string" &&
+            args.verificationStatus.trim().length > 0
+              ? args.verificationStatus
+              : undefined,
+        });
+        if (!parsed.success) {
+          throw new CoreServiceError(
+            "VALIDATION_ERROR",
+            "Invalid checkpoint payload",
+            400,
+            { issues: parsed.error.issues },
+          );
+        }
+        const existing = await listCheckpointsByProject(this.db, projectId);
+        let code = parsed.data.code?.toUpperCase();
+        if (!code) {
+          const used = new Set(existing.map((c) => c.code.toUpperCase()));
+          let seq = existing.length + 1;
+          while (used.has(`CP-${String(seq).padStart(4, "0")}`)) {
+            seq += 1;
+          }
+          code = `CP-${String(seq).padStart(4, "0")}`;
+        }
+        const checkpoint = await createCheckpointRow(this.db, {
+          id: generateId("chk"),
+          projectId,
+          workflowRunId: parsed.data.workflowRunId ?? null,
+          code,
+          phase: parsed.data.phase,
+          branch: parsed.data.branch ?? null,
+          commitSha: parsed.data.commitSha ?? null,
+          summary: parsed.data.summary,
+          verificationStatus: parsed.data.verificationStatus,
+        });
+        await this.activity.record({
+          projectId,
+          actorType: "agent",
+          action: "checkpoint.recorded",
+          entityType: "checkpoint",
+          entityId: checkpoint.id,
+          summary: `Recorded checkpoint ${checkpoint.code} (${checkpoint.verificationStatus}): ${checkpoint.summary}`,
+        });
+        return checkpoint;
+      }
+      case "mintaai_list_memories": {
+        const projectId =
+          typeof args.projectId === "string" && args.projectId.trim().length > 0
+            ? args.projectId.trim()
+            : undefined;
+        if (projectId) {
+          const project = await getProjectByIdRepo(this.db, projectId);
+          if (!project) {
+            throw new CoreServiceError(
+              "NOT_FOUND",
+              `Project "${projectId}" was not found`,
+              404,
+            );
+          }
+        }
+        let category: MemoryCategory | undefined;
+        if (
+          args.category !== undefined &&
+          args.category !== null &&
+          String(args.category).length > 0
+        ) {
+          const parsedCategory = memoryCategorySchema.safeParse(args.category);
+          if (!parsedCategory.success) {
+            throw new CoreServiceError(
+              "VALIDATION_ERROR",
+              `Invalid memory category "${String(args.category)}"`,
+              400,
+            );
+          }
+          category = parsedCategory.data;
+        }
+        const memories = await this.knowledge.listMemories({
+          ...(projectId ? { projectId } : {}),
+          ...(category ? { category } : {}),
+        });
+        return { memories };
+      }
       default:
         throw new CoreServiceError(
           "NOT_FOUND",
