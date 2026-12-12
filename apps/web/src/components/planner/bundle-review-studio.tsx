@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/card";
 import { FolderPickerInput } from "@/components/ui/folder-picker-input";
 import { Input } from "@/components/ui/input";
+import { SafeMarkdownPreview } from "@/components/ui/markdown-preview";
 import {
   PLANNER_DOC_STEPS,
   type SpecChecklistSummary,
@@ -68,90 +69,6 @@ interface RevisionChatEntry {
   role: "user" | "assistant";
   content: string;
   updatedFiles?: PlannerArtifactType[];
-}
-
-function SafeMarkdownPreview({ content }: { content: string }) {
-  const lines = content.split(/\r?\n/);
-  const blocks: React.ReactNode[] = [];
-  let inCode = false;
-  let codeLines: string[] = [];
-
-  lines.forEach((line, idx) => {
-    if (line.trim().startsWith("```")) {
-      if (inCode) {
-        blocks.push(
-          <pre
-            key={`code-${idx}`}
-            className="my-2 overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--surface-1)] bg-[var(--surface-0)] p-3 font-mono text-[11px] text-[var(--text-primary)]"
-          >
-            {codeLines.join("\n")}
-          </pre>,
-        );
-        codeLines = [];
-        inCode = false;
-      } else {
-        inCode = true;
-      }
-      return;
-    }
-
-    if (inCode) {
-      codeLines.push(line);
-      return;
-    }
-
-    if (line.startsWith("### ")) {
-      blocks.push(
-        <h3
-          key={idx}
-          className="mt-3 text-[length:var(--text-sm)] font-semibold text-[var(--text-primary)]"
-        >
-          {line.slice(4)}
-        </h3>,
-      );
-    } else if (line.startsWith("## ")) {
-      blocks.push(
-        <h2
-          key={idx}
-          className="mt-4 border-b border-[var(--surface-1)] pb-1 text-[length:var(--text-base)] font-semibold text-[var(--text-primary)]"
-        >
-          {line.slice(3)}
-        </h2>,
-      );
-    } else if (line.startsWith("# ")) {
-      blocks.push(
-        <h1
-          key={idx}
-          className="mb-2 text-[length:var(--text-lg)] font-semibold text-[var(--text-primary)]"
-        >
-          {line.slice(2)}
-        </h1>,
-      );
-    } else if (/^\s*[-*]\s+/.test(line)) {
-      blocks.push(
-        <div
-          key={idx}
-          className="ml-3 flex items-start gap-2 text-[length:var(--text-xs)] leading-relaxed text-[var(--text-primary)]"
-        >
-          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]" />
-          <span>{line.replace(/^\s*[-*]\s+/, "")}</span>
-        </div>,
-      );
-    } else if (line.trim() === "") {
-      blocks.push(<div key={idx} className="h-2" />);
-    } else {
-      blocks.push(
-        <p
-          key={idx}
-          className="text-[length:var(--text-xs)] leading-relaxed text-[var(--text-primary)]"
-        >
-          {line}
-        </p>,
-      );
-    }
-  });
-
-  return <div className="space-y-0.5">{blocks}</div>;
 }
 
 export function BundleReviewStudio({

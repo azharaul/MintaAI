@@ -9,6 +9,8 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  Eye,
+  FileCode2,
   FileText,
   Maximize2,
   Minimize2,
@@ -33,6 +35,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { SafeMarkdownPreview } from "@/components/ui/markdown-preview";
 import { EmptyState, ErrorState } from "@/components/ui/state-views";
 import { AiAutoFillButton } from "@/components/planner/ai-autofill-button";
 
@@ -139,6 +142,9 @@ export function ProjectSpecsClient({
   const [boxHeights, setBoxHeights] = React.useState<Record<string, number>>(
     {},
   );
+  const [viewModes, setViewModes] = React.useState<
+    Record<string, "preview" | "raw">
+  >({});
 
   React.useEffect(() => {
     if (!confirmDeleteSpec) return;
@@ -155,16 +161,21 @@ export function ProjectSpecsClient({
     setExpandedIds((prev) => ({ ...prev, [specId]: !prev[specId] }));
   }
 
+  function setSpecViewMode(specId: string, mode: "preview" | "raw") {
+    setViewModes((prev) => ({ ...prev, [specId]: mode }));
+  }
+
   function startResizeSpec(
     specId: string,
     event: React.PointerEvent<HTMLButtonElement>,
   ) {
     event.preventDefault();
     const startY = event.clientY;
-    const preEl = event.currentTarget.parentElement?.querySelector("pre");
+    const viewerEl =
+      event.currentTarget.parentElement?.querySelector("[data-spec-viewer]");
     const initialHeight =
       boxHeights[specId] ??
-      (preEl ? preEl.getBoundingClientRect().height : 320);
+      (viewerEl ? viewerEl.getBoundingClientRect().height : 320);
 
     setExpandedIds((prev) =>
       prev[specId] ? { ...prev, [specId]: false } : prev,
@@ -608,142 +619,205 @@ export function ProjectSpecsClient({
               No specifications match the current search or status filter.
             </div>
           ) : (
-            filteredSpecs.map((spec) => (
-              <Card key={spec.id}>
-                <CardHeader>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <CardTitle>{spec.title}</CardTitle>
-                      <Badge variant="secondary" className="font-mono">
-                        {DOC_TYPE_LABELS[spec.docType]}
-                      </Badge>
-                      <Badge variant="outline" className="font-mono">
-                        v{spec.version}
-                      </Badge>
-                      <Badge variant={specStatusVariant(spec.status)}>
-                        {spec.status}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => toggleExpandSpec(spec.id)}
-                        title={
-                          expandedIds[spec.id]
-                            ? "Perkecil tampilan dokumen"
-                            : "Perbesar dokumen penuh"
-                        }
-                      >
-                        {expandedIds[spec.id] ? (
-                          <Minimize2
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <Maximize2
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        )}
-                        {expandedIds[spec.id] ? "Compact" : "Expand"}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleCopyMarkdown(spec)}
-                        title="Copy Markdown"
-                      >
-                        {copiedId === spec.id ? (
-                          <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                        {copiedId === spec.id ? "Copied" : "Copy MD"}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Download ${spec.title} as Markdown`}
-                        title="Download .md"
-                        onClick={() => handleDownloadMarkdown(spec)}
-                      >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Button>
-                      {spec.status !== "approved" ? (
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          isLoading={busyId === spec.id}
-                          onClick={() => handleApprove(spec.id)}
+            filteredSpecs.map((spec) => {
+              const mode = viewModes[spec.id] ?? "preview";
+              const isExpanded = Boolean(expandedIds[spec.id]);
+              return (
+                <Card key={spec.id}>
+                  <CardHeader>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <CardTitle>{spec.title}</CardTitle>
+                        <Badge variant="secondary" className="font-mono">
+                          {DOC_TYPE_LABELS[spec.docType]}
+                        </Badge>
+                        <Badge variant="outline" className="font-mono">
+                          v{spec.version}
+                        </Badge>
+                        <Badge variant={specStatusVariant(spec.status)}>
+                          {spec.status}
+                        </Badge>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <div
+                          role="group"
+                          aria-label={`View mode for ${spec.title}`}
+                          className="inline-flex items-center rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] p-0.5"
                         >
-                          <CheckCircle2
+                          <button
+                            type="button"
+                            onClick={() => setSpecViewMode(spec.id, "preview")}
+                            aria-pressed={mode === "preview"}
+                            title="Tampilan Markdown rapi (Preview)"
+                            className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1 text-[11px] font-medium transition-colors ${
+                              mode === "preview"
+                                ? "bg-[var(--surface-1)] text-[var(--text-primary)] shadow-xs"
+                                : "text-[var(--text-subtext)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            Preview
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSpecViewMode(spec.id, "raw")}
+                            aria-pressed={mode === "raw"}
+                            title="Tampilan mentah Markdown (Raw MD)"
+                            className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1 text-[11px] font-medium transition-colors ${
+                              mode === "raw"
+                                ? "bg-[var(--surface-1)] text-[var(--text-primary)] shadow-xs"
+                                : "text-[var(--text-subtext)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            <FileCode2
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            Raw MD
+                          </button>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => toggleExpandSpec(spec.id)}
+                          title={
+                            isExpanded
+                              ? "Perkecil tampilan dokumen"
+                              : "Perbesar dokumen penuh"
+                          }
+                        >
+                          {isExpanded ? (
+                            <Minimize2
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Maximize2
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {isExpanded ? "Compact" : "Expand"}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleCopyMarkdown(spec)}
+                          title="Copy Markdown"
+                        >
+                          {copiedId === spec.id ? (
+                            <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                          {copiedId === spec.id ? "Copied" : "Copy MD"}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Download ${spec.title} as Markdown`}
+                          title="Download .md"
+                          onClick={() => handleDownloadMarkdown(spec)}
+                        >
+                          <Download
                             className="h-3.5 w-3.5"
                             aria-hidden="true"
                           />
-                          Approve
                         </Button>
-                      ) : null}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Delete ${spec.title}`}
-                        title="Delete specification"
-                        onClick={() => setConfirmDeleteSpec(spec)}
-                      >
-                        <Trash2
-                          className="h-3.5 w-3.5 text-[var(--status-danger)]"
-                          aria-hidden="true"
-                        />
-                      </Button>
+                        {spec.status !== "approved" ? (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            isLoading={busyId === spec.id}
+                            onClick={() => handleApprove(spec.id)}
+                          >
+                            <CheckCircle2
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            Approve
+                          </Button>
+                        ) : null}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Delete ${spec.title}`}
+                          title="Delete specification"
+                          onClick={() => setConfirmDeleteSpec(spec)}
+                        >
+                          <Trash2
+                            className="h-3.5 w-3.5 text-[var(--status-danger)]"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                  {spec.filePath ? (
-                    <CardDescription className="font-mono text-[length:var(--text-xs)]">
-                      Exported: {spec.filePath}
-                    </CardDescription>
-                  ) : null}
-                </CardHeader>
-                <CardContent>
-                  <div className="relative">
-                    <pre
-                      style={
-                        expandedIds[spec.id]
-                          ? undefined
-                          : { height: `${boxHeights[spec.id] ?? 320}px` }
-                      }
-                      className={`whitespace-pre-wrap rounded-[var(--radius-md)] border border-[var(--surface-0)] bg-[var(--bg-base)] p-3.5 pb-7 font-mono text-[length:var(--text-xs)] leading-relaxed text-[var(--text-primary)] ${
-                        expandedIds[spec.id]
-                          ? "min-h-[200px]"
-                          : "min-h-[180px] overflow-y-auto"
-                      }`}
-                    >
-                      {spec.contentMd}
-                    </pre>
-                    <button
-                      type="button"
-                      onPointerDown={(e) => startResizeSpec(spec.id, e)}
-                      aria-label={`Tarik untuk mengatur tinggi kotak ${spec.title}`}
-                      title="Tarik ke atas/bawah untuk mengatur tinggi tampilan dokumen"
-                      className="group absolute bottom-1.5 right-1.5 inline-flex h-6 w-6 cursor-ns-resize items-center justify-center rounded-[var(--radius-sm)] border border-[var(--surface-1)] bg-[var(--bg-mantle)]/90 text-[var(--text-subtext)] shadow-xs transition-colors hover:border-[var(--accent-primary)]/60 hover:text-[var(--text-primary)]"
-                    >
-                      <svg
-                        viewBox="0 0 12 12"
-                        className="h-3 w-3"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        aria-hidden="true"
+                    {spec.filePath ? (
+                      <CardDescription className="font-mono text-[length:var(--text-xs)]">
+                        Exported: {spec.filePath}
+                      </CardDescription>
+                    ) : null}
+                  </CardHeader>
+                  <CardContent>
+                    <div className="relative">
+                      {mode === "preview" ? (
+                        <div
+                          data-spec-viewer="true"
+                          style={
+                            isExpanded
+                              ? undefined
+                              : { height: `${boxHeights[spec.id] ?? 320}px` }
+                          }
+                          className={`rounded-[var(--radius-md)] border border-[var(--surface-0)] bg-[var(--bg-base)] p-4 pb-8 ${
+                            isExpanded
+                              ? "min-h-[200px]"
+                              : "min-h-[180px] overflow-y-auto"
+                          }`}
+                        >
+                          <SafeMarkdownPreview content={spec.contentMd} />
+                        </div>
+                      ) : (
+                        <pre
+                          data-spec-viewer="true"
+                          style={
+                            isExpanded
+                              ? undefined
+                              : { height: `${boxHeights[spec.id] ?? 320}px` }
+                          }
+                          className={`whitespace-pre-wrap rounded-[var(--radius-md)] border border-[var(--surface-0)] bg-[var(--bg-base)] p-3.5 pb-7 font-mono text-[length:var(--text-xs)] leading-relaxed text-[var(--text-primary)] ${
+                            isExpanded
+                              ? "min-h-[200px]"
+                              : "min-h-[180px] overflow-y-auto"
+                          }`}
+                        >
+                          {spec.contentMd}
+                        </pre>
+                      )}
+                      <button
+                        type="button"
+                        onPointerDown={(e) => startResizeSpec(spec.id, e)}
+                        aria-label={`Tarik untuk mengatur tinggi kotak ${spec.title}`}
+                        title="Tarik ke atas/bawah untuk mengatur tinggi tampilan dokumen"
+                        className="group absolute bottom-1.5 right-1.5 inline-flex h-6 w-6 cursor-ns-resize items-center justify-center rounded-[var(--radius-sm)] border border-[var(--surface-1)] bg-[var(--bg-mantle)]/90 text-[var(--text-subtext)] shadow-xs transition-colors hover:border-[var(--accent-primary)]/60 hover:text-[var(--text-primary)]"
                       >
-                        <path d="M10 4L4 10" />
-                        <path d="M10 8L8 10" />
-                      </svg>
-                    </button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
+                        <svg
+                          viewBox="0 0 12 12"
+                          className="h-3 w-3"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M10 4L4 10" />
+                          <path d="M10 8L8 10" />
+                        </svg>
+                      </button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })
           )}
         </div>
       )}
