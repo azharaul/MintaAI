@@ -759,7 +759,7 @@ export function ProjectSpecsClient({
                     ) : null}
                   </CardHeader>
                   <CardContent>
-                    <div className="relative">
+                    <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--surface-0)] bg-[var(--bg-base)]">
                       {mode === "preview" ? (
                         <div
                           data-spec-viewer="true"
@@ -768,7 +768,7 @@ export function ProjectSpecsClient({
                               ? undefined
                               : { height: `${boxHeights[spec.id] ?? 320}px` }
                           }
-                          className={`rounded-[var(--radius-md)] border border-[var(--surface-0)] bg-[var(--bg-base)] p-4 pb-8 ${
+                          className={`p-4 ${
                             isExpanded
                               ? "min-h-[200px]"
                               : "min-h-[180px] overflow-y-auto"
@@ -784,7 +784,7 @@ export function ProjectSpecsClient({
                               ? undefined
                               : { height: `${boxHeights[spec.id] ?? 320}px` }
                           }
-                          className={`whitespace-pre-wrap rounded-[var(--radius-md)] border border-[var(--surface-0)] bg-[var(--bg-base)] p-3.5 pb-7 font-mono text-[length:var(--text-xs)] leading-relaxed text-[var(--text-primary)] ${
+                          className={`whitespace-pre-wrap p-3.5 font-mono text-[length:var(--text-xs)] leading-relaxed text-[var(--text-primary)] ${
                             isExpanded
                               ? "min-h-[200px]"
                               : "min-h-[180px] overflow-y-auto"
@@ -798,20 +798,12 @@ export function ProjectSpecsClient({
                         onPointerDown={(e) => startResizeSpec(spec.id, e)}
                         aria-label={`Tarik untuk mengatur tinggi kotak ${spec.title}`}
                         title="Tarik ke atas/bawah untuk mengatur tinggi tampilan dokumen"
-                        className="group absolute bottom-1.5 right-1.5 inline-flex h-6 w-6 cursor-ns-resize items-center justify-center rounded-[var(--radius-sm)] border border-[var(--surface-1)] bg-[var(--bg-mantle)]/90 text-[var(--text-subtext)] shadow-xs transition-colors hover:border-[var(--accent-primary)]/60 hover:text-[var(--text-primary)]"
+                        className="group flex h-5 w-full cursor-ns-resize items-center justify-center border-t border-[var(--surface-1)]/70 bg-[var(--bg-mantle)]/70 text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]"
                       >
-                        <svg
-                          viewBox="0 0 12 12"
-                          className="h-3 w-3"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
+                        <span
                           aria-hidden="true"
-                        >
-                          <path d="M10 4L4 10" />
-                          <path d="M10 8L8 10" />
-                        </svg>
+                          className="h-1 w-10 rounded-full bg-[var(--surface-1)] transition-colors group-hover:bg-[var(--accent-primary)]/70"
+                        />
                       </button>
                     </div>
                   </CardContent>
