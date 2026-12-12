@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server";
+import { normalizeGrillMeQuestions } from "@mintaai/core";
 import {
   afterAll,
   afterEach,
@@ -746,5 +747,64 @@ describe("API Route Handlers (provider connection test, AI planner generate/appr
     );
     expect(tasksAfterAbort).toHaveLength(0);
     expect(milestonesAfterAbort).toHaveLength(0);
+  });
+
+  it("normalizes snake_case, alias keys, and object options in Grill-Me questions without falling back to generic MVP text", () => {
+    const normalized = normalizeGrillMeQuestions(
+      [
+        {
+          id: "q1",
+          category: "Architecture",
+          question: "Target versi Android (minSdk/targetSdk) apa yang dipakai?",
+          why_it_matters:
+            "Menentukan API AlarmManager dan izin exact alarm Android.",
+          recommended_answer: "minSdk 26 (Android 8) / targetSdk 35",
+          quick_options: [
+            "minSdk 24 / targetSdk 35",
+            "minSdk 29 / targetSdk 35",
+          ],
+        },
+        {
+          question: "Bagaimana perilaku saat jawaban salah?",
+          rationale: "Menjaga keseimbangan frustrasi vs efektivitas bangun.",
+          options: [
+            { label: "Acak soal baru otomatis", recommended: true },
+            { label: "Tetap soal sama sampai benar" },
+            { label: "Tampilkan petunjuk setelah 3x salah" },
+          ],
+        },
+        {
+          question: "Bagaimana format audio alarm?",
+          choices: [
+            "Ringtone default perangkat",
+            "Pilih MP3 kustom dari lokal",
+          ],
+        },
+      ],
+      2,
+      { indonesian: true },
+    );
+
+    expect(normalized).toHaveLength(3);
+    expect(normalized[0]?.whyItMatters).toContain("AlarmManager");
+    expect(normalized[0]?.recommendedAnswer).toBe(
+      "minSdk 26 (Android 8) / targetSdk 35",
+    );
+    expect(normalized[0]?.quickOptions).toEqual([
+      "minSdk 24 / targetSdk 35",
+      "minSdk 29 / targetSdk 35",
+    ]);
+
+    expect(normalized[1]?.whyItMatters).toContain("keseimbangan");
+    expect(normalized[1]?.recommendedAnswer).toBe("Acak soal baru otomatis");
+    expect(normalized[1]?.quickOptions).toEqual([
+      "Tetap soal sama sampai benar",
+      "Tampilkan petunjuk setelah 3x salah",
+    ]);
+
+    expect(normalized[2]?.recommendedAnswer).toBe("Ringtone default perangkat");
+    expect(normalized[2]?.quickOptions).toEqual([
+      "Pilih MP3 kustom dari lokal",
+    ]);
   });
 });
