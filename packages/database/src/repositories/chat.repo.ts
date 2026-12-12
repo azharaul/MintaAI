@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDatabase } from "../client";
 import {
   chatMessages,
@@ -115,7 +115,7 @@ export async function listChatMessages(
     .select()
     .from(chatMessages)
     .where(eq(chatMessages.threadId, threadId))
-    .orderBy(asc(chatMessages.createdAt));
+    .orderBy(asc(chatMessages.createdAt), sql`rowid ASC`);
 }
 
 export async function appendChatMessage(
@@ -204,7 +204,7 @@ export async function updateChatMessageAndPruneAfter(
       .select()
       .from(chatMessages)
       .where(eq(chatMessages.threadId, threadId))
-      .orderBy(asc(chatMessages.createdAt));
+      .orderBy(asc(chatMessages.createdAt), sql`rowid ASC`);
 
     const targetIdx = allMessages.findIndex((m) => m.id === messageId);
     if (targetIdx === -1) {

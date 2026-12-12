@@ -24,7 +24,11 @@ import { POST as generateBundle } from "@/app/api/planner/generate-bundle/route"
 import { POST as reviseBundle } from "@/app/api/planner/revise-bundle/route";
 import { POST as approveBundle } from "@/app/api/planner/approve-bundle/route";
 import { POST as bootstrapWorkspace } from "@/app/api/planner/bootstrap-workspace/route";
-import { GET as browseDirs } from "@/app/api/system/browse-dirs/route";
+import {
+  DELETE as deleteDir,
+  GET as browseDirs,
+  PATCH as renameDir,
+} from "@/app/api/system/browse-dirs/route";
 import {
   GET as listChatThreads,
   POST as createChatThread,
@@ -66,6 +70,13 @@ describe("API Route Handlers (provider connection test, AI planner generate/appr
           body += String(chunk);
         });
         req.on("end", () => {
+          if (body.includes("__FORCE_PROVIDER_ERROR__")) {
+            res.writeHead(500, { "Content-Type": "application/json" });
+            res.end(
+              JSON.stringify({ error: "Simulated upstream LLM failure" }),
+            );
+            return;
+          }
           let reply: string;
           if (body.includes("/grill-me")) {
             reply = JSON.stringify({
@@ -952,5 +963,159 @@ describe("API Route Handlers (provider connection test, AI planner generate/appr
     expect(normalized[2]?.quickOptions).toEqual([
       "Pilih MP3 kustom dari lokal",
     ]);
+  });
+
+  it("blocks mutations on archived chat threads (409) and leaves zero orphaned user messages on AI provider failure", async () => {
+    const { project, provider } = await seedProjectAndProvider();
+
+    const threadRes = await createChatThread(
+      new NextRequest("http://127.0.0.1:3000/api/chat/threads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: project.id,
+          providerId: provider.id,
+          title: "Integrity Guard Thread",
+          mode: "brainstorm",
+        }),
+      }),
+    );
+    expect(threadRes.status).toBe(201);
+    const { thread } = (await threadRes.json()) as { thread: { id: string } };
+
+    // 1. Provider error must NOT leave an orphaned user message in SQLite
+    const failSendRes = await sendThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: "Trigger failure __FORCE_PROVIDER_ERROR__",
+          }),
+        },
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(failSendRes.status).toBe(502);
+
+    const afterFailRes = await getThreadMessages(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(afterFailRes.status).toBe(200);
+    const afterFailData = (await afterFailRes.json()) as {
+      messages: Array<{ id: string; role: string }>;
+    };
+    expect(afterFailData.messages).toHaveLength(0);
+
+    // 2. Normal send succeeds with deterministic user -> assistant ordering
+    const okSendRes = await sendThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: "Check deterministic ordering." }),
+        },
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(okSendRes.status).toBe(201);
+    const okSendData = (await okSendRes.json()) as {
+      userMessage: { id: string; role: string };
+      assistantMessage: { id: string; role: string };
+    };
+
+    const orderedRes = await getThreadMessages(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    const orderedData = (await orderedRes.json()) as {
+      messages: Array<{ id: string; role: string }>;
+    };
+    expect(orderedData.messages.map((m) => m.role)).toEqual([
+      "user",
+      "assistant",
+    ]);
+
+    // 3. Archive thread -> server rejects both POST and PATCH message mutations with 409 CONFLICT
+    const archiveRes = await patchChatThread(
+      new NextRequest(`http://127.0.0.1:3000/api/chat/threads/${thread.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived: true }),
+      }),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(archiveRes.status).toBe(200);
+
+    const archivedSendRes = await sendThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: "Should not mutate archived thread",
+          }),
+        },
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(archivedSendRes.status).toBe(409);
+
+    const archivedEditRes = await editThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages/${okSendData.userMessage.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: "Should not edit archived thread" }),
+        },
+      ),
+      {
+        params: Promise.resolve({
+          threadId: thread.id,
+          messageId: okSendData.userMessage.id,
+        }),
+      },
+    );
+    expect(archivedEditRes.status).toBe(409);
+  });
+
+  it("blocks rename and delete on OS protected subtrees and home directory via /api/system/browse-dirs", async () => {
+    const protectedTargets =
+      process.platform === "win32"
+        ? [os.homedir(), "C:\\Windows", "C:\\Windows\\System32"]
+        : [os.homedir(), "/etc", "/usr/bin"];
+
+    for (const targetPath of protectedTargets) {
+      const patchRes = await renameDir(
+        new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ targetPath, newName: "renamed-dir" }),
+        }),
+      );
+      expect(patchRes.status).toBe(403);
+
+      const deleteRes = await deleteDir(
+        new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            targetPath,
+            confirm: true,
+            allowNonEmpty: true,
+          }),
+        }),
+      );
+      expect(deleteRes.status).toBe(403);
+    }
   });
 });

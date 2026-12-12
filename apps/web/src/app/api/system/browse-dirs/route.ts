@@ -102,7 +102,21 @@ function normalizePathForCompare(p: string): string {
   return process.platform === "win32" ? resolved.toLowerCase() : resolved;
 }
 
-function isProtectedPath(targetPath: string): boolean {
+function isWithinProtectedTree(
+  normalizedPath: string,
+  protectedRoots: string[],
+  sep: string,
+): boolean {
+  return protectedRoots.some(
+    (root) =>
+      normalizedPath === root || normalizedPath.startsWith(`${root}${sep}`),
+  );
+}
+
+function isProtectedPath(
+  targetPath: string,
+  extraRoots?: { home?: string; cwd?: string },
+): boolean {
   const resolved = path.resolve(targetPath);
   // Filesystem or drive root (e.g. "C:\", "D:\", "/")
   if (path.dirname(resolved) === resolved) {
@@ -110,13 +124,16 @@ function isProtectedPath(targetPath: string): boolean {
   }
 
   const normalized = normalizePathForCompare(resolved);
-  const home = normalizePathForCompare(os.homedir());
+  const home = normalizePathForCompare(extraRoots?.home ?? os.homedir());
   if (normalized === home) {
     return true;
   }
 
   // Never allow renaming or deleting the running app directory or any ancestor of it
-  let cwdCursor = path.resolve(/*turbopackIgnore: true*/ process.cwd());
+  let cwdCursor = path.resolve(
+    /*turbopackIgnore: true*/
+    extraRoots?.cwd ?? process.cwd(),
+  );
   while (true) {
     if (normalizePathForCompare(cwdCursor) === normalized) {
       return true;
@@ -127,38 +144,66 @@ function isProtectedPath(targetPath: string): boolean {
   }
 
   if (process.platform === "win32") {
-    const winProtected = new Set([
-      "c:\\windows",
+    const winProtectedExact = new Set([
       "c:\\program files",
       "c:\\program files (x86)",
       "c:\\users",
       "c:\\programdata",
     ]);
-    if (winProtected.has(normalized)) {
+    if (
+      winProtectedExact.has(normalized) ||
+      isWithinProtectedTree(normalized, ["c:\\windows"], "\\")
+    ) {
       return true;
     }
   } else {
-    const posixProtected = new Set([
+    const posixProtectedExact = new Set(["/home", "/root", "/var"]);
+    const posixProtectedTrees = [
       "/bin",
       "/boot",
       "/dev",
       "/etc",
-      "/home",
       "/lib",
       "/proc",
-      "/root",
       "/sbin",
       "/sys",
       "/system",
       "/usr",
-      "/var",
-    ]);
-    if (posixProtected.has(normalized)) {
+    ];
+    if (
+      posixProtectedExact.has(normalized) ||
+      isWithinProtectedTree(normalized, posixProtectedTrees, "/")
+    ) {
       return true;
     }
   }
 
   return false;
+}
+
+async function isProtectedOrRealProtectedPath(
+  targetPath: string,
+): Promise<boolean> {
+  if (isProtectedPath(targetPath)) {
+    return true;
+  }
+
+  const [realTarget, realHome, realCwd] = await Promise.all([
+    fs.realpath(targetPath).catch(() => null),
+    fs.realpath(os.homedir()).catch(() => path.resolve(os.homedir())),
+    fs
+      .realpath(/*turbopackIgnore: true*/ process.cwd())
+      .catch(() => path.resolve(/*turbopackIgnore: true*/ process.cwd())),
+  ]);
+
+  if (!realTarget) {
+    return false;
+  }
+
+  return (
+    isProtectedPath(realTarget) ||
+    isProtectedPath(realTarget, { home: realHome, cwd: realCwd })
+  );
 }
 
 async function parseJsonObject(
@@ -466,7 +511,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    if (isProtectedPath(targetPath)) {
+    if (await isProtectedOrRealProtectedPath(targetPath)) {
       return NextResponse.json(
         {
           code: "PROTECTED_PATH",
@@ -635,7 +680,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    if (isProtectedPath(targetPath)) {
+    if (await isProtectedOrRealProtectedPath(targetPath)) {
       return NextResponse.json(
         {
           code: "PROTECTED_PATH",

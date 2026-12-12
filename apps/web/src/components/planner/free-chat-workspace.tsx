@@ -112,6 +112,10 @@ export function FreeChatWorkspace({
   const [activeThreadId, setActiveThreadId] = React.useState<string | null>(
     () => threads.find((t) => !t.archivedAt)?.id ?? threads[0]?.id ?? null,
   );
+  const activeThreadIdRef = React.useRef<string | null>(activeThreadId);
+  React.useEffect(() => {
+    activeThreadIdRef.current = activeThreadId;
+  }, [activeThreadId]);
   const [messagesByThread, setMessagesByThread] = React.useState<{
     threadId: string | null;
     items: ChatMessage[];
@@ -126,19 +130,6 @@ export function FreeChatWorkspace({
   );
   const loadingMessages =
     Boolean(activeThreadId) && messagesByThread.threadId !== activeThreadId;
-
-  const setMessages = React.useCallback(
-    (updater: ChatMessage[] | ((prev: ChatMessage[]) => ChatMessage[])) => {
-      setMessagesByThread((current) => {
-        const prevItems =
-          current.threadId === activeThreadId ? current.items : [];
-        const nextItems =
-          typeof updater === "function" ? updater(prevItems) : updater;
-        return { threadId: activeThreadId, items: nextItems };
-      });
-    },
-    [activeThreadId],
-  );
 
   const [chatInput, setChatInput] = React.useState("");
   const [sendingChat, setSendingChat] = React.useState(false);
@@ -416,12 +407,14 @@ export function FreeChatWorkspace({
       const nextThreads = threads.map((t) =>
         t.id === thread.id ? updatedThread : t,
       );
-      onThreadsChange(nextThreads);
+      onThreadsChange((prev) =>
+        prev.map((t) => (t.id === thread.id ? updatedThread : t)),
+      );
       setConfirmDeleteThreadId(null);
 
       // If archiving active thread while viewing Active tab, jump to next active thread
       if (
-        activeThreadId === thread.id &&
+        activeThreadIdRef.current === thread.id &&
         nextArchived &&
         statusFilter === "active"
       ) {
@@ -459,10 +452,10 @@ export function FreeChatWorkspace({
         return;
       }
       const remaining = threads.filter((t) => t.id !== threadId);
-      onThreadsChange(remaining);
+      onThreadsChange((prev) => prev.filter((t) => t.id !== threadId));
       setConfirmDeleteThreadId(null);
-      if (activeThreadId === threadId) {
-        setMessages([]);
+      if (activeThreadIdRef.current === threadId) {
+        setMessagesByThread({ threadId: null, items: [] });
         selectFallbackThread(remaining, statusFilter === "archived");
       }
     } catch (err) {
@@ -518,11 +511,12 @@ export function FreeChatWorkspace({
     }
     if (activeThread?.archivedAt) return;
 
+    const targetThreadId = activeThreadId;
     const text = chatInput.trim();
     setSendingChat(true);
     setChatError(null);
     try {
-      const res = await fetch(`/api/chat/threads/${activeThreadId}/messages`, {
+      const res = await fetch(`/api/chat/threads/${targetThreadId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -532,7 +526,9 @@ export function FreeChatWorkspace({
       });
       const data = await res.json();
       if (!res.ok) {
-        setChatError(data.message ?? "Failed to send message");
+        if (activeThreadIdRef.current === targetThreadId) {
+          setChatError(data.message ?? "Failed to send message");
+        }
         return;
       }
       const payload = (
@@ -559,31 +555,43 @@ export function FreeChatWorkspace({
         );
       }
 
+      if (activeThreadIdRef.current !== targetThreadId) {
+        return;
+      }
+
       setChatInput("");
       if (appended.length > 0) {
-        setMessages((prev) => {
-          const seen = new Set(prev.map((m) => m.id));
+        setMessagesByThread((current) => {
+          if (current.threadId !== targetThreadId) return current;
+          const seen = new Set(current.items.map((m) => m.id));
           const fresh = appended.filter((m) => !seen.has(m.id));
-          return fresh.length > 0 ? [...prev, ...fresh] : prev;
+          return fresh.length > 0
+            ? { threadId: targetThreadId, items: [...current.items, ...fresh] }
+            : current;
         });
       } else {
         const refreshRes = await fetch(
-          `/api/chat/threads/${activeThreadId}/messages`,
+          `/api/chat/threads/${targetThreadId}/messages`,
           { cache: "no-store" },
         );
-        if (refreshRes.ok) {
+        if (refreshRes.ok && activeThreadIdRef.current === targetThreadId) {
           const refreshed = (await refreshRes.json()) as {
             messages?: ChatMessage[];
           };
           if (Array.isArray(refreshed.messages)) {
-            setMessages(refreshed.messages);
+            setMessagesByThread({
+              threadId: targetThreadId,
+              items: refreshed.messages,
+            });
           }
         }
       }
     } catch (err) {
-      setChatError(
-        err instanceof Error ? err.message : "Failed to send message",
-      );
+      if (activeThreadIdRef.current === targetThreadId) {
+        setChatError(
+          err instanceof Error ? err.message : "Failed to send message",
+        );
+      }
     } finally {
       setSendingChat(false);
     }
@@ -601,11 +609,12 @@ export function FreeChatWorkspace({
     ) {
       return;
     }
+    const targetThreadId = activeThreadId;
     setRegeneratingMessageId(messageId);
     setChatError(null);
     try {
       const res = await fetch(
-        `/api/chat/threads/${activeThreadId}/messages/${messageId}`,
+        `/api/chat/threads/${targetThreadId}/messages/${messageId}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -617,31 +626,45 @@ export function FreeChatWorkspace({
       );
       const data = await res.json();
       if (!res.ok) {
-        setChatError(data.message ?? "Failed to edit and regenerate reply");
+        if (activeThreadIdRef.current === targetThreadId) {
+          setChatError(data.message ?? "Failed to edit and regenerate reply");
+        }
         return;
-      }
-      if (Array.isArray(data?.messages)) {
-        setMessages(data.messages);
-      } else if (data?.userMessage && data?.assistantMessage) {
-        setMessages((prev) => {
-          const idx = prev.findIndex((m) => m.id === messageId);
-          const prefix = idx >= 0 ? prev.slice(0, idx) : prev;
-          return [...prefix, data.userMessage, data.assistantMessage];
-        });
       }
       if (data?.thread) {
         onThreadsChange((prev) =>
           prev.map((t) => (t.id === data.thread.id ? data.thread : t)),
         );
       }
+      if (activeThreadIdRef.current !== targetThreadId) {
+        return;
+      }
+      if (Array.isArray(data?.messages)) {
+        setMessagesByThread({
+          threadId: targetThreadId,
+          items: data.messages,
+        });
+      } else if (data?.userMessage && data?.assistantMessage) {
+        setMessagesByThread((current) => {
+          if (current.threadId !== targetThreadId) return current;
+          const idx = current.items.findIndex((m) => m.id === messageId);
+          const prefix = idx >= 0 ? current.items.slice(0, idx) : current.items;
+          return {
+            threadId: targetThreadId,
+            items: [...prefix, data.userMessage, data.assistantMessage],
+          };
+        });
+      }
       setEditingMessageId(null);
       setEditDraft("");
     } catch (err) {
-      setChatError(
-        err instanceof Error
-          ? err.message
-          : "Failed to edit and regenerate reply",
-      );
+      if (activeThreadIdRef.current === targetThreadId) {
+        setChatError(
+          err instanceof Error
+            ? err.message
+            : "Failed to edit and regenerate reply",
+        );
+      }
     } finally {
       setRegeneratingMessageId(null);
     }

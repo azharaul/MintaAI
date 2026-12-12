@@ -229,6 +229,13 @@ export class ChatService {
         404,
       );
     }
+    if (thread.archivedAt) {
+      throw new CoreServiceError(
+        "CONFLICT",
+        "Archived chat threads are read-only. Restore the thread before sending messages.",
+        409,
+      );
+    }
 
     const provider = await this.providers.resolveExecutableProvider(
       parsed.data.providerId ?? thread.providerId ?? undefined,
@@ -245,15 +252,6 @@ export class ChatService {
 
     const priorMessages = await listChatMessages(this.db, threadId);
 
-    const userMessage = await appendChatMessage(this.db, {
-      id: generateId("msg"),
-      threadId,
-      role: "user",
-      content: parsed.data.content,
-      contextSourcesJson:
-        contextSources.length > 0 ? JSON.stringify(contextSources) : null,
-    });
-
     const promptMessages: OpenAiChatMessage[] = [
       { role: "system", content: systemContent },
       ...priorMessages.slice(-16).map((m) => ({
@@ -263,11 +261,21 @@ export class ChatService {
       { role: "user", content: parsed.data.content },
     ];
 
+    // Generate completion BEFORE persisting messages so provider errors never leave orphaned user prompts in SQLite
     const completion = await createOpenAiCompatibleCompletion({
       baseUrl: provider.baseUrl,
       apiKey: provider.apiKey,
       model,
       messages: promptMessages,
+    });
+
+    const userMessage = await appendChatMessage(this.db, {
+      id: generateId("msg"),
+      threadId,
+      role: "user",
+      content: parsed.data.content,
+      contextSourcesJson:
+        contextSources.length > 0 ? JSON.stringify(contextSources) : null,
     });
 
     const assistantMessage = await appendChatMessage(this.db, {
@@ -325,6 +333,13 @@ export class ChatService {
         "NOT_FOUND",
         `Chat thread "${threadId}" was not found`,
         404,
+      );
+    }
+    if (thread.archivedAt) {
+      throw new CoreServiceError(
+        "CONFLICT",
+        "Archived chat threads are read-only. Restore the thread before editing messages.",
+        409,
       );
     }
 
