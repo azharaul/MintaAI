@@ -1,191 +1,199 @@
-# Panduan Penggunaan MintaAI (User Guide)
+# MintaAI User Guide
 
 > **Build with context.**  
-> Panduan praktis langkah demi langkah untuk menjalankan, mengonfigurasi, dan memakai **MintaAI** sebagai control plane lokal dalam pengembangan software berbasis AI (terutama bersama **Zed** dan **Obsidian**).
+> A practical step-by-step guide to installing, configuring, and using **MintaAI** as your local-first control plane for AI-assisted software development (especially alongside **Zed** and **Obsidian**).
 
 ---
 
-## Daftar Isi
+## Table of Contents
 
-1. [Apa Itu MintaAI & Alur Kerja Intinya](#1-apa-itu-mintaai--alur-kerja-intinya)
-2. [Prasyarat & Instalasi](#2-prasyarat--instalasi)
-3. [Langkah 1 — Konfigurasi AI Provider (`/settings`)](#3-langkah-1--konfigurasi-ai-provider-settings)
-4. [Langkah 2 — Membuat & Mengelola Proyek (`/projects`)](#4-langkah-2--membuat--mengelola-proyek-projects)
-5. [Langkah 3 — Merencanakan Proyek dengan AI Planner Studio (`/planner`)](#5-langkah-3--merencanakan-proyek-dengan-ai-planner-studio-planner)
-6. [Langkah 4 — Mengelola Specs, UI/UX, Tasks DAG, Knowledge & Memory](#6-langkah-4--mengelola-specs-uiux-tasks-dag-knowledge--memory)
-7. [Langkah 5 — Menghubungkan Zed & Coding Agent (MCP, `AGENTS.md`, Skills)](#7-langkah-5--menghubungkan-zed--coding-agent-mcp-agentsmd-skills)
-8. [Backup Database, Restore & Export Data](#8-backup-database-restore--export-data)
-9. [Navigasi Cepat & Keyboard Shortcuts](#9-navigasi-cepat--keyboard-shortcuts)
-10. [Referensi Headless CLI (`npx pnpm cli`)](#10-referensi-headless-cli-npx-pnpm-cli)
-11. [Keamanan Lokal & Troubleshooting](#11-keamanan-lokal--troubleshooting)
-
----
-
-## 1. Apa Itu MintaAI & Alur Kerja Intinya
-
-MintaAI adalah **control plane lokal** (berjalan di `http://127.0.0.1:3000`, database SQLite lokal + file Markdown Obsidian) yang menjaga seluruh konteks pengembangan proyek Anda agar tidak tercerai-berai di riwayat chat AI.
-
-Peran tiap komponen di ekosistem Anda:
-
-| Komponen               | Fungsi Utama                                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **MintaAI**            | Pusat kendali spesifikasi, roadmap, task DAG, memory, workflow, checkpoint, dan bukti verifikasi.                      |
-| **Obsidian Vault**     | Penyimpanan catatan Markdown/YAML yang bisa dibuka bebas dan diindeks otomatis oleh MintaAI via SQLite FTS5.           |
-| **Zed / Coding Agent** | Eksekutor kode yang terhubung langsung ke MintaAI lewat **MCP Server** (24 tools), file `AGENTS.md`, dan Agent Skills. |
-| **Git**                | Sumber kebenaran riwayat kode (dideteksi otomatis oleh MintaAI tanpa shell injection).                                 |
-
-Alur kerja harian yang disarankan:
-
-1. **Setup sekali:** Jalankan server MintaAI, daftarkan AI Provider di `/settings`, dan hubungkan MCP ke Zed.
-2. **Mulai proyek:** Buat proyek di `/projects`, lalu lakukan sesi **Grill-Me Discovery** di `/planner` untuk menghasilkan paket spesifikasi (`PRD`, `Requirements`, `Architecture`, `UI/UX`, `Tech Spec`, `Roadmap`).
-3. **Bootstrap workspace:** Klik **Approve & Save** (otomatis membuat/sinkron Obsidian Vault & Project Memory), lalu gunakan **Workspace Bootstrapper** untuk langsung membuat milestone, daftar task DAG, dan workflow awal.
-4. **Eksekusi di Zed:** Export `AGENTS.md` ke folder proyek, buka proyek di Zed, lalu suruh coding agent mengambil konteks & task lewat MCP MintaAI.
-5. **Tutup sesi dengan rapi:** Catat evidence pengujian, Git checkpoint, dan handover packet agar sesi berikutnya tidak mengulang dari nol.
+1. [What Is MintaAI & Core Workflow](#1-what-is-mintaai--core-workflow)
+2. [Prerequisites & Installation](#2-prerequisites--installation)
+3. [Step 1 — Configure an AI Provider (`/settings`)](#3-step-1--configure-an-ai-provider-settings)
+4. [Step 2 — Create & Manage Projects (`/projects`)](#4-step-2--create--manage-projects-projects)
+5. [Step 3 — Plan Projects with AI Planner Studio & Free Chat (`/planner`)](#5-step-3--plan-projects-with-ai-planner-studio--free-chat-planner)
+6. [Step 4 — Manage Specs, UI/UX, Tasks DAG, Knowledge & Memory](#6-step-4--manage-specs-uiux-tasks-dag-knowledge--memory)
+7. [Step 5 — Connect Zed & Coding Agents (MCP, `AGENTS.md`, Skills)](#7-step-5--connect-zed--coding-agents-mcp-agentsmd-skills)
+8. [Database Backup, Restore & Data Export](#8-database-backup-restore--data-export)
+9. [Quick Navigation & Keyboard Shortcuts](#9-quick-navigation--keyboard-shortcuts)
+10. [Headless CLI Reference (`npx pnpm cli`)](#10-headless-cli-reference-npx-pnpm-cli)
+11. [Local Security & Troubleshooting](#11-local-security--troubleshooting)
 
 ---
 
-## 2. Prasyarat & Instalasi
+## 1. What Is MintaAI & Core Workflow
 
-### Prasyarat
+MintaAI is a **local-first control plane** (running on `http://127.0.0.1:3000`, backed by a local SQLite database and portable Obsidian Markdown files) that keeps your project context structured instead of scattered across transient AI chat logs.
 
-- **Node.js** `>= 22.0.0` (sesuai `.nvmrc` = `22` dan `package.json`)
-- **pnpm** `12.x` (di Windows/Git Bash cukup jalankan lewat `npx pnpm ...` tanpa perlu install global)
-- **Git** (opsional, untuk deteksi branch/commit otomatis)
-- **Zed** atau coding agent lain yang mendukung **MCP** (opsional, untuk orkestrasi coding agent)
-- **AI Provider** (lokal seperti Ollama / LM Studio, atau cloud seperti OpenRouter / OpenAI / Google Gemini OpenAI-compatible)
+Role of each tool in your ecosystem:
 
-### Instalasi & Menjalankan Server
+| Component              | Primary Role                                                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **MintaAI**            | Central control plane for specifications, roadmaps, DAG tasks, persistent memory, workflows, Git checkpoints, and verification evidence. |
+| **Obsidian Vault**     | Portable Markdown/YAML knowledge store that stays human-readable and is automatically synced and indexed by MintaAI via SQLite FTS5.     |
+| **Zed / Coding Agent** | Code editor and execution agent connected directly to MintaAI via its live **MCP Server** (24 tools), exported `AGENTS.md`, and Skills.  |
+| **Git**                | Authoritative source history (inspected safely by MintaAI using shell-free `execFile` calls).                                            |
 
-Jalankan perintah berikut dari root folder `MintaAI`:
+Recommended daily workflow:
+
+1. **One-time setup:** Start the MintaAI server, add an AI Provider in `/settings`, and register the MCP server in Zed.
+2. **Start a project:** Create a project in `/projects` with its local folder, then run a **Grill-Me Discovery** session in `/planner` to generate a coordinated spec bundle (`PRD`, `Requirements`, `Architecture`, `UI/UX`, `Tech Spec`, `Roadmap`).
+3. **Bootstrap workspace:** Click **Approve & Setup Workspace** (automatically saves versioned specs, creates/syncs your Obsidian Vault & Project Memory, runs the **Workspace Bootstrapper** for Milestones/DAG Tasks/ADRs/Workflow/Evidence Checklist, and exports `AGENTS.md`).
+4. **Implement in Zed:** Open your project folder in Zed and have your coding agent pull context and tasks through MintaAI's MCP tools.
+5. **Close sessions cleanly:** Record verification evidence, Git checkpoints, and handover packets so your next session resumes with zero lost context.
+
+---
+
+## 2. Prerequisites & Installation
+
+### Prerequisites
+
+- **Node.js** `>= 22.0.0` (matches `.nvmrc` = `22` and `package.json`)
+- **pnpm** `12.x` (on Windows/Git Bash you can run `npx pnpm ...` without a global install)
+- **Git** (optional, for automatic branch and commit detection)
+- **Zed** or another **MCP-compatible** coding agent (optional, for coding-agent orchestration)
+- **AI Provider** (local such as Ollama / LM Studio, or cloud such as OpenRouter / OpenAI / Google Gemini OpenAI-compatible endpoints)
+
+### Install & Start the Server
+
+Run the following commands from the `MintaAI` repository root:
 
 ```bash
-# 1. Install semua dependency monorepo
+# 1. Install all monorepo dependencies
 npx pnpm install
 
-# 2. (Opsional) Salin konfigurasi environment contoh jika ingin mengubah path DB atau URL CLI
+# 2. (Optional) Copy the example env file if you want to customize DB path or CLI URL
 cp .env.example .env
 
-# 3. Jalankan server lokal (hanya listen di localhost: http://127.0.0.1:3000)
+# 3. Start the local development server (localhost only: http://127.0.0.1:3000)
 npx pnpm dev
 ```
 
-Setelah server aktif, buka browser ke:
+Once running, open your browser to:
 
 ```text
 http://127.0.0.1:3000
 ```
 
-> **Catatan:** Selama Anda ingin memakai UI web, Headless CLI, atau MCP Server di Zed, biarkan terminal `npx pnpm dev` tetap berjalan. Untuk mode produksi, jalankan `npx pnpm build` lalu `npx pnpm --filter @mintaai/web start`.
+> **Note:** Keep the `npx pnpm dev` terminal running while using the Web UI, Headless CLI, or Zed MCP server. For production mode, run `npx pnpm build` followed by `npx pnpm --filter @mintaai/web start`.
 >
-> **Environment Variable Utama:**
+> **Key Environment Variables:**
 >
-> - `MINTAAI_DB_PATH` — Lokasi file database SQLite (default: `./data/mintaai.db`).
-> - `MINTAAI_URL` — URL target untuk Headless CLI `npx pnpm cli` (default: `http://127.0.0.1:3000`).
+> - `MINTAAI_DB_PATH` — Local SQLite database file path (default: `./data/mintaai.db`).
+> - `MINTAAI_BACKUP_DIR` — Local backup directory (default: `./data/backups`).
+> - `MINTAAI_URL` — Base URL used by the Headless CLI and MCP endpoint metadata (default: `http://127.0.0.1:3000`).
 
-### Perintah Verifikasi Kualitas (Opsional)
+### Quality & Verification Commands (Optional)
 
 ```bash
-npx pnpm lint       # Cek ESLint
-npx pnpm typecheck  # Cek TypeScript di semua 4 paket monorepo
-npx pnpm test       # Jalankan test suite Vitest
-npx pnpm build      # Build produksi Next.js
-npx pnpm smoke      # Smoke test E2E (butuh server aktif di 127.0.0.1:3000)
+npx pnpm typecheck  # TypeScript check across all 4 monorepo packages
+npx pnpm lint       # ESLint check
+npx pnpm test       # Run the full Vitest suite (195 tests across 32 files)
+npx pnpm build      # Production Next.js build (71 routes)
+npx pnpm smoke      # Live HTTP E2E smoke test (requires server on 127.0.0.1:3000)
 ```
 
 ---
 
-## 3. Langkah 1 — Konfigurasi AI Provider (`/settings`)
+## 3. Step 1 — Configure an AI Provider (`/settings`)
 
-AI Planner Studio membutuhkan minimal satu provider aktif yang kompatibel dengan OpenAI API.
+AI Planner Studio and Free Chat require at least one active OpenAI-compatible AI provider.
 
-1. Buka menu **Settings** (`/settings`) atau tekan shortcut `G` lalu `S`.
-2. Di bagian **AI Providers**, klik **Add Provider** atau pilih salah satu dari **5 preset cepat**:
-   - **Ollama (Local):** Base URL `http://127.0.0.1:11434/v1` (API Key opsional / boleh dikosongkan).
-   - **LM Studio (Local):** Base URL `http://127.0.0.1:1234/v1` (API Key opsional).
+1. Open **Settings** (`/settings`) or press `G` then `S`.
+2. In **AI Providers**, click **Add Provider** or choose one of the **quick presets**:
+   - **Ollama (Local):** Base URL `http://127.0.0.1:11434/v1` (API Key optional).
+   - **LM Studio (Local):** Base URL `http://127.0.0.1:1234/v1` (API Key optional).
    - **OpenRouter:** Base URL `https://openrouter.ai/api/v1`.
    - **OpenAI:** Base URL `https://api.openai.com/v1`.
    - **Gemini (Compat):** Base URL `https://generativelanguage.googleapis.com/v1beta/openai`.
-   - **Custom (`openai_compatible`):** Untuk router lokal atau gateway OpenAI-compatible lainnya (misal BakpaoToba atau proxy internal).
-3. Klik **Test Connection** untuk memastikan endpoint merespons dengan benar (`ok`).
-4. Tandai provider sebagai **Default** atau aktifkan/nonaktifkan lewat toggle tanpa menghapus konfigurasi.
+   - **Custom (`openai_compatible`):** Any other OpenAI-compatible gateway or local proxy.
+3. Click **Test Connection** to verify the endpoint responds cleanly (`ok`).
+4. Mark a provider as **Default** or toggle it enabled/disabled without deleting its configuration.
 
-> **Keamanan:** API Key disamarkan (redacted) di seluruh respons UI, log aktivitas, dan JSON snapshot export. MintaAI juga otomatis memblokir URL metadata cloud (seperti `169.254.169.254`, IPv6 link-local/IMDS) demi mencegah SSRF.
-
----
-
-## 4. Langkah 2 — Membuat & Mengelola Proyek (`/projects`)
-
-1. Buka halaman **Projects** (`/projects`) atau tekan `G` lalu `P`.
-2. Klik **New Project** (atau lewat `Ctrl+K` → _New Project_).
-3. Isi detail proyek:
-   - **Nama Proyek:** Nama aplikasi/proyek Anda (slug kustom dibuat otomatis, atau bisa diubah lewat _Opsi lanjutan_).
-   - **Ide Proyek / Ringkasan Singkat (opsional):** Jelaskan singkat aplikasi yang ingin dibuat.
-   - **Folder Proyek Lokal (opsional):** Ketik path folder lokal proyek Anda **atau** klik tombol **Browse / Pick Folder** untuk memilih direktori langsung dari komputer tanpa mengetik manual.
-4. Pilih salah satu dari 2 aksi di bagian bawah form:
-   - **Buat & Langsung Rencanakan dengan AI (1 langkah):** Menyimpan proyek lalu otomatis membuka **AI Planner** — dan jika Anda sudah mengisi _Ide Proyek_, AI Planner langsung memulai sesi wawancara Round 1 dari ide tersebut tanpa perlu mengetik ulang.
-   - **Buat Proyek Saja:** Menyimpan proyek ke daftar tanpa langsung pindah ke AI Planner (cocok jika Anda hanya ingin mendaftarkan repositori lokal terlebih dahulu).
-5. Jika folder proyek memiliki repositori `.git`, MintaAI otomatis mendeteksi branch aktif dan status Git-nya.
-
-### Mengarsipkan vs Menghapus Permanen Proyek
-
-Di halaman detail proyek atau daftar proyek tersedia dua opsi pengelolaan siklus hidup:
-
-- **Archive Project:** Menyembunyikan proyek dari daftar aktif sambil menyimpan seluruh riwayat di database (masih bisa ditampilkan dengan filter arsip).
-- **Delete Permanently:** Menghapus seluruh data proyek (specs, tasks, memory, sessions, evidence, workflow) dari database SQLite MintaAI secara permanen. **File kode dan folder Obsidian Vault di disk komputer Anda TIDAK pernah ikut terhapus.**
+> **Security:** API keys are redacted across all UI responses, error messages, activity logs, and JSON snapshot exports. MintaAI also blocks cloud metadata endpoints (such as `169.254.169.254`, IPv6 link-local/IMDS, and `100.100.100.200`) to prevent SSRF.
 
 ---
 
-## 5. Langkah 3 — Merencanakan Proyek dengan AI Planner Studio (`/planner`)
+## 4. Step 2 — Create & Manage Projects (`/projects`)
 
-Halaman **Planner & Chat** (`/planner`, shortcut `G` lalu `L`) adalah tempat mengubah ide mentah menjadi spesifikasi teknis yang rapi dan siap dikerjakan coding agent.
+1. Open **Projects** (`/projects`) or press `G` then `P`.
+2. Click **New Project** (or press `Ctrl+K` → _New Project_).
+3. Fill in the project details:
+   - **Project Name:** Your application or workspace name (custom slug is auto-generated and editable under _Advanced options_).
+   - **Local Project Folder (required):** Enter your local directory path **or** click **Browse** to open the in-app **Local Folder Picker**. Inside the picker you can navigate drives/directories and **create, rename, or safely delete** project folders directly (protected against deleting system directories, home, or the active MintaAI app folder via `fs.realpath()` checks).
+   - **Project Idea / Short Summary (optional):** Briefly describe what you want to build.
+4. Choose one of the two creation actions:
+   - **Create & Plan with AI (1-Step):** Saves the project and opens **AI Planner** immediately — if you entered a project idea, Round 1 discovery starts automatically without retyping.
+   - **Create Project Only:** Registers the project without jumping straight into the Planner.
+5. If the folder contains a `.git` repository, MintaAI automatically detects its active branch and repository status.
 
-### Alur Grill-Me Discovery sampai Workspace Siap Pakai
+### Archiving vs. Permanently Deleting a Project
 
-1. **Pilih Proyek & Mode:** Pilih proyek target dan AI Provider di header Planner.
-2. **Mulai Sesi Grill-Me:** Jelaskan ide fitur atau produk Anda. AI akan mengajukan pertanyaan terstruktur bertahap (multi-round discovery) untuk menggali batasan teknis, alur pengguna, edge cases, dan prioritas sebelum menulis spesifikasi.
-3. **Generate Multi-File Spec Bundle:** Setelah diskusi cukup matang, minta AI menghasilkan paket spesifikasi lengkap. Planner dapat membuat sekaligus hingga 6 dokumen terkoordinasi:
+From the project list or project detail page, you have two lifecycle options:
+
+- **Archive Project:** Hides the project from active views while preserving all history in SQLite (still accessible via archive filters).
+- **Delete Permanently:** Permanently deletes all project records (specs, tasks, memory, sessions, evidence, workflows, and FTS5 index entries) from MintaAI's SQLite database. **Your source code files and Obsidian Vault folders on disk are never deleted.**
+
+---
+
+## 5. Step 3 — Plan Projects with AI Planner Studio & Free Chat (`/planner`)
+
+**Planner & Chat** (`/planner`, shortcut `G` then `L`) turns raw ideas into structured, agent-ready technical specifications and includes a full split-pane Free Chat workspace.
+
+### Guided Grill-Me Discovery to Ready Workspace
+
+1. **Select Project & Provider:** Pick the target project and AI provider in the Planner header.
+2. **Start a Grill-Me Session:** Describe your product or feature idea. The AI asks structured multi-round discovery questions to clarify scope, technical constraints, user flows, edge cases, and priorities before writing specs.
+3. **Generate a Multi-File Spec Bundle:** Once key decisions are settled, generate up to 6 coordinated documents together:
    - `PRD` (Product Requirements Document)
-   - `Requirements` (Kebutuhan fungsional & non-fungsional)
-   - `Architecture` (Arsitektur sistem & data)
-   - `UI/UX` (Alur layar, komponen, dan panduan desain)
-   - `Tech Spec` (Detail implementasi teknis)
-   - `Roadmap` (Tahapan milestone pengiriman)
-4. **Revisi Secara Percakapan:** Jika ada bagian spesifikasi yang perlu diubah, cukup tulis permintaan revisi di chat—bundle spesifikasi akan diperbarui tanpa harus mengulang dari awal.
-5. **Batalkan Permintaan (Cancel + Prompt Rollback):** Jika AI sedang memproses jawaban yang terlalu lama atau arahnya salah, klik **Cancel**. Request dibatalkan penuh sampai server (`HTTP 499`), tanpa menulis data setengah jadi ke database, dan prompt terakhir Anda otomatis dikembalikan ke kotak input untuk diedit.
-6. **Approve & Setup Workspace (1-Klik):** Saat paket spesifikasi sudah sesuai, klik **Approve & Setup Workspace** (opsi detail seperti folder vault dan target export bisa dibuka kapan saja lewat tombol _Pengaturan lanjutan_):
-   - Seluruh dokumen disimpan sebagai spesifikasi berversi di proyek dan disinkronkan ke Obsidian Vault (otomatis dibuat jika belum ada/terhapus) + `docs/mintaai/` (jika folder workspace terhubung).
-   - Keputusan Grill-Me otomatis disimpan ke **Project Memory**.
-   - **Auto-Bootstrap Workspace** langsung membuatkan Milestones & DAG Tasks (`tasks`), Architecture Decision Records (`adrs`), Memory inti (`memory`), Workflow Run awal (`workflow`), dan Checklist Verifikasi (`evidence_checklist`).
-   - **`AGENTS.md` otomatis di-export** ke root folder workspace Anda sehingga proyek langsung siap dibuka dan dikerjakan di Zed.
-   - Jika suatu saat Anda mengubah spesifikasi atau membuat proyek manual tanpa Planner, tombol sekunder **Refresh ... from Specs** (atau CTA **Generate ... with AI** saat halaman masih kosong) tetap tersedia di halaman Tasks, Decisions, Workflow, Memory, dan Evidence.
+   - `Requirements` (Functional & non-functional requirements)
+   - `Architecture` (System & data architecture)
+   - `UI/UX` (Screen flows, layouts, component specs, and accessibility guidelines)
+   - `Tech Spec` (Concrete implementation details)
+   - `Roadmap` (Phased delivery milestones)
+4. **Conversational Revisions:** Request targeted changes in chat — the Planner updates only the affected spec files without starting over.
+5. **Cancel + Prompt Rollback:** If an AI request takes too long or heads in the wrong direction, click **Cancel**. The request aborts end-to-end on the server (`HTTP 499`), writes zero partial records to SQLite, and restores your last prompt into the input box for editing.
+6. **Approve & Setup Workspace (1-Click):** When the bundle looks right, click **Approve & Setup Workspace** (optional vault folder and export settings are available under _Advanced settings_):
+   - Saves all documents as versioned specs, syncs them to your Obsidian Vault (auto-creating the vault folder if missing), and exports to `docs/mintaai/` inside your workspace.
+   - Captures settled Grill-Me decisions into **Project Memory**.
+   - Runs **Auto-Bootstrap Workspace** to generate Milestones & DAG Tasks (`tasks`), Architecture Decision Records (`adrs`), core memories (`memory`), initial Workflow Run (`workflow`), and Verification Checklist (`evidence_checklist`).
+   - Automatically exports **`AGENTS.md`** into your local project folder so it is immediately ready for Zed.
+   - If you update specs later or create a project manually, secondary **Refresh ... from Specs** / **Generate ... with AI** actions remain available in Tasks, Workflow, Memory, and Evidence.
 
-> **Diskusi Bebas (Opsional):** Di kanan atas halaman `/planner`, tersedia tab sekunder **Diskusi Bebas** untuk percakapan bebas tersimpan per thread (filter _Proyek ini_ / _Semua_, mendukung 7 mode: `plan`, `brainstorm`, `requirements`, `architecture`, `research`, `review`, `general`) tanpa mengubah dokumen spesifikasi proyek.
+### Split-Pane Free Chat Workspace
 
----
+Switch to the **Free Chat** tab in the top-right of `/planner` for open-ended brainstorming, research, or technical review without modifying your specification documents:
 
-## 6. Langkah 4 — Mengelola Specs, UI/UX, Tasks DAG, Knowledge & Memory
-
-Saat Anda membuka sebuah proyek (`/projects/[id]`), sidebar proyek hanya menampilkan **6 menu inti** yang ringkas dan fokus (`Overview`, `Specs`, `Tasks`, `Workflow`, `Memory`, `Evidence`):
-
-| Sub-halaman                                                           | Kegunaan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview** (`/projects/[id]`)                                       | Ringkasan status proyek, _Document Progress Checklist_ (klik dokumen yang sudah ada untuk langsung membukanya di tab Specs), info Git, tombol cepat salin Project ID / Context / `AGENTS.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Specs** (`/projects/[id]/specs`)                                    | **Unified Specs Hub bertab** untuk seluruh 14 jenis dokumen spesifikasi (`All`, `PRD`, `Requirements`, `Architecture`, `UI/UX`, `Tech Spec`, `Roadmap`, `Decisions (ADRs)`, plus jenis dokumen lain jika ada) dengan tampilan default **Preview Markdown rapi** + toggle **Raw MD**, bar tarik resize tinggi & tombol **Expand/Compact**, modal konfirmasi hapus, pencarian, filter status (`draft`, `in_review`, `approved`, `superseded`), approval protection, dan export bundle Markdown 1-klik. URL lama (`/prd`, `/requirements`, `/architecture`, `/ui-ux`, `/tech-spec`, `/roadmap`, `/decisions`) tetap bekerja dan langsung membuka tab yang sesuai. |
-| **Tasks & DAG** (`tasks`)                                             | Kelola milestone dan task dengan 7 status (`backlog`, `ready`, `in_progress`, `in_review`, `blocked`, `done`, `cancelled`), 4 prioritas (`critical`, `high`, `medium`, `low`), dan acceptance criteria. Mendukung **dependensi DAG** (otomatis menolak dependency cycle dengan `409`), **claim/release single-owner lock**, rekomendasi **Next Task** deterministik, dan **Change-Impact Analyzer** (melihat radius dampak bila sebuah task berubah).                                                                                                                                                                                                          |
-| **Vault** (`vault` → `/knowledge`) & **Knowledge Hub** (`/knowledge`) | Sinkronisasi aman folder Obsidian (otomatis mengecualikan `.obsidian`, `.git`, `.env`), parsing YAML frontmatter/tag/wikilink, pencarian instan **SQLite FTS5**, dan deep-link `obsidian://`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Memory** (`memory`)                                                 | Penyimpanan memori terstruktur 9 kategori (`architecture_decision`, `convention`, `constraint`, `troubleshooting`, `domain_fact`, `workflow_note`, `preference`, `lesson_learned`, `handover`) lengkap dengan status verifikasi & asal-usul (provenance).                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Workflow & Checkpoints** (`workflow`)                               | Melacak status workflow multi-langkah (`active`, `paused`, `blocked`, `completed`, `cancelled`) dan catatan Git checkpoints terverifikasi.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **Evidence** (`evidence`)                                             | Buku besar bukti verifikasi 8 jenis (`lint`, `typecheck`, `unit_test`, `integration_test`, `e2e_test`, `build`, `security_check`, `manual_review`) dengan status `passed`, `failed`, atau `skipped`.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+- **Thread Sidebar:** Filter between **Active** and **Archived** threads, switch scope between **This project** and **All**, search threads by title/mode, and create threads in 7 modes (`plan`, `brainstorm`, `requirements`, `architecture`, `research`, `review`, `general`).
+- **Three-Dots Thread Menu (`⋮`):** Rename, Archive/Restore, or Delete any thread cleanly. Archived threads are enforced read-only on both UI and server (`HTTP 409`).
+- **Edit & Regenerate:** Click **Edit** on any previously sent user prompt to revise it and regenerate the AI reply, deterministically pruning downstream turns in SQLite (`rowid ASC`).
+- **Safe Markdown & Transcript Export:** Assistant replies render cleanly via `SafeMarkdownPreview`, and you can copy individual messages or copy/download the full thread transcript as Markdown.
 
 ---
 
-## 7. Langkah 5 — Menghubungkan Zed & Coding Agent (MCP, `AGENTS.md`, Skills)
+## 6. Step 4 — Manage Specs, UI/UX, Tasks DAG, Knowledge & Memory
 
-MintaAI dirancang **Zed-first**, tetapi tetap bisa dipakai dari coding agent mana pun yang mendukung MCP atau CLI.
+Inside any project (`/projects/[id]`), the project sidebar focuses on **6 core sections** (`Overview`, `Specs`, `Tasks`, `Workflow`, `Memory`, `Evidence`):
 
-### A. Konfigurasi MCP di Zed
+| Section                                                               | Purpose                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Overview** (`/projects/[id]`)                                       | Project status summary, _Document Progress Checklist_ (click any completed doc to open it directly in Specs), Git info, and 1-click copy/export actions for Project ID, Context Packet, and `AGENTS.md`.                                                                                                                                                                                               |
+| **Specs** (`/projects/[id]/specs`)                                    | **Unified Tabbed Specs Hub** covering all 14 specification types (`All`, `PRD`, `Requirements`, `Architecture`, `UI/UX`, `Tech Spec`, `Roadmap`, `Decisions (ADRs)`, plus custom types) with clean rendered **Markdown Preview** + **Raw MD** toggle, drag-to-resize viewer height & **Expand/Compact** toggle, delete confirmation modal, status filtering, approval lock, and 1-click bundle export. |
+| **Tasks & DAG** (`tasks`)                                             | Milestones and tasks across 7 statuses (`backlog`, `ready`, `in_progress`, `in_review`, `blocked`, `done`, `cancelled`), 4 priorities (`critical`, `high`, `medium`, `low`), acceptance criteria, **DAG dependencies** (automatic cycle rejection with `409`), single-owner **claim/release locks**, deterministic **Next Task** recommendations, and **Change-Impact Analyzer**.                      |
+| **Vault** (`vault` → `/knowledge`) & **Knowledge Hub** (`/knowledge`) | Safe Obsidian vault sync (automatically excludes `.obsidian`, `.git`, `.env`), YAML frontmatter/tag/wikilink parsing, instant **SQLite FTS5** search, and `obsidian://` deep links.                                                                                                                                                                                                                    |
+| **Memory** (`memory`)                                                 | Structured 9-category persistent memory (`architecture_decision`, `convention`, `constraint`, `troubleshooting`, `domain_fact`, `workflow_note`, `preference`, `lesson_learned`, `handover`) with verification status and provenance.                                                                                                                                                                  |
+| **Workflow & Checkpoints** (`workflow`)                               | Multi-step workflow runs (`active`, `paused`, `blocked`, `completed`, `cancelled`) and verified Git checkpoint ledgers.                                                                                                                                                                                                                                                                                |
+| **Evidence** (`evidence`)                                             | Verification evidence ledger covering 8 kinds (`lint`, `typecheck`, `unit_test`, `integration_test`, `e2e_test`, `build`, `security_check`, `manual_review`) with `passed`, `failed`, or `skipped` status.                                                                                                                                                                                             |
 
-Tambahkan server `mintaai` ke file `settings.json` Zed Anda:
+---
+
+## 7. Step 5 — Connect Zed & Coding Agents (MCP, `AGENTS.md`, Skills)
+
+MintaAI is **Zed-first**, while working seamlessly with any MCP- or CLI-compatible coding agent.
+
+### A. Configure MCP in Zed
+
+Add the `mintaai` context server to your Zed `settings.json`:
 
 ```json
 {
@@ -197,164 +205,164 @@ Tambahkan server `mintaai` ke file `settings.json` Zed Anda:
 }
 ```
 
-Pastikan server MintaAI sedang berjalan (`http://127.0.0.1:3000`), lalu cek indikator `mintaai` di panel Agent Zed hingga berstatus hijau (aktif). Anda juga bisa mengecek statusnya di halaman `/integrations` atau lewat `npx pnpm cli mcp-tools`.
+Ensure the MintaAI server is running (`http://127.0.0.1:3000`), then verify the `mintaai` indicator turns green in Zed's Agent panel. You can also check live diagnostics in `/integrations` or via `npx pnpm cli mcp-tools`.
 
-### B. Export `AGENTS.md` & Agent Skills ke Folder Proyek
+### B. Export `AGENTS.md` & Agent Skills to Your Workspace
 
-Agar coding agent langsung tahu aturan proyek dan cara memakai MintaAI:
+To give coding agents immediate visibility into your project conventions and MintaAI workflows:
 
-1. Buka halaman **Agents & MCP** (`/agents`) → tab **Zed & MCP** (atau dari halaman Overview proyek).
-2. Klik **Export `AGENTS.md` to Workspace** (atau jalankan `npx pnpm cli agents-md <projectId> --export`).
-3. Untuk skill lokal (seperti `mintaai-grill-me`, `mintaai-project-context`, `mintaai-task-execution`, `mintaai-verification-evidence`, `mintaai-checkpoint-handover`, `mintaai-hallmark-ui-audit`), Anda bisa mengekspornya ke `.agents/skills/<slug>/SKILL.md` langsung dari menu Skills di `/agents`.
+1. Open **Agents & MCP** (`/agents`) → **Zed & MCP** (or your project's **Overview** page).
+2. Click **Export `AGENTS.md` to Workspace** (or run `npx pnpm cli agents-md <projectId> --export`).
+3. Export any of the 6 project-local skills (`mintaai-grill-me`, `mintaai-project-context`, `mintaai-task-execution`, `mintaai-verification-evidence`, `mintaai-checkpoint-handover`, `mintaai-hallmark-ui-audit`) atomically to `.agents/skills/<slug>/SKILL.md` from `/agents`.
 
-### C. Daftar Lengkap 24 MCP Tools (`mintaai-mcp`)
+### C. Complete List of 24 Live MCP Tools (`mintaai-mcp`)
 
-Coding agent yang terhubung ke `/api/mcp` otomatis mendapatkan 24 tool berikut:
+Connected agents automatically discover all 24 tools at `/api/mcp`:
 
-- **Proyek, Konteks & Spesifikasi (5 tools):**
-  - `mintaai_list_projects` — Daftar semua proyek lokal terdaftar.
-  - `mintaai_get_project` — Detail proyek beserta statistik ringkas.
-  - `mintaai_get_project_context` — Paket konteks terpadu (specs, memory, tasks aktif, workflow).
-  - `mintaai_list_specifications` — Daftar spesifikasi berversi milik proyek.
-  - `mintaai_get_handover_packet` — Paket handover Markdown siap pakai untuk sesi baru.
-- **Manajemen Task & Change-Impact (7 tools):**
-  - `mintaai_list_tasks` — Daftar task (bisa difilter status/milestone).
-  - `mintaai_get_next_task` — Rekomendasi task berikutnya yang paling siap dikerjakan (unblocked).
-  - `mintaai_create_task` — Membuat task baru lengkap dengan kode, prioritas, dan acceptance criteria.
-  - `mintaai_claim_task` — Mengunci (claim) task agar tidak bentrok dengan agent/sesi lain.
-  - `mintaai_release_task` — Melepas kunci (claim) pada task.
-  - `mintaai_update_task_status` — Memperbarui status progres task.
-  - `mintaai_analyze_impact` — Analisis dampak reverse-DAG terhadap task lain yang bergantung padanya.
+- **Projects, Context & Specifications (5 tools):**
+  - `mintaai_list_projects` — List all registered local projects.
+  - `mintaai_get_project` — Fetch detailed project metadata and summary metrics.
+  - `mintaai_get_project_context` — Assemble a unified project context packet (specs, verified memories, active tasks, workflows).
+  - `mintaai_list_specifications` — List versioned project specifications.
+  - `mintaai_get_handover_packet` — Generate a Markdown handover packet for a fresh session.
+- **Task Management & Change-Impact (7 tools):**
+  - `mintaai_list_tasks` — List tasks (filterable by status/milestone).
+  - `mintaai_get_next_task` — Recommend the highest-priority unblocked next task.
+  - `mintaai_create_task` — Create a new task with code, priority, and acceptance criteria.
+  - `mintaai_claim_task` — Acquire a single-owner lock on a task.
+  - `mintaai_release_task` — Release an active task claim lock.
+  - `mintaai_update_task_status` — Update task progress status.
+  - `mintaai_analyze_impact` — Run reverse-DAG transitive blast-radius analysis.
 - **Knowledge Vault & Memory (4 tools):**
-  - `mintaai_search_knowledge` — Pencarian FTS5 ke catatan Obsidian Vault & knowledge.
-  - `mintaai_list_memories` — Melihat daftar memori proyek.
-  - `mintaai_record_memory` — Mencatat memori baru beserta provenance.
-  - `mintaai_create_memory` — Membuat item memori terstruktur.
-- **Workflow, Checkpoints & Verification Evidence (7 tools):**
-  - `mintaai_list_workflows` / `mintaai_create_workflow` / `mintaai_update_workflow` — Kelola persistent workflow run.
-  - `mintaai_list_checkpoints` / `mintaai_record_checkpoint` — Melihat dan mencatat Git checkpoint.
-  - `mintaai_list_evidence` / `mintaai_record_evidence` — Melihat dan mencatat bukti pengujian/build/lint.
+  - `mintaai_search_knowledge` — Search indexed Obsidian notes and knowledge via SQLite FTS5.
+  - `mintaai_list_memories` — List project memories.
+  - `mintaai_record_memory` — Record a memory item with provenance.
+  - `mintaai_create_memory` — Create a structured memory entry.
+- **Workflows, Checkpoints & Verification Evidence (7 tools):**
+  - `mintaai_list_workflows` / `mintaai_create_workflow` / `mintaai_update_workflow` — Manage persistent workflow runs.
+  - `mintaai_list_checkpoints` / `mintaai_record_checkpoint` — List and record Git checkpoints.
+  - `mintaai_list_evidence` / `mintaai_record_evidence` — List and record test/lint/build verification evidence.
 - **Agent Skills (1 tool):**
-  - `mintaai_list_skills` — Daftar Agent Skills yang terdaftar di workspace/proyek.
+  - `mintaai_list_skills` — List registered Agent Skills in the workspace/project.
 
-### D. Contoh Prompt Pembuka Siap Pakai di Zed
+### D. Ready-to-Use Opening Prompt for Zed
 
-Saat memulai sesi coding baru di Zed pada proyek yang sudah terhubung:
+When starting a new coding session in Zed on a connected project:
 
 ```text
-Baca konteks proyek ini dari MintaAI (mintaai_get_project_context) dan cek task berikutnya yang unblocked (mintaai_get_next_task). Claim task tersebut sebelum mulai coding, jalankan verifikasi setelah selesai, lalu catat hasilnya ke mintaai_record_evidence dan update status task-nya.
+Read this project's context from MintaAI (mintaai_get_project_context) and check the next unblocked task (mintaai_get_next_task). Claim the task before editing code, run verification checks when done, then record the results with mintaai_record_evidence and update the task status.
 ```
 
 ---
 
-## 8. Backup Database, Restore & Export Data
+## 8. Database Backup, Restore & Data Export
 
-Semua data terstruktur MintaAI tersimpan di database SQLite lokal dengan mode WAL.
+All structured MintaAI state is stored in a local SQLite database in WAL mode.
 
-### Backup & Verifikasi Integritas
+### Backup & Integrity Verification
 
-- **Via Web UI:** Buka **Overview** (`/`) untuk tombol cepat **Quick WAL Backup**, atau buka **Settings** (`/settings`) → bagian **Database Backups**.
+- **Via Web UI:** Use **Quick WAL Backup** on **Overview** (`/`), or open **Settings** (`/settings`) → **Database Backups**.
 - **Via CLI:**
   ```bash
-  npx pnpm cli backup    # Membuat backup WAL-safe (VACUUM INTO) + PRAGMA integrity_check
-  npx pnpm cli backups   # Melihat daftar file backup yang tersedia
+  npx pnpm cli backup    # Creates a WAL-safe backup (VACUUM INTO) + PRAGMA integrity_check
+  npx pnpm cli backups   # Lists available local backup files
   ```
 
-### Restore Backup dengan Aman
+### Safe Verified Restore
 
-Restore selalu menjalankan verifikasi integritas pada file backup dan otomatis membuat **pre-restore safety backup** dari database saat ini sebelum menimpa data.
+Restoring always verifies the backup file's SQLite integrity first and automatically creates a **pre-restore safety backup** of your live database before swapping files.
 
-- **Via Web UI:** Di `/settings` → pilih file backup → klik **Restore** dan konfirmasi.
+- **Via Web UI:** In `/settings` → choose a backup file → click **Restore** and confirm.
 - **Via CLI:**
   ```bash
-  npx pnpm cli backup-restore <nama-file-backup.db> --confirm
+  npx pnpm cli backup-restore <backup-filename.db> --confirm
   ```
 
-### Export Snapshot & Activity Log
+### Snapshots & Exports
 
-- **Redacted JSON Snapshot:** Export seluruh data workspace dalam bentuk JSON (API Key otomatis disamarkan) dari `/settings`, `Ctrl+K`, atau `npx pnpm cli snapshot`.
-- **Activity Log CSV/JSON:** Buka `/activity` (shortcut `G` lalu `T`) untuk mengekspor log aktivitas secara aman (sudah dilindungi dari CSV formula injection).
-- **Markdown Export:** Tersedia tombol 1-klik di Overview, Specs Bundles, Tasks, Knowledge Hub, Memory, Evidence, dan Workflow.
+- **Redacted JSON Snapshot:** Export all workspace records as JSON (API keys automatically redacted) from `/settings`, `Ctrl+K`, or `npx pnpm cli snapshot`.
+- **Activity Log CSV/JSON:** Open `/activity` (`G` then `T`) to export activity logs safely (with OWASP CSV formula-injection protection).
+- **1-Click Markdown Exports:** Available across Overview, Specs Bundles, Tasks, Knowledge Hub, Memory, Evidence, and Workflow pages.
 
 ---
 
-## 9. Navigasi Cepat & Keyboard Shortcuts
+## 9. Quick Navigation & Keyboard Shortcuts
 
-Tekan `?` di halaman mana saja untuk membuka modal daftar shortcut.
+Press `?` on any page to open the Keyboard Shortcuts modal.
 
-### Shortcut Global
+### Global Shortcuts
 
-| Shortcut                | Fungsi                                                                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Ctrl+K` (atau `Cmd+K`) | Buka **Global Search & Command Palette** (cari proyek, task/kode task, spesifikasi, catatan Obsidian, memory, atau jalankan Quick Actions). |
-| `Ctrl+B` (atau `Cmd+B`) | Buka / tutup sidebar navigasi kiri.                                                                                                         |
-| `?`                     | Buka / tutup modal Keyboard Shortcuts.                                                                                                      |
-| `Esc`                   | Tutup modal, Command Palette, atau drawer aktif.                                                                                            |
+| Shortcut              | Action                                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `Ctrl+K` (or `Cmd+K`) | Open **Global Search & Command Palette** (search projects, tasks/codes, specs, Obsidian notes, memories, or actions) |
+| `Ctrl+B` (or `Cmd+B`) | Toggle the left navigation sidebar                                                                                   |
+| `?`                   | Open / close the Keyboard Shortcuts modal                                                                            |
+| `Esc`                 | Close the active modal, Command Palette, or menu                                                                     |
 
-### Quick Jump (Tekan `G`, lalu tombol tujuan)
+### Quick Jump (Press `G`, then destination key)
 
-| Urutan Tombol | Halaman Tujuan                 |
-| ------------- | ------------------------------ |
-| `G` lalu `O`  | Overview (`/`)                 |
-| `G` lalu `P`  | Projects (`/projects`)         |
-| `G` lalu `L`  | Planner & Chat (`/planner`)    |
-| `G` lalu `K`  | Knowledge Hub (`/knowledge`)   |
-| `G` lalu `A`  | Agents & MCP (`/agents`)       |
-| `G` lalu `T`  | Activity Log (`/activity`)     |
-| `G` lalu `I`  | Integrations (`/integrations`) |
-| `G` lalu `S`  | Settings (`/settings`)         |
+| Key Sequence | Destination                    |
+| ------------ | ------------------------------ |
+| `G` then `O` | Overview (`/`)                 |
+| `G` then `P` | Projects (`/projects`)         |
+| `G` then `L` | Planner & Chat (`/planner`)    |
+| `G` then `K` | Knowledge Hub (`/knowledge`)   |
+| `G` then `A` | Agents & MCP (`/agents`)       |
+| `G` then `T` | Activity Log (`/activity`)     |
+| `G` then `I` | Integrations (`/integrations`) |
+| `G` then `S` | Settings (`/settings`)         |
 
 ---
 
-## 10. Referensi Headless CLI (`npx pnpm cli`)
+## 10. Headless CLI Reference (`npx pnpm cli`)
 
-Selama server lokal aktif (default `http://127.0.0.1:3000`, bisa diubah lewat env `MINTAAI_URL`), Anda dapat mengoperasikan MintaAI langsung dari terminal dengan 22 perintah bawaan:
+While the local server is running (default `http://127.0.0.1:3000`, configurable via `MINTAAI_URL`), you can control MintaAI directly from the terminal with 22 built-in commands:
 
 ```bash
 npx pnpm cli --help
 ```
 
-| Kategori               | Perintah                           | Fungsi                                           |
-| ---------------------- | ---------------------------------- | ------------------------------------------------ |
-| **Sistem & Pencarian** | `health`                           | Cek status API & seluruh integrasi               |
-|                        | `search <query>`                   | Cari lintas proyek, task, FTS5 notes & memory    |
-| **Proyek & Konteks**   | `projects`                         | Daftar semua proyek lokal                        |
-|                        | `context <projectId>`              | Ambil paket konteks proyek terpadu               |
-|                        | `specs <projectId> [docType]`      | Daftar spesifikasi berversi proyek               |
-| **Task & Dampak**      | `tasks <projectId> [status]`       | Daftar task dan pemilik claim-nya                |
-|                        | `next <projectId>`                 | Rekomendasi task berikutnya (unblocked)          |
-|                        | `impact <taskId>`                  | Analisis blast-radius reverse-DAG                |
-| **Backup & Export**    | `backup`                           | Buat WAL backup + cek integritas SQLite          |
-|                        | `backups`                          | Daftar file backup lokal                         |
-|                        | `backup-restore <file> --confirm`  | Restore backup terverifikasi (wajib `--confirm`) |
-|                        | `snapshot`                         | Cetak redacted JSON workspace snapshot ke stdout |
-| **Zed, Agent & MCP**   | `agents-md <projectId> [--export]` | Preview atau export `AGENTS.md` ke workspace     |
-|                        | `handover <projectId>`             | Cetak Zed Handover Markdown packet               |
-|                        | `sessions [projectId] [status]`    | Daftar sesi agent                                |
-|                        | `skills [projectId]`               | Daftar Agent Skills terdaftar                    |
-|                        | `mcp-tools`                        | Daftar 24 tool aktif dari `/api/mcp`             |
-|                        | `mcp-call <toolName> [jsonArgs]`   | Panggil MCP tool langsung dari terminal          |
-| **Audit & Riwayat**    | `evidence <projectId>`             | Daftar bukti verifikasi proyek                   |
-|                        | `checkpoints <projectId>`          | Daftar Git checkpoints tercatat                  |
-|                        | `workflows <projectId>`            | Daftar persistent workflow runs                  |
-|                        | `memories [projectId] [category]`  | Daftar persistent memory                         |
+| Category               | Command                            | Purpose                                               |
+| ---------------------- | ---------------------------------- | ----------------------------------------------------- |
+| **System & Search**    | `health`                           | Check API health, WAL mode, and integration telemetry |
+|                        | `search <query>`                   | Search across projects, tasks, FTS5 notes & memories  |
+| **Projects & Context** | `projects`                         | List all local projects                               |
+|                        | `context <projectId>`              | Fetch unified project context packet                  |
+|                        | `specs <projectId> [docType]`      | List versioned project specifications                 |
+| **Tasks & Impact**     | `tasks <projectId> [status]`       | List tasks and active claim owners                    |
+|                        | `next <projectId>`                 | Recommend next unblocked task                         |
+|                        | `impact <taskId>`                  | Run reverse-DAG change-impact analysis                |
+| **Backup & Export**    | `backup`                           | Create a WAL-safe backup + SQLite integrity check     |
+|                        | `backups`                          | List local backup files                               |
+|                        | `backup-restore <file> --confirm`  | Restore a verified backup (requires `--confirm`)      |
+|                        | `snapshot`                         | Print secret-redacted JSON snapshot to stdout         |
+| **Zed, Agents & MCP**  | `agents-md <projectId> [--export]` | Preview or export `AGENTS.md` into project workspace  |
+|                        | `handover <projectId>`             | Print Markdown Zed Handover packet                    |
+|                        | `sessions [projectId] [status]`    | List recorded agent sessions                          |
+|                        | `skills [projectId]`               | List registered Agent Skills                          |
+|                        | `mcp-tools`                        | List all 24 live MCP tools from `/api/mcp`            |
+|                        | `mcp-call <toolName> [jsonArgs]`   | Invoke any MCP tool directly from the terminal        |
+| **Audit & History**    | `evidence <projectId>`             | List project verification evidence                    |
+|                        | `checkpoints <projectId>`          | List recorded Git checkpoints                         |
+|                        | `workflows <projectId>`            | List persistent workflow runs                         |
+|                        | `memories [projectId] [category]`  | List persistent project memories                      |
 
 ---
 
-## 11. Keamanan Lokal & Troubleshooting
+## 11. Local Security & Troubleshooting
 
-### Ringkasan Perlindungan Bawaan
+### Built-In Security Protections
 
-- **Localhost-Only & CSRF/Host Guard:** Aplikasi hanya melayani host lokal (`127.0.0.1` / `localhost`) dengan strict CSP & HTTP security headers.
-- **Path & File Safety:** Semua path workspace dan vault divalidasi (memblokir path traversal, UNC/mixed-slash bypass, karakter kontrol, dan NTFS Alternate Data Streams). Sinkronisasi vault otomatis melewati `.git`, `.obsidian`, dan `.env`.
-- **SSRF Guard:** Endpoint AI Provider menolak alamat metadata cloud dan alamat berbahaya saat disimpan maupun dipanggil.
+- **Localhost-Only & CSRF/Host Guard:** Enforces loopback hosts (`127.0.0.1` / `localhost` / `[::1]`) with `Origin`/`Sec-Fetch-Site` validation, strict CSP, and hardened HTTP security headers.
+- **Path & Filesystem Safety:** Validates all workspace, folder picker, and vault paths (blocking path traversal, UNC/mixed-slash bypasses, control characters, NTFS Alternate Data Streams, symlink ancestors via `fs.realpath()`, and OS system subtrees). Vault sync automatically skips `.git`, `.obsidian`, and `.env`.
+- **SSRF & Secret Hygiene:** Blocks cloud metadata and link-local addresses on AI provider URLs both at save time and fetch time, and redacts API keys from responses and error logs.
 
-### Masalah Umum & Solusinya
+### Common Issues & Solutions
 
-| Gejala                                            | Penyebab & Solusi                                                                                                                                                                                                                  |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`pnpm: command not found` di Windows Git Bash** | Gunakan `npx pnpm <perintah>` (contoh: `npx pnpm dev`, `npx pnpm cli health`).                                                                                                                                                     |
-| **MCP `mintaai` di Zed gagal terhubung / merah**  | Pastikan `npx pnpm dev` sedang berjalan di `http://127.0.0.1:3000`, URL di `settings.json` Zed persis `http://127.0.0.1:3000/api/mcp`, lalu tes via `npx pnpm cli mcp-tools` (jika muncul 24 tool, restart context server di Zed). |
-| **AI Planner gagal generate / timeout**           | Cek koneksi provider di `/settings` dengan tombol **Test Connection**. Jika memakai Ollama/LM Studio, pastikan server lokalnya sedang aktif dan model yang dipilih sudah terunduh.                                                 |
-| **Folder Obsidian Vault sempat terhapus manual**  | Jangan khawatir: lakukan **Approve & Save** di Planner atau jalankan sync ulang dari halaman proyek—MintaAI akan otomatis membuat ulang direktori vault yang dibutuhkan.                                                           |
-| **Port `3000` sudah dipakai aplikasi lain**       | Hentikan proses yang memakai port `3000`, atau jalankan MintaAI di port lain lalu sesuaikan env `MINTAAI_URL` untuk CLI serta URL `context_servers.mintaai` di Zed.                                                                |
+| Symptom                                            | Cause & Fix                                                                                                                                                                                                |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`pnpm: command not found` in Windows Git Bash**  | Run commands with `npx pnpm <command>` (e.g., `npx pnpm dev`, `npx pnpm cli health`).                                                                                                                      |
+| **`mintaai` MCP server shows disconnected in Zed** | Verify `npx pnpm dev` is running on `http://127.0.0.1:3000`, check that Zed's `settings.json` URL is `http://127.0.0.1:3000/api/mcp`, test with `npx pnpm cli mcp-tools`, then restart the context server. |
+| **AI Planner fails to generate or times out**      | Open `/settings` and click **Test Connection**. For Ollama/LM Studio, verify the local model server is running and the configured model is pulled.                                                         |
+| **Obsidian Vault folder was deleted manually**     | Run **Approve & Save** in Planner or trigger a vault sync from the project — MintaAI safely recreates the required vault folder automatically.                                                             |
+| **Port `3000` is already in use**                  | Stop the conflicting process, or start MintaAI on another port and update `MINTAAI_URL` (for CLI) plus `context_servers.mintaai.url` in Zed.                                                               |
