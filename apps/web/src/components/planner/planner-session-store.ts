@@ -55,6 +55,7 @@ export interface PlannerSessionSnapshot {
 
 const SESSION_PREFIX = "mintaai.planner.session.v1.";
 const LAST_PROJECT_KEY = "mintaai.planner.lastProjectId";
+const PENDING_IDEA_PREFIX = "mintaai.planner.pendingIdea.";
 
 const DEFAULT_SELECTED_DOCS: PlannerArtifactType[] = [
   "prd",
@@ -226,6 +227,33 @@ export function setLastPlannerProjectId(projectId: string): void {
     // ignore
   }
   notifyListeners();
+}
+
+export function queuePendingPlannerIdea(projectId: string, idea: string): void {
+  const trimmed = idea.trim();
+  if (typeof window === "undefined" || !projectId || !trimmed) return;
+  try {
+    window.sessionStorage.setItem(
+      `${PENDING_IDEA_PREFIX}${projectId}`,
+      trimmed,
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function consumePendingPlannerIdea(projectId: string): string | null {
+  if (typeof window === "undefined" || !projectId) return null;
+  const key = `${PENDING_IDEA_PREFIX}${projectId}`;
+  try {
+    const value = window.sessionStorage.getItem(key);
+    if (!value) return null;
+    window.sessionStorage.removeItem(key);
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  } catch {
+    return null;
+  }
 }
 
 export function useLastPlannerProjectId(): string | null {

@@ -201,12 +201,11 @@ export default async function ProjectDetailPage({
           {(
             [
               ["Specs", `/projects/${project.id}/specs`],
-              ["Requirements", `/projects/${project.id}/requirements`],
               ["Tasks", `/projects/${project.id}/tasks`],
+              ["Workflow", `/projects/${project.id}/workflow`],
               ["Vault", "/knowledge"],
               ["Memory", `/projects/${project.id}/memory`],
               ["Evidence", `/projects/${project.id}/evidence`],
-              ["Workflow", `/projects/${project.id}/workflow`],
             ] as const
           ).map(([label, href]) => (
             <Link

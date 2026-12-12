@@ -6,6 +6,8 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Download,
   Eye,
@@ -13,6 +15,7 @@ import {
   MessageSquare,
   RefreshCw,
   Send,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Undo2,
@@ -33,6 +36,7 @@ import {
 } from "@/components/ui/card";
 import { FolderPickerInput } from "@/components/ui/folder-picker-input";
 import { Input } from "@/components/ui/input";
+import { SafeMarkdownPreview } from "@/components/ui/markdown-preview";
 import {
   PLANNER_DOC_STEPS,
   type SpecChecklistSummary,
@@ -57,96 +61,14 @@ export interface ApproveBundleClientResult {
   vaultSkippedReason?: string;
   bootstrap?: BootstrapWorkspaceResult | null;
   bootstrapWarning?: string | null;
+  agentsMdExportedPath?: string | null;
+  agentsMdWarning?: string | null;
 }
 
 interface RevisionChatEntry {
   role: "user" | "assistant";
   content: string;
   updatedFiles?: PlannerArtifactType[];
-}
-
-function SafeMarkdownPreview({ content }: { content: string }) {
-  const lines = content.split(/\r?\n/);
-  const blocks: React.ReactNode[] = [];
-  let inCode = false;
-  let codeLines: string[] = [];
-
-  lines.forEach((line, idx) => {
-    if (line.trim().startsWith("```")) {
-      if (inCode) {
-        blocks.push(
-          <pre
-            key={`code-${idx}`}
-            className="my-2 overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--surface-1)] bg-[var(--surface-0)] p-3 font-mono text-[11px] text-[var(--text-primary)]"
-          >
-            {codeLines.join("\n")}
-          </pre>,
-        );
-        codeLines = [];
-        inCode = false;
-      } else {
-        inCode = true;
-      }
-      return;
-    }
-
-    if (inCode) {
-      codeLines.push(line);
-      return;
-    }
-
-    if (line.startsWith("### ")) {
-      blocks.push(
-        <h3
-          key={idx}
-          className="mt-3 text-[length:var(--text-sm)] font-semibold text-[var(--text-primary)]"
-        >
-          {line.slice(4)}
-        </h3>,
-      );
-    } else if (line.startsWith("## ")) {
-      blocks.push(
-        <h2
-          key={idx}
-          className="mt-4 border-b border-[var(--surface-1)] pb-1 text-[length:var(--text-base)] font-semibold text-[var(--text-primary)]"
-        >
-          {line.slice(3)}
-        </h2>,
-      );
-    } else if (line.startsWith("# ")) {
-      blocks.push(
-        <h1
-          key={idx}
-          className="mb-2 text-[length:var(--text-lg)] font-semibold text-[var(--text-primary)]"
-        >
-          {line.slice(2)}
-        </h1>,
-      );
-    } else if (/^\s*[-*]\s+/.test(line)) {
-      blocks.push(
-        <div
-          key={idx}
-          className="ml-3 flex items-start gap-2 text-[length:var(--text-xs)] leading-relaxed text-[var(--text-primary)]"
-        >
-          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]" />
-          <span>{line.replace(/^\s*[-*]\s+/, "")}</span>
-        </div>,
-      );
-    } else if (line.trim() === "") {
-      blocks.push(<div key={idx} className="h-2" />);
-    } else {
-      blocks.push(
-        <p
-          key={idx}
-          className="text-[length:var(--text-xs)] leading-relaxed text-[var(--text-primary)]"
-        >
-          {line}
-        </p>,
-      );
-    }
-  });
-
-  return <div className="space-y-0.5">{blocks}</div>;
 }
 
 export function BundleReviewStudio({
@@ -226,9 +148,13 @@ export function BundleReviewStudio({
   const [saveMemory, setSaveMemory] = React.useState(true);
   const [autoBootstrapWorkspace, setAutoBootstrapWorkspace] =
     React.useState(true);
+  const [autoExportAgentsMd, setAutoExportAgentsMd] = React.useState(
+    Boolean(localWorkspacePath),
+  );
+  const [showAdvancedOptions, setShowAdvancedOptions] = React.useState(false);
   const [approvingAll, setApprovingAll] = React.useState(false);
   const [approvingPhase, setApprovingPhase] = React.useState<
-    "saving" | "bootstrapping"
+    "saving" | "bootstrapping" | "exporting_agents"
   >("saving");
   const [saveResult, setSaveResult] =
     React.useState<ApproveBundleClientResult | null>(null);
@@ -583,6 +509,31 @@ export function BundleReviewStudio({
         }
       }
 
+      let agentsMdExportedPath: string | null = null;
+      let agentsMdWarning: string | null = null;
+      if (Boolean(localWorkspacePath) && autoExportAgentsMd) {
+        setApprovingPhase("exporting_agents");
+        try {
+          const aRes = await fetch(`/api/projects/${projectId}/agents-md`, {
+            method: "POST",
+          });
+          const aJson = (await aRes.json().catch(() => ({}))) as {
+            exported?: { exportedPath?: string };
+            message?: string;
+          };
+          if (aRes.ok && aJson.exported?.exportedPath) {
+            agentsMdExportedPath = aJson.exported.exportedPath;
+          } else {
+            agentsMdWarning =
+              aJson.message ??
+              "Specs saved, but AGENTS.md export did not complete. You can export it anytime from Agents or Project Overview.";
+          }
+        } catch {
+          agentsMdWarning =
+            "Specs saved, but AGENTS.md export hit a network error. You can export it anytime from Agents or Project Overview.";
+        }
+      }
+
       const clientResult: ApproveBundleClientResult = {
         specifications: (data.specifications ?? []) as SpecChecklistSummary[],
         vaultMapping: data.vaultMapping
@@ -599,6 +550,8 @@ export function BundleReviewStudio({
         vaultSkippedReason: data.vaultSkippedReason,
         bootstrap: bootstrapResult,
         bootstrapWarning,
+        agentsMdExportedPath,
+        agentsMdWarning,
       };
 
       if (clientResult.vaultMapping) {
@@ -850,15 +803,14 @@ export function BundleReviewStudio({
                   </p>
                   <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px]">
                     <li>
-                      &ldquo;Ubah requirements.md: tidak jadi pakai Python,
-                      ganti Rust saja&rdquo;
+                      &ldquo;Update requirements.md: switch from Python to
+                      Rust&rdquo;
                     </li>
                     <li>
-                      &ldquo;Persingkat roadmap jadi 3 fase MVP saja&rdquo;
+                      &ldquo;Simplify the roadmap to 3 MVP phases only&rdquo;
                     </li>
                     <li>
-                      &ldquo;Tambahkan fitur export PDF di PRD dan Tech
-                      Spec&rdquo;
+                      &ldquo;Add PDF export to both PRD and Tech Spec&rdquo;
                     </li>
                   </ul>
                 </div>
@@ -957,125 +909,196 @@ export function BundleReviewStudio({
           </div>
         </div>
 
-        {/* Automated Obsidian Vault & Approval Panel (2A + 3A) */}
+        {/* Automated Workspace Setup & Approval Panel */}
         <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] p-4">
-          <div className="text-[length:var(--text-xs)] font-semibold text-[var(--text-primary)]">
-            Automated Save &amp; Obsidian Vault Destination
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-1">
+              <div className="text-[length:var(--text-xs)] font-semibold text-[var(--text-primary)]">
+                1-Click Workspace Setup (Auto-runs on Approve)
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-subtext)]">
+                {exportToVault ? (
+                  <span className="rounded bg-[var(--surface-0)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]">
+                    Obsidian Vault
+                  </span>
+                ) : null}
+                {localWorkspacePath && exportToWorkspace ? (
+                  <span className="rounded bg-[var(--surface-0)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]">
+                    docs/mintaai/
+                  </span>
+                ) : null}
+                {autoBootstrapWorkspace ? (
+                  <span className="rounded bg-[var(--surface-0)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]">
+                    Tasks · ADRs · Memory · Workflow · Checklist
+                  </span>
+                ) : null}
+                {localWorkspacePath && autoExportAgentsMd ? (
+                  <span className="rounded bg-[var(--surface-0)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]">
+                    AGENTS.md (Zed)
+                  </span>
+                ) : null}
+                {settledDecisions.length > 0 && saveMemory ? (
+                  <span className="rounded bg-[var(--surface-0)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]">
+                    {settledDecisions.length} Grill-Me Decisions
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAdvancedOptions((prev) => !prev)}
+              aria-expanded={showAdvancedOptions || vaultPathChanged}
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-subtext)] transition-colors hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              Advanced settings
+              {showAdvancedOptions || vaultPathChanged ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <label className="flex items-start gap-2 text-[length:var(--text-xs)] text-[var(--text-primary)]">
-                <input
-                  type="checkbox"
-                  checked={exportToVault}
-                  onChange={(e) => setExportToVault(e.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>
-                  <span className="font-medium">
-                    {resolvedVaultRootPath
-                      ? `Save all files to Obsidian Vault (${resolvedVaultName ?? `${projectName} Vault`})`
-                      : "Auto-create & populate Obsidian Vault"}
-                  </span>
-                  <span className="block text-[11px] text-[var(--text-subtext)]">
-                    Writes <code>00-index.md</code> (with wikilinks) +{" "}
-                    <code>specs/01-prd.md</code>… and indexes immediately in
-                    FTS5.
-                  </span>
-                </span>
-              </label>
-
-              {exportToVault && !resolvedVaultRootPath ? (
-                <div className="pl-5">
-                  <span className="mb-1 block text-[11px] text-[var(--text-subtext)]">
-                    Vault folder (leave default or click the folder icon to pick
-                    an existing Obsidian Vault):
-                  </span>
-                  <FolderPickerInput
-                    value={customVaultPath}
-                    onChange={setCustomVaultPath}
-                    title="Choose Obsidian Vault Folder"
-                    placeholder={`Auto: ~/MintaAI-Vaults/${projectSlug}`}
+          {showAdvancedOptions || vaultPathChanged ? (
+            <div className="grid grid-cols-1 gap-3 border-t border-[var(--surface-1)]/70 pt-3 md:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <label className="flex items-start gap-2 text-[length:var(--text-xs)] text-[var(--text-primary)]">
+                  <input
+                    type="checkbox"
+                    checked={exportToVault}
+                    onChange={(e) => setExportToVault(e.target.checked)}
+                    className="mt-0.5"
                   />
-                </div>
-              ) : exportToVault && resolvedVaultRootPath ? (
-                <div className="pl-5">
-                  <p className="font-mono text-[11px] text-[var(--text-subtext)]">
-                    Vault path: {resolvedVaultRootPath}
-                  </p>
-                  {vaultPathChanged ? (
-                    <p className="mt-1 text-[11px] font-medium text-[var(--accent-primary)]">
-                      Vault path changed in Knowledge — click below to sync
-                      these files to the new folder.
+                  <span>
+                    <span className="font-medium">
+                      {resolvedVaultRootPath
+                        ? `Save all files to Obsidian Vault (${resolvedVaultName ?? `${projectName} Vault`})`
+                        : "Auto-create & populate Obsidian Vault"}
+                    </span>
+                    <span className="block text-[11px] text-[var(--text-subtext)]">
+                      Writes <code>00-index.md</code> (with wikilinks) +{" "}
+                      <code>specs/01-prd.md</code>… and indexes immediately in
+                      FTS5.
+                    </span>
+                  </span>
+                </label>
+
+                {exportToVault && !resolvedVaultRootPath ? (
+                  <div className="pl-5">
+                    <span className="mb-1 block text-[11px] text-[var(--text-subtext)]">
+                      Vault folder (leave default or click the folder icon to
+                      pick an existing Obsidian Vault):
+                    </span>
+                    <FolderPickerInput
+                      value={customVaultPath}
+                      onChange={setCustomVaultPath}
+                      title="Choose Obsidian Vault Folder"
+                      placeholder={`Auto: ~/MintaAI-Vaults/${projectSlug}`}
+                    />
+                  </div>
+                ) : exportToVault && resolvedVaultRootPath ? (
+                  <div className="pl-5">
+                    <p className="font-mono text-[11px] text-[var(--text-subtext)]">
+                      Vault path: {resolvedVaultRootPath}
                     </p>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
+                    {vaultPathChanged ? (
+                      <p className="mt-1 text-[11px] font-medium text-[var(--accent-primary)]">
+                        Vault path changed in Knowledge — click below to sync
+                        these files to the new folder.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
 
-            <div className="flex flex-col gap-2">
-              {localWorkspacePath ? (
+              <div className="flex flex-col gap-2">
+                {localWorkspacePath ? (
+                  <label className="flex items-start gap-2 text-[length:var(--text-xs)] text-[var(--text-primary)]">
+                    <input
+                      type="checkbox"
+                      checked={exportToWorkspace}
+                      onChange={(e) => setExportToWorkspace(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      <span className="font-medium">
+                        Also export to project <code>docs/mintaai/</code>
+                      </span>
+                      <span className="block text-[11px] text-[var(--text-subtext)]">
+                        Keeps Markdown specs right beside your source code.
+                      </span>
+                    </span>
+                  </label>
+                ) : null}
+
+                {localWorkspacePath ? (
+                  <label className="flex items-start gap-2 text-[length:var(--text-xs)] text-[var(--text-primary)]">
+                    <input
+                      type="checkbox"
+                      checked={autoExportAgentsMd}
+                      onChange={(e) => setAutoExportAgentsMd(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      <span className="font-medium">
+                        Auto-export <code>AGENTS.md</code> for Zed &amp; coding
+                        agents
+                      </span>
+                      <span className="block text-[11px] text-[var(--text-subtext)]">
+                        Writes up-to-date specs, memory &amp; MCP rules directly
+                        into your workspace root so Zed is ready immediately.
+                      </span>
+                    </span>
+                  </label>
+                ) : null}
+
                 <label className="flex items-start gap-2 text-[length:var(--text-xs)] text-[var(--text-primary)]">
                   <input
                     type="checkbox"
-                    checked={exportToWorkspace}
-                    onChange={(e) => setExportToWorkspace(e.target.checked)}
+                    checked={autoBootstrapWorkspace}
+                    onChange={(e) =>
+                      setAutoBootstrapWorkspace(e.target.checked)
+                    }
                     className="mt-0.5"
                   />
                   <span>
                     <span className="font-medium">
-                      Also export to project <code>docs/mintaai/</code>
+                      Auto-generate Tasks, Decisions (ADRs), Memory, Workflow
+                      &amp; Verification Checklist
                     </span>
                     <span className="block text-[11px] text-[var(--text-subtext)]">
-                      Keeps Markdown specs right beside your source code.
+                      Turns your approved specs into actionable milestones, DAG
+                      tasks, ADR records, verified rules, Phase 1 workflow, and
+                      a draft checklist automatically.
                     </span>
                   </span>
                 </label>
-              ) : null}
 
-              <label className="flex items-start gap-2 text-[length:var(--text-xs)] text-[var(--text-primary)]">
-                <input
-                  type="checkbox"
-                  checked={autoBootstrapWorkspace}
-                  onChange={(e) => setAutoBootstrapWorkspace(e.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>
-                  <span className="font-medium">
-                    Auto-generate Tasks, Decisions (ADRs), Memory, Workflow
-                    &amp; Verification Checklist
-                  </span>
-                  <span className="block text-[11px] text-[var(--text-subtext)]">
-                    Turns your approved specs into actionable milestones, DAG
-                    tasks, ADR records, verified rules, Phase 1 workflow, and a
-                    draft checklist automatically.
-                  </span>
-                </span>
-              </label>
-
-              {settledDecisions.length > 0 ? (
-                <label className="flex items-start gap-2 text-[length:var(--text-xs)] text-[var(--text-primary)]">
-                  <input
-                    type="checkbox"
-                    checked={saveMemory}
-                    onChange={(e) => setSaveMemory(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    <span className="font-medium">
-                      Save {settledDecisions.length} Grill-Me decisions to
-                      Project Memory
+                {settledDecisions.length > 0 ? (
+                  <label className="flex items-start gap-2 text-[length:var(--text-xs)] text-[var(--text-primary)]">
+                    <input
+                      type="checkbox"
+                      checked={saveMemory}
+                      onChange={(e) => setSaveMemory(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      <span className="font-medium">
+                        Save {settledDecisions.length} Grill-Me decisions to
+                        Project Memory
+                      </span>
+                      <span className="block text-[11px] text-[var(--text-subtext)]">
+                        Marked as human-confirmed so Zed &amp; coding agents
+                        follow them automatically.
+                      </span>
                     </span>
-                    <span className="block text-[11px] text-[var(--text-subtext)]">
-                      Marked as human-confirmed so Zed &amp; coding agents
-                      follow them automatically.
-                    </span>
-                  </span>
-                </label>
-              ) : null}
+                  </label>
+                ) : null}
+              </div>
             </div>
-          </div>
+          ) : null}
 
           {saveError ? (
             <p
@@ -1122,6 +1145,16 @@ export function BundleReviewStudio({
                     {saveResult.bootstrapWarning}
                   </span>
                 ) : null}
+                {saveResult.agentsMdExportedPath ? (
+                  <span className="font-mono text-[11px] text-[var(--status-success)]">
+                    AGENTS.md ready for Zed: {saveResult.agentsMdExportedPath}
+                  </span>
+                ) : null}
+                {saveResult.agentsMdWarning ? (
+                  <span className="text-[11px] text-[var(--status-warning)]">
+                    {saveResult.agentsMdWarning}
+                  </span>
+                ) : null}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -1148,8 +1181,8 @@ export function BundleReviewStudio({
           <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
             {allIncludedSaved ? (
               <span className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                Semua file sudah disimpan. Edit dokumen atau minta revisi AI
-                jika ingin menyimpan ulang.
+                All files are saved. Edit any document or ask AI for a revision
+                to save updates.
               </span>
             ) : null}
             {approvingAll && approvingPhase === "bootstrapping" ? (
@@ -1183,13 +1216,15 @@ export function BundleReviewStudio({
             >
               {approvingAll && approvingPhase === "bootstrapping" ? (
                 <>Generating Tasks, ADRs, Memory &amp; Workflow...</>
+              ) : approvingAll && approvingPhase === "exporting_agents" ? (
+                <>Exporting AGENTS.md for Zed...</>
               ) : allIncludedSaved ? (
                 <>
                   <CheckCircle2
                     className="h-4 w-4 text-[var(--status-success)]"
                     aria-hidden="true"
                   />
-                  Approved &amp; Saved ({includedCount}{" "}
+                  Approved &amp; Workspace Ready ({includedCount}{" "}
                   {includedCount === 1 ? "File" : "Files"})
                 </>
               ) : vaultPathChanged ? (
@@ -1201,16 +1236,15 @@ export function BundleReviewStudio({
               ) : dirtyIncludedCount < includedCount ? (
                 <>
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Approve &amp; Save {dirtyIncludedCount} Changed{" "}
-                  {dirtyIncludedCount === 1 ? "File" : "Files"}
-                  {exportToVault ? " to Vault" : ""}
+                  Approve &amp; Update Workspace ({
+                    dirtyIncludedCount
+                  } Changed {dirtyIncludedCount === 1 ? "File" : "Files"})
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Approve &amp; Save {includedCount}{" "}
-                  {includedCount === 1 ? "File" : "Files"}
-                  {exportToVault ? " to Vault" : ""}
+                  Approve &amp; Setup Workspace ({includedCount}{" "}
+                  {includedCount === 1 ? "File" : "Files"})
                 </>
               )}
             </Button>

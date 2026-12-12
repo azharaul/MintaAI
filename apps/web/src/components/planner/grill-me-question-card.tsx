@@ -44,7 +44,6 @@ export type GrillDraftAnswers = Record<
 
 export function GrillMeQuestionCard({
   questions,
-  indonesian,
   completedAnswers,
   disabled,
   initialStepIndex,
@@ -53,7 +52,7 @@ export function GrillMeQuestionCard({
   onCompleteRound,
 }: {
   questions: GrillMeQuestion[];
-  indonesian: boolean;
+  indonesian?: boolean;
   completedAnswers: CompletedRoundAnswer[] | null;
   disabled?: boolean;
   initialStepIndex?: number;
@@ -71,9 +70,7 @@ export function GrillMeQuestionCard({
 
   if (completedAnswers) {
     const answeredCount = completedAnswers.filter((a) => !a.skipped).length;
-    const label = indonesian
-      ? `${answeredCount} pertanyaan dijawab`
-      : `${answeredCount} question${answeredCount === 1 ? "" : "s"} answered`;
+    const label = `${answeredCount} question${answeredCount === 1 ? "" : "s"} answered`;
 
     return (
       <div className="my-2">
@@ -103,11 +100,7 @@ export function GrillMeQuestionCard({
                     {idx + 1}. {item.question}
                   </p>
                   <p className="mt-0.5 font-medium text-[var(--text-primary)]">
-                    {item.skipped
-                      ? indonesian
-                        ? "(Dilewati)"
-                        : "(Skipped)"
-                      : item.answer}
+                    {item.skipped ? "(Skipped)" : item.answer}
                   </p>
                 </li>
               ))}
@@ -183,9 +176,7 @@ export function GrillMeQuestionCard({
         return {
           questionId: q.id,
           question: q.question,
-          answer:
-            q.recommendedAnswer ||
-            (indonesian ? "Sesuai rekomendasi" : "Use recommendation"),
+          answer: q.recommendedAnswer || "Use recommendation",
           skipped: true,
         };
       }
@@ -205,9 +196,7 @@ export function GrillMeQuestionCard({
     <div className="my-3 rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2">
         <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-          {indonesian
-            ? `Pertanyaan ${safeIndex + 1} dari ${questions.length}`
-            : `Question ${safeIndex + 1} of ${questions.length}`}
+          {`Question ${safeIndex + 1} of ${questions.length}`}
         </span>
         <div className="flex items-center gap-1.5" aria-hidden="true">
           {questions.map((q, idx) => (
@@ -269,7 +258,7 @@ export function GrillMeQuestionCard({
               </span>
               {opt.isRecommended ? (
                 <span className="shrink-0 rounded-[var(--radius-sm)] bg-[var(--surface-0)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-primary)]">
-                  {indonesian ? "Rekomendasi" : "Recommended"}
+                  Recommended
                 </span>
               ) : null}
             </button>
@@ -291,11 +280,7 @@ export function GrillMeQuestionCard({
               }
             }
           }}
-          placeholder={
-            indonesian
-              ? "Atau tulis jawabanmu sendiri..."
-              : "Or type your own answer..."
-          }
+          placeholder="Or type your own answer..."
           className="w-full rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] px-3 py-2 text-[length:var(--text-sm)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
         />
       </div>
@@ -315,7 +300,7 @@ export function GrillMeQuestionCard({
               }}
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              {indonesian ? "Kembali" : "Back"}
+              Back
             </Button>
           ) : null}
         </div>
@@ -327,7 +312,7 @@ export function GrillMeQuestionCard({
             disabled={disabled}
             onClick={() => commitStep(true)}
           >
-            {indonesian ? "Lewati" : "Skip"}
+            Skip
           </Button>
           <Button
             type="button"
@@ -336,13 +321,7 @@ export function GrillMeQuestionCard({
             disabled={disabled || !resolvedCurrentAnswer}
             onClick={() => commitStep(false)}
           >
-            {isLastStep
-              ? indonesian
-                ? "Kirim Jawaban"
-                : "Submit Answers"
-              : indonesian
-                ? "Lanjut"
-                : "Next"}
+            {isLastStep ? "Submit Answers" : "Next"}
           </Button>
         </div>
       </div>

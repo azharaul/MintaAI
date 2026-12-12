@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server";
+import { normalizeGrillMeQuestions } from "@mintaai/core";
 import {
   afterAll,
   afterEach,
@@ -23,12 +24,24 @@ import { POST as generateBundle } from "@/app/api/planner/generate-bundle/route"
 import { POST as reviseBundle } from "@/app/api/planner/revise-bundle/route";
 import { POST as approveBundle } from "@/app/api/planner/approve-bundle/route";
 import { POST as bootstrapWorkspace } from "@/app/api/planner/bootstrap-workspace/route";
-import { GET as browseDirs } from "@/app/api/system/browse-dirs/route";
-import { POST as createChatThread } from "@/app/api/chat/threads/route";
+import {
+  DELETE as deleteDir,
+  GET as browseDirs,
+  PATCH as renameDir,
+} from "@/app/api/system/browse-dirs/route";
+import {
+  GET as listChatThreads,
+  POST as createChatThread,
+} from "@/app/api/chat/threads/route";
+import {
+  DELETE as deleteChatThread,
+  PATCH as patchChatThread,
+} from "@/app/api/chat/threads/[threadId]/route";
 import {
   GET as getThreadMessages,
   POST as sendThreadMessage,
 } from "@/app/api/chat/threads/[threadId]/messages/route";
+import { PATCH as editThreadMessage } from "@/app/api/chat/threads/[threadId]/messages/[messageId]/route";
 import { getServices, resetServices } from "@/lib/server/services";
 
 describe("API Route Handlers (provider connection test, AI planner generate/approve, chat messages)", () => {
@@ -57,6 +70,13 @@ describe("API Route Handlers (provider connection test, AI planner generate/appr
           body += String(chunk);
         });
         req.on("end", () => {
+          if (body.includes("__FORCE_PROVIDER_ERROR__")) {
+            res.writeHead(500, { "Content-Type": "application/json" });
+            res.end(
+              JSON.stringify({ error: "Simulated upstream LLM failure" }),
+            );
+            return;
+          }
           let reply: string;
           if (body.includes("/grill-me")) {
             reply = JSON.stringify({
@@ -371,6 +391,18 @@ describe("API Route Handlers (provider connection test, AI planner generate/appr
       { params: Promise.resolve({ threadId: thread.id }) },
     );
     expect(sendRes.status).toBe(201);
+    const sendData = (await sendRes.json()) as {
+      userMessage: { id: string; role: string; content: string };
+      assistantMessage: { id: string; role: string; content: string };
+      contextSources: string[];
+    };
+    expect(sendData.userMessage?.id).toBeTruthy();
+    expect(sendData.userMessage?.role).toBe("user");
+    expect(sendData.assistantMessage?.id).toBeTruthy();
+    expect(sendData.assistantMessage?.role).toBe("assistant");
+    expect(sendData.assistantMessage?.content).toContain(
+      "Local SQLite WAL continuity is healthy",
+    );
 
     const getRes = await getThreadMessages(
       new NextRequest(
@@ -393,6 +425,132 @@ describe("API Route Handlers (provider connection test, AI planner generate/appr
           m.content.includes("Local SQLite WAL continuity is healthy"),
       ),
     ).toBe(true);
+
+    // Send a second follow-up message so we can verify edit & regenerate prunes later turns
+    const followUpRes = await sendThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: "Follow-up turn to be pruned.",
+          }),
+        },
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(followUpRes.status).toBe(201);
+
+    // Reject editing an assistant message with 400
+    const badEditRes = await editThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages/${sendData.assistantMessage.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: "Should fail" }),
+        },
+      ),
+      {
+        params: Promise.resolve({
+          threadId: thread.id,
+          messageId: sendData.assistantMessage.id,
+        }),
+      },
+    );
+    expect(badEditRes.status).toBe(400);
+
+    // Edit the first user prompt and regenerate — prunes old reply + follow-up turn
+    const editRes = await editThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages/${sendData.userMessage.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: "Updated first prompt for regeneration.",
+          }),
+        },
+      ),
+      {
+        params: Promise.resolve({
+          threadId: thread.id,
+          messageId: sendData.userMessage.id,
+        }),
+      },
+    );
+    expect(editRes.status).toBe(200);
+    const editData = (await editRes.json()) as {
+      userMessage: { id: string; content: string };
+      assistantMessage: { id: string; role: string; content: string };
+      messages: Array<{ id: string; role: string; content: string }>;
+      prunedCount: number;
+    };
+    expect(editData.userMessage.id).toBe(sendData.userMessage.id);
+    expect(editData.userMessage.content).toBe(
+      "Updated first prompt for regeneration.",
+    );
+    expect(editData.assistantMessage.role).toBe("assistant");
+    expect(editData.prunedCount).toBe(3); // old reply + follow-up user + follow-up assistant
+    expect(editData.messages).toHaveLength(2);
+
+    // Archive, filter active-only, restore, rename, and delete thread
+    const archiveRes = await patchChatThread(
+      new NextRequest(`http://127.0.0.1:3000/api/chat/threads/${thread.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived: true, title: "Archived SQLite Chat" }),
+      }),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(archiveRes.status).toBe(200);
+    const archivedData = (await archiveRes.json()) as {
+      thread: { id: string; title: string; archivedAt: string | null };
+    };
+    expect(archivedData.thread.title).toBe("Archived SQLite Chat");
+    expect(archivedData.thread.archivedAt).toBeTruthy();
+
+    const activeOnlyRes = await listChatThreads(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads?projectId=${project.id}&includeArchived=0`,
+      ),
+    );
+    expect(activeOnlyRes.status).toBe(200);
+    const activeOnlyData = (await activeOnlyRes.json()) as {
+      threads: Array<{ id: string }>;
+    };
+    expect(activeOnlyData.threads.some((t) => t.id === thread.id)).toBe(false);
+
+    const restoreRes = await patchChatThread(
+      new NextRequest(`http://127.0.0.1:3000/api/chat/threads/${thread.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived: false }),
+      }),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(restoreRes.status).toBe(200);
+    const restoredData = (await restoreRes.json()) as {
+      thread: { archivedAt: string | null };
+    };
+    expect(restoredData.thread.archivedAt).toBeNull();
+
+    const deleteRes = await deleteChatThread(
+      new NextRequest(`http://127.0.0.1:3000/api/chat/threads/${thread.id}`, {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(deleteRes.status).toBe(200);
+
+    const afterDeleteRes = await getThreadMessages(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(afterDeleteRes.status).toBe(404);
   });
 
   it("browses local directories safely and blocks UNC, drive-relative, and reserved paths via /api/system/browse-dirs", async () => {
@@ -746,5 +904,218 @@ describe("API Route Handlers (provider connection test, AI planner generate/appr
     );
     expect(tasksAfterAbort).toHaveLength(0);
     expect(milestonesAfterAbort).toHaveLength(0);
+  });
+
+  it("normalizes snake_case, alias keys, and object options in Grill-Me questions without falling back to generic MVP text", () => {
+    const normalized = normalizeGrillMeQuestions(
+      [
+        {
+          id: "q1",
+          category: "Architecture",
+          question: "Target versi Android (minSdk/targetSdk) apa yang dipakai?",
+          why_it_matters:
+            "Menentukan API AlarmManager dan izin exact alarm Android.",
+          recommended_answer: "minSdk 26 (Android 8) / targetSdk 35",
+          quick_options: [
+            "minSdk 24 / targetSdk 35",
+            "minSdk 29 / targetSdk 35",
+          ],
+        },
+        {
+          question: "Bagaimana perilaku saat jawaban salah?",
+          rationale: "Menjaga keseimbangan frustrasi vs efektivitas bangun.",
+          options: [
+            { label: "Acak soal baru otomatis", recommended: true },
+            { label: "Tetap soal sama sampai benar" },
+            { label: "Tampilkan petunjuk setelah 3x salah" },
+          ],
+        },
+        {
+          question: "Bagaimana format audio alarm?",
+          choices: [
+            "Ringtone default perangkat",
+            "Pilih MP3 kustom dari lokal",
+          ],
+        },
+      ],
+      2,
+      { indonesian: true },
+    );
+
+    expect(normalized).toHaveLength(3);
+    expect(normalized[0]?.whyItMatters).toContain("AlarmManager");
+    expect(normalized[0]?.recommendedAnswer).toBe(
+      "minSdk 26 (Android 8) / targetSdk 35",
+    );
+    expect(normalized[0]?.quickOptions).toEqual([
+      "minSdk 24 / targetSdk 35",
+      "minSdk 29 / targetSdk 35",
+    ]);
+
+    expect(normalized[1]?.whyItMatters).toContain("keseimbangan");
+    expect(normalized[1]?.recommendedAnswer).toBe("Acak soal baru otomatis");
+    expect(normalized[1]?.quickOptions).toEqual([
+      "Tetap soal sama sampai benar",
+      "Tampilkan petunjuk setelah 3x salah",
+    ]);
+
+    expect(normalized[2]?.recommendedAnswer).toBe("Ringtone default perangkat");
+    expect(normalized[2]?.quickOptions).toEqual([
+      "Pilih MP3 kustom dari lokal",
+    ]);
+  });
+
+  it("blocks mutations on archived chat threads (409) and leaves zero orphaned user messages on AI provider failure", async () => {
+    const { project, provider } = await seedProjectAndProvider();
+
+    const threadRes = await createChatThread(
+      new NextRequest("http://127.0.0.1:3000/api/chat/threads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: project.id,
+          providerId: provider.id,
+          title: "Integrity Guard Thread",
+          mode: "brainstorm",
+        }),
+      }),
+    );
+    expect(threadRes.status).toBe(201);
+    const { thread } = (await threadRes.json()) as { thread: { id: string } };
+
+    // 1. Provider error must NOT leave an orphaned user message in SQLite
+    const failSendRes = await sendThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: "Trigger failure __FORCE_PROVIDER_ERROR__",
+          }),
+        },
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(failSendRes.status).toBe(502);
+
+    const afterFailRes = await getThreadMessages(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(afterFailRes.status).toBe(200);
+    const afterFailData = (await afterFailRes.json()) as {
+      messages: Array<{ id: string; role: string }>;
+    };
+    expect(afterFailData.messages).toHaveLength(0);
+
+    // 2. Normal send succeeds with deterministic user -> assistant ordering
+    const okSendRes = await sendThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: "Check deterministic ordering." }),
+        },
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(okSendRes.status).toBe(201);
+    const okSendData = (await okSendRes.json()) as {
+      userMessage: { id: string; role: string };
+      assistantMessage: { id: string; role: string };
+    };
+
+    const orderedRes = await getThreadMessages(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    const orderedData = (await orderedRes.json()) as {
+      messages: Array<{ id: string; role: string }>;
+    };
+    expect(orderedData.messages.map((m) => m.role)).toEqual([
+      "user",
+      "assistant",
+    ]);
+
+    // 3. Archive thread -> server rejects both POST and PATCH message mutations with 409 CONFLICT
+    const archiveRes = await patchChatThread(
+      new NextRequest(`http://127.0.0.1:3000/api/chat/threads/${thread.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived: true }),
+      }),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(archiveRes.status).toBe(200);
+
+    const archivedSendRes = await sendThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: "Should not mutate archived thread",
+          }),
+        },
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(archivedSendRes.status).toBe(409);
+
+    const archivedEditRes = await editThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages/${okSendData.userMessage.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: "Should not edit archived thread" }),
+        },
+      ),
+      {
+        params: Promise.resolve({
+          threadId: thread.id,
+          messageId: okSendData.userMessage.id,
+        }),
+      },
+    );
+    expect(archivedEditRes.status).toBe(409);
+  });
+
+  it("blocks rename and delete on OS protected subtrees and home directory via /api/system/browse-dirs", async () => {
+    const protectedTargets =
+      process.platform === "win32"
+        ? [os.homedir(), "C:\\Windows", "C:\\Windows\\System32"]
+        : [os.homedir(), "/etc", "/usr/bin"];
+
+    for (const targetPath of protectedTargets) {
+      const patchRes = await renameDir(
+        new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ targetPath, newName: "renamed-dir" }),
+        }),
+      );
+      expect(patchRes.status).toBe(403);
+
+      const deleteRes = await deleteDir(
+        new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            targetPath,
+            confirm: true,
+            allowNonEmpty: true,
+          }),
+        }),
+      );
+      expect(deleteRes.status).toBe(403);
+    }
   });
 });

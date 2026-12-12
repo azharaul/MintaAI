@@ -318,6 +318,8 @@ export function ProjectWorkflowClient({
             projectId={projectId}
             targets={["workflow"]}
             label="Initialize Workflow with AI"
+            refreshLabel="Refresh Workflow from Specs"
+            hasExistingData={runs.length > 0 || checkpoints.length > 0}
             onCompleted={refreshWorkflow}
           />
           <button

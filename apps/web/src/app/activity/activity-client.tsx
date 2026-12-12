@@ -85,10 +85,10 @@ export function ActivityClient({
 
   async function handleClearActivity() {
     const scopeLabel = selectedProjectId
-      ? `proyek "${projectNames.get(selectedProjectId) ?? selectedProjectId}"`
-      : "semua proyek";
+      ? `project "${projectNames.get(selectedProjectId) ?? selectedProjectId}"`
+      : "all projects";
     const confirmed = window.confirm(
-      `Hapus seluruh Activity Log untuk ${scopeLabel}? Tindakan ini tidak bisa dibatalkan.`,
+      `Clear all Activity Log entries for ${scopeLabel}? This action cannot be undone.`,
     );
     if (!confirmed) return;
 
@@ -210,7 +210,7 @@ export function ActivityClient({
             isLoading={clearing}
             disabled={activities.length === 0}
             onClick={() => void handleClearActivity()}
-            title="Hapus semua riwayat Activity Log yang sedang ditampilkan"
+            title="Clear all currently shown Activity Log entries"
             className="text-[var(--status-danger)] hover:bg-[var(--status-danger)]/10"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

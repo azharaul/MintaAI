@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Loader2,
+  RefreshCw,
   ShieldAlert,
   Sparkles,
   Square,
@@ -18,6 +19,8 @@ interface AiAutoFillButtonProps {
   projectId: string;
   targets: BootstrapWorkspaceTarget[];
   label?: string;
+  refreshLabel?: string;
+  hasExistingData?: boolean;
   onCompleted?: (result: BootstrapWorkspaceResult) => void | Promise<void>;
 }
 
@@ -52,6 +55,8 @@ export function AiAutoFillButton({
   projectId,
   targets,
   label = "Generate / Refresh with AI",
+  refreshLabel = "Refresh from Specs",
+  hasExistingData = false,
   onCompleted,
 }: AiAutoFillButtonProps) {
   const [loading, setLoading] = useState(false);
@@ -138,15 +143,31 @@ export function AiAutoFillButton({
           type="button"
           disabled={loading}
           onClick={() => void handleRun()}
-          title="Read this project's approved specs and let AI populate this section automatically"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-55"
+          title={
+            hasExistingData
+              ? "Already populated from your specs. Click to sync any newly added items from updated specifications."
+              : "Read this project's approved specs and let AI populate this section automatically"
+          }
+          className={
+            hasExistingData
+              ? "inline-flex items-center gap-1.5 rounded-lg border border-[var(--surface-1)] bg-[var(--bg-mantle)] px-3 py-1.5 text-xs font-medium text-[var(--text-subtext)] transition-colors hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)] disabled:opacity-55"
+              : "inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-55"
+          }
         >
           {loading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : hasExistingData ? (
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           )}
-          {loading ? "Generating with AI..." : label}
+          {loading
+            ? hasExistingData
+              ? "Refreshing from Specs..."
+              : "Generating with AI..."
+            : hasExistingData
+              ? refreshLabel
+              : label}
         </button>
 
         {loading ? (

@@ -104,6 +104,7 @@ const SCHEMA_DDL_STATEMENTS: readonly string[] = [
     title TEXT NOT NULL,
     mode TEXT NOT NULL DEFAULT 'general',
     model_override TEXT,
+    archived_at TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );`,
@@ -503,6 +504,20 @@ export async function applyPragmas(client: Client): Promise<void> {
 
 export async function ensureSchema(db: AppDatabase): Promise<void> {
   await db.$client.executeMultiple(SCHEMA_DDL_STATEMENTS.join("\n"));
+
+  // Idempotent additive migrations for pre-existing local SQLite databases
+  const chatThreadCols = await db.$client.execute(
+    "PRAGMA table_info(chat_threads);",
+  );
+  const hasArchivedAt = chatThreadCols.rows.some((row) => {
+    const rec = row as Record<string, unknown>;
+    return String(rec.name ?? "") === "archived_at";
+  });
+  if (!hasArchivedAt) {
+    await db.$client.execute(
+      "ALTER TABLE chat_threads ADD COLUMN archived_at TEXT;",
+    );
+  }
 }
 
 export async function createDatabase(dbPath?: string): Promise<AppDatabase> {

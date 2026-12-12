@@ -242,6 +242,8 @@ export function ProjectEvidenceClient({
             projectId={projectId}
             targets={["evidence_checklist"]}
             label="Generate Verification Checklist"
+            refreshLabel="Refresh Checklist from Specs"
+            hasExistingData={evidence.length > 0}
             onCompleted={refreshEvidence}
           />
           <button

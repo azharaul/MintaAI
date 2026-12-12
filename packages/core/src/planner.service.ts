@@ -143,13 +143,111 @@ function extractJsonObject(raw: string): Record<string, unknown> | null {
   return null;
 }
 
-function normalizeGrillMeQuestions(
+const INDONESIAN_HINT_RE =
+  /\b(saya|aku|mau|buat|bikin|aplikasi|untuk|yang|dengan|tidak|jangan|ganti|ubah|pakai|fitur|user|alarm|berbasis|bisa|nanti|jadi|seperti|bagaimana|apakah|tolong)\b/i;
+
+function pickFirstString(
+  obj: Record<string, unknown>,
+  keys: readonly string[],
+): string {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === "string" && val.trim().length > 0) {
+      return val.trim();
+    }
+  }
+  return "";
+}
+
+function pickFirstBoolean(
+  obj: Record<string, unknown>,
+  keys: readonly string[],
+): boolean | undefined {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === "boolean") {
+      return val;
+    }
+  }
+  return undefined;
+}
+
+function pickFirstArray(
+  obj: Record<string, unknown>,
+  keys: readonly string[],
+): unknown[] | null {
+  for (const key of keys) {
+    const val = obj[key];
+    if (Array.isArray(val)) {
+      return val;
+    }
+  }
+  return null;
+}
+
+function extractOptionEntries(rawList: unknown[] | null): {
+  options: string[];
+  recommendedFromOption: string;
+} {
+  if (!rawList) return { options: [], recommendedFromOption: "" };
+  const options: string[] = [];
+  const seen = new Set<string>();
+  let recommendedFromOption = "";
+
+  for (const entry of rawList) {
+    let text = "";
+    let markedRecommended = false;
+
+    if (typeof entry === "string") {
+      text = entry.trim();
+    } else if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+      const rec = entry as Record<string, unknown>;
+      const primary = pickFirstString(rec, [
+        "label",
+        "text",
+        "value",
+        "title",
+        "option",
+        "answer",
+        "name",
+      ]);
+      const desc = pickFirstString(rec, ["description", "detail", "summary"]);
+      text =
+        primary && desc && !primary.toLowerCase().includes(desc.toLowerCase())
+          ? `${primary} — ${desc}`
+          : primary || desc;
+      markedRecommended = Boolean(
+        rec.recommended === true ||
+        rec.isRecommended === true ||
+        rec.is_recommended === true ||
+        rec.default === true,
+      );
+    }
+
+    if (!text) continue;
+    const clipped = text.slice(0, 240);
+    const dedupeKey = clipped.toLowerCase();
+    if (markedRecommended && !recommendedFromOption) {
+      recommendedFromOption = clipped;
+    }
+    if (!seen.has(dedupeKey)) {
+      seen.add(dedupeKey);
+      options.push(clipped);
+    }
+  }
+
+  return { options, recommendedFromOption };
+}
+
+export function normalizeGrillMeQuestions(
   rawQuestions: unknown,
   round: number,
+  options?: { indonesian?: boolean },
 ): GrillMeQuestion[] {
   if (!Array.isArray(rawQuestions)) {
     return [];
   }
+  const isIndonesian = Boolean(options?.indonesian);
   const normalized: GrillMeQuestion[] = [];
   for (
     let idx = 0;
@@ -157,37 +255,80 @@ function normalizeGrillMeQuestions(
     idx += 1
   ) {
     const item = rawQuestions[idx];
-    if (!item || typeof item !== "object") continue;
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const obj = item as Record<string, unknown>;
-    const question =
-      typeof obj.question === "string" ? obj.question.trim() : "";
+    const question = pickFirstString(obj, [
+      "question",
+      "prompt",
+      "text",
+      "title",
+    ]);
     if (!question) continue;
+
     const id =
-      typeof obj.id === "string" && obj.id.trim().length > 0
-        ? obj.id.trim().slice(0, 80)
-        : `r${round}_q${idx + 1}`;
+      pickFirstString(obj, ["id", "question_id", "questionId"]).slice(0, 80) ||
+      `r${round}_q${idx + 1}`;
     const category =
-      typeof obj.category === "string" && obj.category.trim().length > 0
-        ? obj.category.trim().slice(0, 60)
-        : "Product & Scope";
+      pickFirstString(obj, [
+        "category",
+        "domain",
+        "area",
+        "topic",
+        "section",
+      ]).slice(0, 60) || "Product & Scope";
     const whyItMatters =
-      typeof obj.whyItMatters === "string" && obj.whyItMatters.trim().length > 0
-        ? obj.whyItMatters.trim().slice(0, 600)
-        : "Helps resolve scope and architecture trade-offs before writing the spec.";
+      pickFirstString(obj, [
+        "whyItMatters",
+        "why_it_matters",
+        "rationale",
+        "reason",
+        "why",
+        "context",
+        "impact",
+      ]).slice(0, 600) ||
+      (isIndonesian
+        ? "Membantu menyepakati ruang lingkup dan keputusan teknis sebelum menyusun spesifikasi."
+        : "Helps resolve scope and architecture trade-offs before writing the spec.");
+
+    const rawOptionsList = pickFirstArray(obj, [
+      "quickOptions",
+      "quick_options",
+      "options",
+      "choices",
+      "alternatives",
+      "suggestedOptions",
+      "suggested_options",
+      "answers",
+    ]);
+    const { options: extractedOptions, recommendedFromOption } =
+      extractOptionEntries(rawOptionsList);
+
+    const explicitRecommended = pickFirstString(obj, [
+      "recommendedAnswer",
+      "recommended_answer",
+      "recommendedOption",
+      "recommended_option",
+      "recommendation",
+      "recommended",
+      "defaultAnswer",
+      "default_answer",
+      "suggestedAnswer",
+      "suggested_answer",
+    ]).slice(0, 600);
+
+    // Prefer explicit recommendedAnswer -> option marked recommended -> first extracted option -> last-resort fallback
     const recommendedAnswer =
-      typeof obj.recommendedAnswer === "string" &&
-      obj.recommendedAnswer.trim().length > 0
-        ? obj.recommendedAnswer.trim().slice(0, 600)
-        : "Start with the simplest MVP approach and iterate based on real usage.";
-    const quickOptions = Array.isArray(obj.quickOptions)
-      ? obj.quickOptions
-          .filter(
-            (opt): opt is string =>
-              typeof opt === "string" && opt.trim().length > 0,
-          )
-          .map((opt) => opt.trim().slice(0, 240))
-          .slice(0, 4)
-      : [];
+      explicitRecommended ||
+      recommendedFromOption ||
+      extractedOptions[0] ||
+      (isIndonesian
+        ? "Mulai dari pendekatan MVP paling sederhana lalu iterasi sesuai kebutuhan."
+        : "Start with the simplest MVP approach and iterate based on real usage.");
+
+    const recKey = recommendedAnswer.toLowerCase();
+    const quickOptions = extractedOptions
+      .filter((opt) => opt.toLowerCase() !== recKey)
+      .slice(0, 4);
 
     normalized.push({
       id,
@@ -451,9 +592,14 @@ export class PlannerService {
       approvedContext
         ? `Existing Approved Project Specifications:\n${approvedContext}`
         : "",
+      "Output Reminder: Return ONLY raw JSON with exact camelCase keys (`summary`, `settledDecisions`, `isReadyForSpec`, `synthesizedBrief`, `questions`). Every item in `questions` MUST include a specific `whyItMatters`, a concrete `recommendedAnswer`, and 2–3 distinct alternative strings in `quickOptions`.",
     ]
       .filter(Boolean)
       .join("\n\n");
+
+    const isIndonesian =
+      INDONESIAN_HINT_RE.test(parsed.data.ideaPrompt) ||
+      INDONESIAN_HINT_RE.test(historyBlock);
 
     this.assertNotAborted(options?.signal);
     const completion = await createOpenAiCompatibleCompletion({
@@ -470,34 +616,59 @@ export class PlannerService {
     this.assertNotAborted(options?.signal);
 
     const json = extractJsonObject(completion.content);
-    const questions = json
-      ? normalizeGrillMeQuestions(json.questions, nextRound)
+    const rawQuestions = json
+      ? pickFirstArray(json, ["questions", "next_questions", "items"])
+      : null;
+    const questions = rawQuestions
+      ? normalizeGrillMeQuestions(rawQuestions, nextRound, {
+          indonesian: isIndonesian,
+        })
       : [];
-    const settledDecisions =
-      json && Array.isArray(json.settledDecisions)
-        ? json.settledDecisions
-            .filter(
-              (d): d is string => typeof d === "string" && d.trim().length > 0,
-            )
-            .map((d) => d.trim())
-            .slice(0, 20)
-        : [];
+    const rawSettled = json
+      ? pickFirstArray(json, [
+          "settledDecisions",
+          "settled_decisions",
+          "decisions",
+        ])
+      : null;
+    const settledDecisions = rawSettled
+      ? rawSettled
+          .filter(
+            (d): d is string => typeof d === "string" && d.trim().length > 0,
+          )
+          .map((d) => d.trim())
+          .slice(0, 20)
+      : [];
     const summary =
-      json && typeof json.summary === "string" && json.summary.trim().length > 0
-        ? json.summary.trim()
-        : nextRound === 1
-          ? "Let us clarify the core product decisions before drafting your specification."
-          : "Updated shared understanding based on your answers.";
+      (json ? pickFirstString(json, ["summary", "message", "intro"]) : "") ||
+      (nextRound === 1
+        ? isIndonesian
+          ? "Mari kita perjelas beberapa keputusan inti sebelum menyusun spesifikasi."
+          : "Let us clarify the core product decisions before drafting your specification."
+        : isIndonesian
+          ? "Pemahaman bersama sudah diperbarui berdasarkan jawabanmu."
+          : "Updated shared understanding based on your answers.");
 
+    const parsedReadyFlag = json
+      ? pickFirstBoolean(json, [
+          "isReadyForSpec",
+          "is_ready_for_spec",
+          "readyForSpec",
+          "ready_for_spec",
+        ])
+      : undefined;
     const isReadyForSpec =
-      json && typeof json.isReadyForSpec === "boolean"
-        ? json.isReadyForSpec || questions.length === 0
+      parsedReadyFlag !== undefined
+        ? parsedReadyFlag || questions.length === 0
         : questions.length === 0;
 
-    let synthesizedBrief =
-      json && typeof json.synthesizedBrief === "string"
-        ? json.synthesizedBrief.trim()
-        : "";
+    let synthesizedBrief = json
+      ? pickFirstString(json, [
+          "synthesizedBrief",
+          "synthesized_brief",
+          "brief",
+        ])
+      : "";
 
     if (!synthesizedBrief) {
       const lines: string[] = [

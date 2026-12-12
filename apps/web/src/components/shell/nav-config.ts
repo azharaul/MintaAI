@@ -4,16 +4,12 @@ import {
   BookOpen,
   Bot,
   CheckSquare,
-  Compass,
   Cpu,
   FileText,
   FolderKanban,
   GitBranch,
-  Layers,
   LayoutDashboard,
-  Palette,
   Plug,
-  Scale,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -109,6 +105,17 @@ export const PROJECT_SUB_NAV_GROUPS: ProjectSubNavGroup[] = [
   "Knowledge & Proof",
 ];
 
+export const SPEC_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
+  "/specs",
+  "/prd",
+  "/requirements",
+  "/architecture",
+  "/ui-ux",
+  "/tech-spec",
+  "/roadmap",
+  "/decisions",
+]);
+
 export const PROJECT_SUB_NAV_ITEMS: ProjectSubNavItem[] = [
   {
     id: "project-overview",
@@ -119,36 +126,13 @@ export const PROJECT_SUB_NAV_ITEMS: ProjectSubNavItem[] = [
     description: "Project summary, document checklist, folders, and Git repos",
   },
   {
-    id: "requirements",
-    label: "Requirements",
-    segment: "/requirements",
+    id: "specs",
+    label: "Specs",
+    segment: "/specs",
     icon: FileText,
     group: "Plan",
-    description: "Functional and non-functional requirements specs",
-  },
-  {
-    id: "architecture",
-    label: "Architecture",
-    segment: "/architecture",
-    icon: Layers,
-    group: "Plan",
-    description: "System design, data boundaries, and technical specs",
-  },
-  {
-    id: "ui-ux",
-    label: "UI/UX",
-    segment: "/ui-ux",
-    icon: Palette,
-    group: "Plan",
-    description: "Interface design guidelines and user flow documents",
-  },
-  {
-    id: "roadmap",
-    label: "Roadmap",
-    segment: "/roadmap",
-    icon: Compass,
-    group: "Plan",
-    description: "Phased milestones and delivery timeline",
+    description:
+      "Unified specs hub: PRD, Requirements, Architecture, UI/UX, Tech Spec, Roadmap & Decisions",
   },
   {
     id: "tasks",
@@ -165,14 +149,6 @@ export const PROJECT_SUB_NAV_ITEMS: ProjectSubNavItem[] = [
     icon: Workflow,
     group: "Build",
     description: "Git checkpoints, handovers, and release readiness",
-  },
-  {
-    id: "decisions",
-    label: "Decisions",
-    segment: "/decisions",
-    icon: Scale,
-    group: "Knowledge & Proof",
-    description: "Architecture Decision Records (ADRs) and key trade-offs",
   },
   {
     id: "memory",

@@ -186,6 +186,7 @@ export interface ChatThread {
   title: string;
   mode: ChatMode;
   modelOverride: string | null;
+  archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -221,6 +222,27 @@ export const sendChatMessageInputSchema = z.object({
     .optional(),
 });
 export type SendChatMessageInput = z.infer<typeof sendChatMessageInputSchema>;
+
+export const updateChatThreadInputSchema = z
+  .object({
+    title: nonEmptyTrimmedString("title", 180).optional(),
+    archived: z.boolean().optional(),
+  })
+  .refine((data) => data.title !== undefined || data.archived !== undefined, {
+    message: "At least one of title or archived must be provided",
+  });
+export type UpdateChatThreadInput = z.infer<typeof updateChatThreadInputSchema>;
+
+export const editChatMessageInputSchema = z.object({
+  content: z.string().trim().min(1, "Message cannot be empty").max(32_000),
+  providerId: nonEmptyTrimmedString("providerId", 128).optional(),
+  modelOverride: nonEmptyTrimmedString("modelOverride", 160).optional(),
+  attachSpecIds: z
+    .array(nonEmptyTrimmedString("specId", 128))
+    .max(10)
+    .optional(),
+});
+export type EditChatMessageInput = z.infer<typeof editChatMessageInputSchema>;
 
 // --- AI Product Planner (Module B) ---
 
