@@ -35,7 +35,12 @@ import { GET as searchKnowledge } from "@/app/api/knowledge/search/route";
 import { GET as listSkills, POST as createSkill } from "@/app/api/skills/route";
 import { POST as exportSkill } from "@/app/api/skills/[id]/export/route";
 import { DELETE as deleteSkill } from "@/app/api/skills/[id]/route";
-import { GET as browseDirs } from "@/app/api/system/browse-dirs/route";
+import {
+  DELETE as deleteDir,
+  GET as browseDirs,
+  PATCH as renameDir,
+  POST as createDir,
+} from "@/app/api/system/browse-dirs/route";
 import { POST as pickFolder } from "@/app/api/system/pick-folder/route";
 import { resetServices } from "@/lib/server/services";
 
@@ -477,5 +482,132 @@ describe("API Route Handlers (providers, chat threads, workflows, git inspect, v
       const body = (await pickRes.json()) as { code: string };
       expect(body.code).toBe("INVALID_JSON");
     }
+  });
+
+  it("supports creating, renaming, and safely deleting directories via /api/system/browse-dirs", async () => {
+    // 1. Create folder
+    const createRes = await createDir(
+      new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          parentPath: workspaceDir,
+          folderName: "New Project Folder",
+        }),
+      }),
+    );
+    expect(createRes.status).toBe(201);
+    const createdBody = (await createRes.json()) as {
+      createdPath: string;
+      folderName: string;
+    };
+    expect(fs.existsSync(createdBody.createdPath)).toBe(true);
+
+    // Duplicate returns 409
+    const dupRes = await createDir(
+      new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          parentPath: workspaceDir,
+          folderName: "New Project Folder",
+        }),
+      }),
+    );
+    expect(dupRes.status).toBe(409);
+
+    // Traversal / invalid names rejected with 400
+    for (const badName of ["../escape", "a/b", "CON", "bad:name", "."]) {
+      const badCreate = await createDir(
+        new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            parentPath: workspaceDir,
+            folderName: badName,
+          }),
+        }),
+      );
+      expect(badCreate.status).toBe(400);
+    }
+
+    // 2. Rename folder
+    const renameRes = await renameDir(
+      new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetPath: createdBody.createdPath,
+          newName: "Renamed Project",
+        }),
+      }),
+    );
+    expect(renameRes.status).toBe(200);
+    const renamedBody = (await renameRes.json()) as { renamedPath: string };
+    expect(fs.existsSync(createdBody.createdPath)).toBe(false);
+    expect(fs.existsSync(renamedBody.renamedPath)).toBe(true);
+
+    // Protected path rename/delete blocked with 403
+    const protectedRes = await deleteDir(
+      new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetPath: os.homedir(),
+          confirm: true,
+        }),
+      }),
+    );
+    expect(protectedRes.status).toBe(403);
+
+    // 3. Delete requires confirm:true (400)
+    const unconfirmedDel = await deleteDir(
+      new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetPath: renamedBody.renamedPath,
+        }),
+      }),
+    );
+    expect(unconfirmedDel.status).toBe(400);
+
+    // 4. Non-empty folder requires explicit allowNonEmpty:true (409 -> 200)
+    fs.writeFileSync(
+      path.join(renamedBody.renamedPath, "hello.txt"),
+      "hello",
+      "utf8",
+    );
+    const nonEmptyBlocked = await deleteDir(
+      new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetPath: renamedBody.renamedPath,
+          confirm: true,
+        }),
+      }),
+    );
+    expect(nonEmptyBlocked.status).toBe(409);
+    const nonEmptyBody = (await nonEmptyBlocked.json()) as {
+      code: string;
+      itemCount: number;
+    };
+    expect(nonEmptyBody.code).toBe("DIRECTORY_NOT_EMPTY");
+    expect(nonEmptyBody.itemCount).toBe(1);
+
+    const nonEmptyConfirmed = await deleteDir(
+      new NextRequest("http://127.0.0.1:3000/api/system/browse-dirs", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetPath: renamedBody.renamedPath,
+          confirm: true,
+          allowNonEmpty: true,
+        }),
+      }),
+    );
+    expect(nonEmptyConfirmed.status).toBe(200);
+    expect(fs.existsSync(renamedBody.renamedPath)).toBe(false);
   });
 });

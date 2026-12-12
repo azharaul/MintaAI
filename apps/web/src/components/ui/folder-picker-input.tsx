@@ -2,12 +2,16 @@
 
 import * as React from "react";
 import {
+  AlertTriangle,
   ArrowUp,
   Check,
   Folder,
+  FolderPlus,
   FolderSearch,
   HardDrive,
   Loader2,
+  Pencil,
+  Trash2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,6 +22,12 @@ interface BrowseResponse {
   parentPath: string | null;
   roots: Array<{ label: string; path: string }>;
   directories: Array<{ name: string; path: string }>;
+}
+
+interface PendingDeleteState {
+  name: string;
+  path: string;
+  nonEmptyItemCount: number | null;
 }
 
 export interface FolderPickerInputProps {
@@ -47,9 +57,27 @@ export function FolderPickerInput({
   );
   const [filterText, setFilterText] = React.useState("");
 
+  // Create new folder state
+  const [showNewFolder, setShowNewFolder] = React.useState(false);
+  const [newFolderName, setNewFolderName] = React.useState("");
+  const [creatingFolder, setCreatingFolder] = React.useState(false);
+  const newFolderInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  // Rename folder state
+  const [renamingPath, setRenamingPath] = React.useState<string | null>(null);
+  const [renameValue, setRenameValue] = React.useState("");
+  const [renamingBusy, setRenamingBusy] = React.useState(false);
+
+  // Delete folder state
+  const [pendingDelete, setPendingDelete] =
+    React.useState<PendingDeleteState | null>(null);
+  const [deletingBusy, setDeletingBusy] = React.useState(false);
+
   async function loadDirectory(targetPath?: string) {
     setLoadingDirs(true);
     setBrowseError(null);
+    setRenamingPath(null);
+    setPendingDelete(null);
     try {
       const qs = targetPath ? `?path=${encodeURIComponent(targetPath)}` : "";
       const res = await fetch(`/api/system/browse-dirs${qs}`, {
@@ -73,7 +101,170 @@ export function FolderPickerInput({
 
   async function handleOpenInAppBrowser() {
     setModalOpen(true);
+    setShowNewFolder(false);
+    setNewFolderName("");
+    setRenamingPath(null);
+    setPendingDelete(null);
     await loadDirectory(value.trim() || undefined);
+  }
+
+  function handleOpenNewFolder() {
+    setBrowseError(null);
+    setRenamingPath(null);
+    setPendingDelete(null);
+    setShowNewFolder(true);
+    setNewFolderName("");
+    requestAnimationFrame(() => {
+      newFolderInputRef.current?.focus();
+    });
+  }
+
+  async function handleCreateFolder() {
+    if (!browseData?.currentPath) return;
+    const trimmed = newFolderName.trim();
+    if (!trimmed) {
+      setBrowseError("Nama folder tidak boleh kosong.");
+      return;
+    }
+    setCreatingFolder(true);
+    setBrowseError(null);
+    try {
+      const res = await fetch("/api/system/browse-dirs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          parentPath: browseData.currentPath,
+          folderName: trimmed,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        createdPath?: string;
+        message?: string;
+      };
+      if (!res.ok) {
+        setBrowseError(data.message ?? "Gagal membuat folder baru.");
+        return;
+      }
+      setShowNewFolder(false);
+      setNewFolderName("");
+      await loadDirectory(data.createdPath ?? browseData.currentPath);
+    } catch (err) {
+      setBrowseError(
+        err instanceof Error ? err.message : "Gagal membuat folder baru.",
+      );
+    } finally {
+      setCreatingFolder(false);
+    }
+  }
+
+  function startRename(dir: { name: string; path: string }) {
+    setBrowseError(null);
+    setShowNewFolder(false);
+    setPendingDelete(null);
+    setRenamingPath(dir.path);
+    setRenameValue(dir.name);
+  }
+
+  async function handleConfirmRename(targetPath: string) {
+    const trimmed = renameValue.trim();
+    if (!trimmed) {
+      setBrowseError("Nama folder baru tidak boleh kosong.");
+      return;
+    }
+    setRenamingBusy(true);
+    setBrowseError(null);
+    try {
+      const res = await fetch("/api/system/browse-dirs", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetPath,
+          newName: trimmed,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        renamedPath?: string;
+        message?: string;
+      };
+      if (!res.ok) {
+        setBrowseError(data.message ?? "Gagal mengganti nama folder.");
+        return;
+      }
+      if (
+        data.renamedPath &&
+        value.trim().toLowerCase() === targetPath.toLowerCase()
+      ) {
+        onChange(data.renamedPath);
+      }
+      setRenamingPath(null);
+      setRenameValue("");
+      if (browseData?.currentPath) {
+        await loadDirectory(browseData.currentPath);
+      }
+    } catch (err) {
+      setBrowseError(
+        err instanceof Error ? err.message : "Gagal mengganti nama folder.",
+      );
+    } finally {
+      setRenamingBusy(false);
+    }
+  }
+
+  function requestDelete(dir: { name: string; path: string }) {
+    setBrowseError(null);
+    setShowNewFolder(false);
+    setRenamingPath(null);
+    setPendingDelete({
+      name: dir.name,
+      path: dir.path,
+      nonEmptyItemCount: null,
+    });
+  }
+
+  async function handleConfirmDelete(allowNonEmpty: boolean) {
+    if (!pendingDelete) return;
+    setDeletingBusy(true);
+    setBrowseError(null);
+    try {
+      const res = await fetch("/api/system/browse-dirs", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetPath: pendingDelete.path,
+          confirm: true,
+          allowNonEmpty,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        code?: string;
+        itemCount?: number;
+        message?: string;
+      };
+      if (res.status === 409 && data.code === "DIRECTORY_NOT_EMPTY") {
+        setPendingDelete({
+          ...pendingDelete,
+          nonEmptyItemCount: data.itemCount ?? 1,
+        });
+        return;
+      }
+      if (!res.ok) {
+        setBrowseError(data.message ?? "Gagal menghapus folder.");
+        return;
+      }
+      if (value.trim().toLowerCase() === pendingDelete.path.toLowerCase()) {
+        onChange("");
+      }
+      setPendingDelete(null);
+      if (browseData?.currentPath) {
+        await loadDirectory(browseData.currentPath);
+      }
+    } catch (err) {
+      setBrowseError(
+        err instanceof Error ? err.message : "Gagal menghapus folder.",
+      );
+    } finally {
+      setDeletingBusy(false);
+    }
   }
 
   const visibleDirs = React.useMemo(() => {
@@ -101,7 +292,7 @@ export function FolderPickerInput({
           variant="secondary"
           size="md"
           onClick={handleOpenInAppBrowser}
-          title="Pilih folder dari perangkat ini"
+          title="Pilih atau kelola folder dari perangkat ini"
           aria-label="Browse folders"
           className="shrink-0 px-2.5"
         >
@@ -116,15 +307,15 @@ export function FolderPickerInput({
           aria-label={title}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
         >
-          <div className="flex max-h-[80vh] w-full max-w-xl flex-col rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] shadow-xl">
+          <div className="flex max-h-[82vh] w-full max-w-xl flex-col rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] shadow-xl">
             <div className="flex items-center justify-between border-b border-[var(--surface-0)] px-4 py-3">
               <div>
                 <h2 className="text-[length:var(--text-base)] font-semibold text-[var(--text-primary)]">
                   {title}
                 </h2>
                 <p className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                  Navigate to a folder and click &ldquo;Select This
-                  Folder&rdquo;.
+                  Pilih folder, buat folder baru, atau ganti nama/hapus folder
+                  langsung di sini.
                 </p>
               </div>
               <Button
@@ -166,7 +357,7 @@ export function FolderPickerInput({
                       void loadDirectory(browseData.parentPath);
                     }
                   }}
-                  title="Go up one folder"
+                  title="Naik satu tingkat folder"
                 >
                   <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                   Up
@@ -174,7 +365,74 @@ export function FolderPickerInput({
                 <div className="min-w-0 flex-1 truncate rounded-[var(--radius-sm)] border border-[var(--surface-1)] bg-[var(--bg-base)] px-2.5 py-1.5 font-mono text-[length:var(--text-xs)] text-[var(--text-primary)]">
                   {browseData?.currentPath ?? "Loading..."}
                 </div>
+                <Button
+                  type="button"
+                  variant={showNewFolder ? "primary" : "secondary"}
+                  size="sm"
+                  disabled={!browseData?.currentPath || loadingDirs}
+                  onClick={() => {
+                    if (showNewFolder) {
+                      setShowNewFolder(false);
+                      setNewFolderName("");
+                    } else {
+                      handleOpenNewFolder();
+                    }
+                  }}
+                  title="Buat folder baru di dalam direktori saat ini"
+                >
+                  <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  New Folder
+                </Button>
               </div>
+
+              {showNewFolder ? (
+                <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--accent-primary)]/40 bg-[var(--bg-base)] p-2">
+                  <FolderPlus
+                    className="h-4 w-4 shrink-0 text-[var(--accent-primary)]"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    ref={newFolderInputRef}
+                    value={newFolderName}
+                    onChange={(e) => setNewFolderName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void handleCreateFolder();
+                      } else if (e.key === "Escape") {
+                        e.preventDefault();
+                        setShowNewFolder(false);
+                        setNewFolderName("");
+                      }
+                    }}
+                    placeholder="Nama folder baru (mis. my-project)..."
+                    aria-label="New folder name"
+                    className="h-8 flex-1 text-[length:var(--text-xs)]"
+                    disabled={creatingFolder}
+                  />
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    isLoading={creatingFolder}
+                    onClick={() => void handleCreateFolder()}
+                  >
+                    Buat
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={creatingFolder}
+                    onClick={() => {
+                      setShowNewFolder(false);
+                      setNewFolderName("");
+                    }}
+                  >
+                    Batal
+                  </Button>
+                </div>
+              ) : null}
 
               <Input
                 value={filterText}
@@ -194,6 +452,64 @@ export function FolderPickerInput({
                 </div>
               ) : null}
 
+              {pendingDelete ? (
+                <div
+                  role="alertdialog"
+                  aria-label={`Konfirmasi hapus folder ${pendingDelete.name}`}
+                  className="mx-2 my-2 rounded-[var(--radius-md)] border border-[var(--status-danger)]/60 bg-[var(--bg-base)] p-3"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-danger)]"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[length:var(--text-xs)] font-semibold text-[var(--text-primary)]">
+                        {pendingDelete.nonEmptyItemCount !== null
+                          ? `Folder "${pendingDelete.name}" tidak kosong (${pendingDelete.nonEmptyItemCount} item di dalamnya)!`
+                          : `Hapus folder "${pendingDelete.name}" dari disk?`}
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-subtext)]">
+                        {pendingDelete.path}
+                      </p>
+                      {pendingDelete.nonEmptyItemCount !== null ? (
+                        <p className="mt-1 text-[11px] text-[var(--status-danger)]">
+                          Semua file dan subfolder di dalam folder ini akan
+                          dihapus permanen dan tidak bisa dikembalikan.
+                        </p>
+                      ) : null}
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          isLoading={deletingBusy}
+                          onClick={() =>
+                            void handleConfirmDelete(
+                              pendingDelete.nonEmptyItemCount !== null,
+                            )
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          {pendingDelete.nonEmptyItemCount !== null
+                            ? "Hapus Permanen Beserta Isinya"
+                            : "Hapus Folder"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={deletingBusy}
+                          onClick={() => setPendingDelete(null)}
+                        >
+                          Batal
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
               {loadingDirs ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-[length:var(--text-xs)] text-[var(--text-subtext)]">
                   <Loader2
@@ -204,26 +520,119 @@ export function FolderPickerInput({
                 </div>
               ) : visibleDirs.length === 0 ? (
                 <p className="py-8 text-center text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                  No subfolders found here. You can still select the current
-                  folder below.
+                  No subfolders found here. Klik &ldquo;New Folder&rdquo; untuk
+                  membuat folder baru atau pilih folder saat ini di bawah.
                 </p>
               ) : (
                 <ul className="space-y-0.5">
-                  {visibleDirs.map((dir) => (
-                    <li key={dir.path}>
-                      <button
-                        type="button"
-                        onClick={() => loadDirectory(dir.path)}
-                        className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-left text-[length:var(--text-sm)] text-[var(--text-primary)] hover:bg-[var(--surface-0)]"
+                  {visibleDirs.map((dir) => {
+                    const isRenaming = renamingPath === dir.path;
+                    return (
+                      <li
+                        key={dir.path}
+                        className="group flex items-center gap-1 rounded-[var(--radius-sm)] pr-1.5 hover:bg-[var(--surface-0)]"
                       >
-                        <Folder
-                          className="h-4 w-4 shrink-0 text-[var(--accent-primary)]"
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{dir.name}</span>
-                      </button>
-                    </li>
-                  ))}
+                        {isRenaming ? (
+                          <div className="flex flex-1 items-center gap-1.5 px-2 py-1.5">
+                            <Folder
+                              className="h-4 w-4 shrink-0 text-[var(--accent-primary)]"
+                              aria-hidden="true"
+                            />
+                            <Input
+                              autoFocus
+                              value={renameValue}
+                              onChange={(e) => setRenameValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void handleConfirmRename(dir.path);
+                                } else if (e.key === "Escape") {
+                                  e.preventDefault();
+                                  setRenamingPath(null);
+                                  setRenameValue("");
+                                }
+                              }}
+                              aria-label={`Rename ${dir.name}`}
+                              className="h-7 flex-1 text-[length:var(--text-xs)]"
+                              disabled={renamingBusy}
+                            />
+                            <Button
+                              type="button"
+                              variant="primary"
+                              size="sm"
+                              isLoading={renamingBusy}
+                              onClick={() => void handleConfirmRename(dir.path)}
+                              title="Simpan nama baru"
+                            >
+                              <Check
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={renamingBusy}
+                              onClick={() => {
+                                setRenamingPath(null);
+                                setRenameValue("");
+                              }}
+                              title="Batal ganti nama"
+                            >
+                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => loadDirectory(dir.path)}
+                              className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2 text-left text-[length:var(--text-sm)] text-[var(--text-primary)]"
+                            >
+                              <Folder
+                                className="h-4 w-4 shrink-0 text-[var(--accent-primary)]"
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">{dir.name}</span>
+                            </button>
+                            <div className="flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  startRename(dir);
+                                }}
+                                aria-label={`Rename folder ${dir.name}`}
+                                title="Ganti nama folder"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]"
+                              >
+                                <Pencil
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  requestDelete(dir);
+                                }}
+                                aria-label={`Delete folder ${dir.name}`}
+                                title="Hapus folder"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-subtext)] hover:bg-[var(--status-danger)]/15 hover:text-[var(--status-danger)]"
+                              >
+                                <Trash2
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
