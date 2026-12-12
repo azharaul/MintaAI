@@ -7,10 +7,11 @@ import { PanelLeftClose, PanelLeftOpen, TerminalSquare, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import {
+  extractProjectIdFromPath,
   PROJECT_SUB_NAV_GROUPS,
   PROJECT_SUB_NAV_ITEMS,
+  SPEC_ROUTE_SEGMENTS,
   WORKSPACE_NAV_ITEMS,
-  extractProjectIdFromPath,
 } from "./nav-config";
 
 export interface SidebarProps {
@@ -221,7 +222,13 @@ export function Sidebar({
                       const isSubDisabled =
                         Boolean(sub.plannedPhase) || !targetHref;
                       const active = targetHref
-                        ? pathname === targetHref
+                        ? sub.id === "specs" && activeProjectId
+                          ? Array.from(SPEC_ROUTE_SEGMENTS).some(
+                              (seg) =>
+                                pathname ===
+                                `/projects/${activeProjectId}${seg}`,
+                            )
+                          : pathname === targetHref
                         : false;
 
                       if (isSubDisabled) {

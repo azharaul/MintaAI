@@ -97,6 +97,15 @@ export function resolveSpecStepState(
   };
 }
 
+const ARTIFACT_SPEC_SEGMENT: Record<PlannerArtifactType, string> = {
+  prd: "prd",
+  requirements: "requirements",
+  architecture: "architecture",
+  ui_ux: "ui-ux",
+  tech_spec: "tech-spec",
+  roadmap: "roadmap",
+};
+
 export interface DocumentChecklistProps {
   projectId: string;
   projectName?: string;
@@ -155,7 +164,7 @@ export function DocumentChecklist({
           </div>
           <p className="mt-0.5 text-[length:var(--text-xs)] text-[var(--text-subtext)]">
             {approvedCount === totalCount
-              ? "All 5 core planning documents are approved and ready for implementation."
+              ? `All ${totalCount} core planning documents are approved and ready for implementation.`
               : "Follow these steps in order — each approved document automatically grounds the next one."}
           </p>
         </div>
@@ -184,10 +193,8 @@ export function DocumentChecklist({
 
       {/* Step Cards */}
       <div
-        className={`mt-3 grid grid-cols-1 gap-2 ${
-          grillMeStatus !== undefined
-            ? "sm:grid-cols-2 lg:grid-cols-6"
-            : "sm:grid-cols-2 lg:grid-cols-5"
+        className={`mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 ${
+          grillMeStatus !== undefined ? "lg:grid-cols-7" : "lg:grid-cols-6"
         }`}
       >
         {grillMeStatus !== undefined ? (
@@ -306,13 +313,19 @@ export function DocumentChecklist({
             );
           }
 
+          const hasExistingSpec =
+            step.status === "approved" || step.status === "draft";
+          const targetHref = hasExistingSpec
+            ? `/projects/${projectId}/${ARTIFACT_SPEC_SEGMENT[step.type]}`
+            : `/planner?projectId=${projectId}&artifact=${step.type}`;
+
           return (
             <Link
               key={step.type}
-              href={`/planner?projectId=${projectId}&artifact=${step.type}`}
+              href={targetHref}
               title={
                 step.latestTitle
-                  ? `${step.label}: ${step.latestTitle} (${step.status} v${step.latestVersion}) — click to open in AI Planner`
+                  ? `${step.label}: ${step.latestTitle} (${step.status} v${step.latestVersion}) — click to view in Specs`
                   : `Create ${step.label} in AI Planner`
               }
               className={cardClass}

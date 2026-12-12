@@ -13,14 +13,16 @@ export const dynamic = "force-dynamic";
 
 const SPEC_SECTION_MAP: Record<
   string,
-  { title: string; docType: SpecDocType }
+  { title: string; initialTab: "all" | SpecDocType }
 > = {
-  specs: { title: "Specifications (PRD)", docType: "prd" },
-  requirements: { title: "Requirements", docType: "requirements" },
-  architecture: { title: "Architecture", docType: "architecture" },
-  "ui-ux": { title: "UI/UX Specifications", docType: "ui_ux" },
-  roadmap: { title: "Roadmap", docType: "roadmap" },
-  decisions: { title: "Architecture Decisions (ADRs)", docType: "adr" },
+  specs: { title: "Specifications", initialTab: "all" },
+  prd: { title: "Specifications", initialTab: "prd" },
+  requirements: { title: "Specifications", initialTab: "requirements" },
+  architecture: { title: "Specifications", initialTab: "architecture" },
+  "ui-ux": { title: "Specifications", initialTab: "ui_ux" },
+  "tech-spec": { title: "Specifications", initialTab: "tech_spec" },
+  roadmap: { title: "Specifications", initialTab: "roadmap" },
+  decisions: { title: "Specifications", initialTab: "adr" },
 };
 
 export default async function ProjectSectionPage({
@@ -42,14 +44,15 @@ export default async function ProjectSectionPage({
     if (!project) {
       notFound();
     }
-    const initialSpecs = await specs.listByProject(id, specSection.docType);
+    const initialSpecs = await specs.listByProject(id);
     return (
       <ProjectSpecsClient
+        key={`${project.id}:${specSection.initialTab}`}
         projectId={project.id}
         projectName={project.name}
         hasWorkspacePath={Boolean(project.localWorkspacePath)}
         sectionTitle={specSection.title}
-        defaultDocType={specSection.docType}
+        initialDocType={specSection.initialTab}
         initialSpecs={initialSpecs}
       />
     );

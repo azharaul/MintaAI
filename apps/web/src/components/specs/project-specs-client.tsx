@@ -11,6 +11,7 @@ import {
   FileText,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -32,6 +33,57 @@ import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState } from "@/components/ui/state-views";
 import { AiAutoFillButton } from "@/components/planner/ai-autofill-button";
 
+type SpecTabKey = "all" | SpecDocType;
+
+const CORE_SPEC_TABS: ReadonlyArray<{
+  key: SpecTabKey;
+  label: string;
+  segment: string;
+}> = [
+  { key: "all", label: "All", segment: "specs" },
+  { key: "prd", label: "PRD", segment: "prd" },
+  { key: "requirements", label: "Requirements", segment: "requirements" },
+  { key: "architecture", label: "Architecture", segment: "architecture" },
+  { key: "ui_ux", label: "UI/UX", segment: "ui-ux" },
+  { key: "tech_spec", label: "Tech Spec", segment: "tech-spec" },
+  { key: "roadmap", label: "Roadmap", segment: "roadmap" },
+  { key: "adr", label: "Decisions (ADRs)", segment: "decisions" },
+];
+
+const DOC_TYPE_LABELS: Record<SpecDocType, string> = {
+  vision: "Vision",
+  prd: "PRD",
+  requirements: "Requirements",
+  architecture: "Architecture",
+  tech_spec: "Tech Spec",
+  database: "Database",
+  api: "API",
+  ui_ux: "UI/UX",
+  user_flows: "User Flows",
+  roadmap: "Roadmap",
+  testing: "Testing",
+  security: "Security",
+  deployment: "Deployment",
+  adr: "ADR",
+};
+
+const ALL_DOC_TYPES: SpecDocType[] = [
+  "prd",
+  "requirements",
+  "architecture",
+  "ui_ux",
+  "tech_spec",
+  "roadmap",
+  "adr",
+  "vision",
+  "database",
+  "api",
+  "user_flows",
+  "testing",
+  "security",
+  "deployment",
+];
+
 function specStatusVariant(status: SpecDocStatus): BadgeVariant {
   switch (status) {
     case "approved":
@@ -50,18 +102,22 @@ export function ProjectSpecsClient({
   projectName,
   hasWorkspacePath,
   sectionTitle,
-  defaultDocType,
+  initialDocType = "all",
   initialSpecs,
 }: {
   projectId: string;
   projectName: string;
   hasWorkspacePath: boolean;
   sectionTitle: string;
-  defaultDocType: SpecDocType;
+  initialDocType?: SpecTabKey;
   initialSpecs: SpecificationDocument[];
 }) {
   const [specs, setSpecs] = React.useState(initialSpecs);
+  const [activeTab, setActiveTab] = React.useState<SpecTabKey>(initialDocType);
   const [showCreate, setShowCreate] = React.useState(false);
+  const [createDocType, setCreateDocType] = React.useState<SpecDocType>(
+    initialDocType === "all" ? "prd" : initialDocType,
+  );
   const [title, setTitle] = React.useState("");
   const [contentMd, setContentMd] = React.useState("");
   const [creating, setCreating] = React.useState(false);
@@ -73,18 +129,61 @@ export function ProjectSpecsClient({
   );
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
 
+  const countsByType = React.useMemo(() => {
+    const map = new Map<SpecDocType, number>();
+    for (const s of specs) {
+      map.set(s.docType, (map.get(s.docType) ?? 0) + 1);
+    }
+    return map;
+  }, [specs]);
+
+  const visibleTabs = React.useMemo(() => {
+    const coreKeys = new Set<SpecTabKey>(CORE_SPEC_TABS.map((t) => t.key));
+    const extras: Array<{ key: SpecTabKey; label: string; segment?: string }> =
+      [];
+    for (const dt of ALL_DOC_TYPES) {
+      if (!coreKeys.has(dt) && (countsByType.get(dt) ?? 0) > 0) {
+        extras.push({ key: dt, label: DOC_TYPE_LABELS[dt] });
+      }
+    }
+    return [...CORE_SPEC_TABS, ...extras];
+  }, [countsByType]);
+
+  const tabSpecs = React.useMemo(() => {
+    if (activeTab === "all") return specs;
+    return specs.filter((spec) => spec.docType === activeTab);
+  }, [specs, activeTab]);
+
   const filteredSpecs = React.useMemo(() => {
     const needle = searchQuery.trim().toLowerCase();
-    return specs.filter((spec) => {
+    return tabSpecs.filter((spec) => {
       if (statusFilter !== "all" && spec.status !== statusFilter) return false;
       if (needle.length > 0) {
         const hay =
-          `${spec.title} ${spec.contentMd} ${spec.filePath ?? ""}`.toLowerCase();
+          `${spec.title} ${spec.contentMd} ${spec.filePath ?? ""} ${DOC_TYPE_LABELS[spec.docType]}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
     });
-  }, [specs, statusFilter, searchQuery]);
+  }, [tabSpecs, statusFilter, searchQuery]);
+
+  const activeTabLabel =
+    activeTab === "all" ? sectionTitle : DOC_TYPE_LABELS[activeTab];
+  const adrCount = countsByType.get("adr") ?? 0;
+
+  function handleSelectTab(nextTab: SpecTabKey) {
+    setActiveTab(nextTab);
+    if (nextTab !== "all") {
+      setCreateDocType(nextTab);
+    }
+    const core = CORE_SPEC_TABS.find((t) => t.key === nextTab);
+    if (core && typeof window !== "undefined") {
+      const nextUrl = `/projects/${projectId}/${core.segment}`;
+      if (window.location.pathname !== nextUrl) {
+        window.history.replaceState(null, "", nextUrl);
+      }
+    }
+  }
 
   async function handleCopyMarkdown(spec: SpecificationDocument) {
     try {
@@ -100,15 +199,15 @@ export function ProjectSpecsClient({
     if (filteredSpecs.length === 0) return;
     const dateStamp = new Date().toISOString().slice(0, 10);
     const lines: string[] = [
-      `# ${projectName} — ${sectionTitle} Bundle (${filteredSpecs.length})`,
+      `# ${projectName} — ${activeTabLabel} Bundle (${filteredSpecs.length})`,
       "",
       `- **Exported:** ${new Date().toISOString()}`,
-      `- **Doc Type:** \`${defaultDocType}\``,
+      `- **Filter:** \`${activeTab}\``,
       "",
       ...filteredSpecs.flatMap((spec) => [
         `---`,
         "",
-        `## ${spec.title} (v${spec.version} · ${spec.status})`,
+        `## ${spec.title} (${DOC_TYPE_LABELS[spec.docType]} · v${spec.version} · ${spec.status})`,
         spec.filePath ? `- **Workspace File:** \`${spec.filePath}\`` : "",
         "",
         spec.contentMd,
@@ -121,7 +220,7 @@ export function ProjectSpecsClient({
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `mintaai-${defaultDocType}-bundle-${dateStamp}.md`;
+    anchor.download = `mintaai-${activeTab}-bundle-${dateStamp}.md`;
     anchor.click();
     URL.revokeObjectURL(url);
   }
@@ -141,10 +240,9 @@ export function ProjectSpecsClient({
   }
 
   async function refresh() {
-    const res = await fetch(
-      `/api/projects/${projectId}/specifications?docType=${defaultDocType}`,
-      { cache: "no-store" },
-    );
+    const res = await fetch(`/api/projects/${projectId}/specifications`, {
+      cache: "no-store",
+    });
     if (res.ok) {
       const data = (await res.json()) as {
         specifications: SpecificationDocument[];
@@ -162,7 +260,7 @@ export function ProjectSpecsClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          docType: defaultDocType,
+          docType: createDocType,
           title: title.trim(),
           contentMd: contentMd.trim() || `# ${title.trim()}\n`,
         }),
@@ -228,7 +326,7 @@ export function ProjectSpecsClient({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <Link
@@ -242,20 +340,20 @@ export function ProjectSpecsClient({
             {sectionTitle}
           </h1>
           <p className="mt-1 text-[length:var(--text-sm)] text-[var(--text-subtext)]">
-            {defaultDocType === "adr"
+            {activeTab === "adr"
               ? `Key architectural choices (Context → Decision → Consequences) for ${projectName} so you and coding agents remember why technical decisions were made.`
-              : `Versioned Markdown specifications scoped to ${projectName}.`}
+              : `All versioned planning & technical specifications for ${projectName} in one unified hub.`}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {defaultDocType === "adr" ? (
+          {activeTab === "adr" ? (
             <AiAutoFillButton
               projectId={projectId}
               targets={["adrs"]}
               label="Extract ADRs with AI"
               refreshLabel="Refresh ADRs from Specs"
-              hasExistingData={specs.length > 0}
+              hasExistingData={adrCount > 0}
               onCompleted={refresh}
             />
           ) : null}
@@ -289,6 +387,44 @@ export function ProjectSpecsClient({
         </div>
       </div>
 
+      {/* Unified Spec Type Tabs */}
+      <div
+        role="tablist"
+        aria-label="Specification categories"
+        className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] p-1.5"
+      >
+        {visibleTabs.map((tab) => {
+          const count =
+            tab.key === "all" ? specs.length : (countsByType.get(tab.key) ?? 0);
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => handleSelectTab(tab.key)}
+              className={`inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[length:var(--text-xs)] font-medium transition-colors ${
+                isActive
+                  ? "bg-[var(--bg-base)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--surface-1)]"
+                  : "text-[var(--text-subtext)] hover:bg-[var(--surface-0)]/60 hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] ${
+                  isActive
+                    ? "bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]"
+                    : "bg-[var(--surface-0)] text-[var(--text-muted)]"
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {error ? (
         <ErrorState title="Specification error" message={error} />
       ) : null}
@@ -296,19 +432,37 @@ export function ProjectSpecsClient({
       {showCreate ? (
         <Card>
           <CardHeader>
-            <CardTitle>Create {sectionTitle} Document</CardTitle>
+            <CardTitle>Create Specification Document</CardTitle>
             <CardDescription>
               Saved as a draft until explicitly approved.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleCreate} className="flex flex-col gap-3">
-              <Input
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={`e.g. ${projectName} ${sectionTitle}`}
-              />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <select
+                  aria-label="Document type"
+                  value={createDocType}
+                  onChange={(e) =>
+                    setCreateDocType(e.target.value as SpecDocType)
+                  }
+                  className="h-9 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--surface-0)] px-3 text-[length:var(--text-xs)] font-medium text-[var(--text-primary)]"
+                >
+                  {ALL_DOC_TYPES.map((dt) => (
+                    <option key={dt} value={dt}>
+                      {DOC_TYPE_LABELS[dt]}
+                    </option>
+                  ))}
+                </select>
+                <div className="sm:col-span-2">
+                  <Input
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder={`e.g. ${projectName} ${DOC_TYPE_LABELS[createDocType]}`}
+                  />
+                </div>
+              </div>
               <textarea
                 rows={8}
                 value={contentMd}
@@ -331,14 +485,25 @@ export function ProjectSpecsClient({
         </Card>
       ) : null}
 
-      {specs.length === 0 ? (
-        <EmptyState
-          title={`No ${sectionTitle.toLowerCase()} documents yet`}
-          description="Create a specification manually here or generate a draft in the AI Product Planner."
-          actionLabel="New Document"
-          onAction={() => setShowCreate(true)}
-          icon={<FileText className="h-5 w-5" aria-hidden="true" />}
-        />
+      {tabSpecs.length === 0 ? (
+        <div className="flex flex-col gap-3">
+          <EmptyState
+            title={`No ${activeTabLabel.toLowerCase()} documents yet`}
+            description="Generate your specifications together in AI Planner or create a Markdown document manually here."
+            actionLabel="New Document"
+            onAction={() => setShowCreate(true)}
+            icon={<FileText className="h-5 w-5" aria-hidden="true" />}
+          />
+          <div className="flex justify-center">
+            <Link
+              href={`/planner?projectId=${projectId}`}
+              className="inline-flex items-center gap-1.5 text-[length:var(--text-xs)] font-medium text-[var(--accent-primary)] hover:underline"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Open AI Planner for {projectName}
+            </Link>
+          </div>
+        </div>
       ) : (
         <div className="flex flex-col gap-4">
           {/* Search & Status Filter Bar */}
@@ -352,7 +517,7 @@ export function ProjectSpecsClient({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Filter ${sectionTitle.toLowerCase()} by title or content...`}
+                placeholder={`Filter ${activeTabLabel.toLowerCase()} by title or content...`}
                 className="w-full rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] py-1.5 pl-8 pr-3 text-[length:var(--text-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-overlay)]"
               />
             </div>
@@ -374,7 +539,7 @@ export function ProjectSpecsClient({
                 </button>
               ))}
               <span className="ml-1 text-[11px] text-[var(--text-overlay)]">
-                {filteredSpecs.length}/{specs.length}
+                {filteredSpecs.length}/{tabSpecs.length}
               </span>
             </div>
           </div>
@@ -390,6 +555,9 @@ export function ProjectSpecsClient({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                       <CardTitle>{spec.title}</CardTitle>
+                      <Badge variant="secondary" className="font-mono">
+                        {DOC_TYPE_LABELS[spec.docType]}
+                      </Badge>
                       <Badge variant="outline" className="font-mono">
                         v{spec.version}
                       </Badge>
