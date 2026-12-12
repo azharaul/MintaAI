@@ -10,6 +10,7 @@ import {
   Download,
   Loader2,
   MessageSquare,
+  MoreHorizontal,
   Pencil,
   Plus,
   RotateCcw,
@@ -153,7 +154,19 @@ export function FreeChatWorkspace({
   const [renamingThreadId, setRenamingThreadId] = React.useState<string | null>(
     null,
   );
+  const [renameSurface, setRenameSurface] = React.useState<
+    "sidebar" | "header" | null
+  >(null);
   const [renameDraft, setRenameDraft] = React.useState("");
+
+  // Thread three-dots popover menu state (fixed coords so overflow-y-auto never clips it)
+  const [threadMenu, setThreadMenu] = React.useState<{
+    threadId: string;
+    surface: "sidebar" | "header";
+    top: number;
+    left: number;
+  } | null>(null);
+  const threadMenuRef = React.useRef<HTMLDivElement | null>(null);
 
   // Edit & regenerate user prompt state
   const [editingMessageId, setEditingMessageId] = React.useState<string | null>(
@@ -263,6 +276,73 @@ export function FreeChatWorkspace({
       block: "end",
     });
   }, [messages.length, sendingChat, regeneratingMessageId]);
+
+  // Close three-dots menu on outside click, Escape, scroll, or resize
+  React.useEffect(() => {
+    if (!threadMenu) return;
+    function handlePointerDown(e: MouseEvent) {
+      if (
+        threadMenuRef.current &&
+        !threadMenuRef.current.contains(e.target as Node)
+      ) {
+        setThreadMenu(null);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setThreadMenu(null);
+      }
+    }
+    function handleClose() {
+      setThreadMenu(null);
+    }
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleClose);
+    window.addEventListener("scroll", handleClose, true);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleClose);
+      window.removeEventListener("scroll", handleClose, true);
+    };
+  }, [threadMenu]);
+
+  function openThreadMenu(
+    e: React.MouseEvent<HTMLButtonElement>,
+    threadId: string,
+    surface: "sidebar" | "header",
+  ) {
+    e.stopPropagation();
+    if (threadMenu?.threadId === threadId && threadMenu.surface === surface) {
+      setThreadMenu(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const menuWidth = 176;
+    const menuHeight = 132;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top =
+      spaceBelow < menuHeight + 12
+        ? Math.max(8, rect.top - menuHeight - 6)
+        : rect.bottom + 6;
+    const left = Math.min(
+      Math.max(8, rect.right - menuWidth),
+      window.innerWidth - menuWidth - 8,
+    );
+    setThreadMenu({ threadId, surface, top, left });
+  }
+
+  function startRenamingThread(
+    thread: ChatThread,
+    surface: "sidebar" | "header",
+  ) {
+    setThreadMenu(null);
+    setConfirmDeleteThreadId(null);
+    setRenamingThreadId(thread.id);
+    setRenameSurface(surface);
+    setRenameDraft(thread.title);
+  }
 
   function selectFallbackThread(
     remaining: ChatThread[],
@@ -416,6 +496,7 @@ export function FreeChatWorkspace({
         );
       }
       setRenamingThreadId(null);
+      setRenameSurface(null);
       setRenameDraft("");
     } catch (err) {
       setChatError(
@@ -784,6 +865,11 @@ export function FreeChatWorkspace({
                   const isConfirmingDelete = confirmDeleteThreadId === t.id;
                   const isMutating = mutatingThreadId === t.id;
                   const isArchived = Boolean(t.archivedAt);
+                  const isMenuOpen =
+                    threadMenu?.threadId === t.id &&
+                    threadMenu.surface === "sidebar";
+                  const isRenamingInSidebar =
+                    renamingThreadId === t.id && renameSurface === "sidebar";
 
                   return (
                     <div
@@ -794,87 +880,99 @@ export function FreeChatWorkspace({
                           : "border-[var(--surface-0)] bg-[var(--bg-base)] hover:border-[var(--surface-1)] hover:bg-[var(--surface-0)]/70"
                       }`}
                     >
-                      <div className="flex items-start gap-1.5 px-2.5 py-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveThreadId(t.id);
-                            setEditingMessageId(null);
-                            setEditDraft("");
-                            setConfirmDeleteThreadId(null);
-                          }}
-                          className="min-w-0 flex-1 text-left"
+                      {isRenamingInSidebar ? (
+                        <form
+                          onSubmit={handleRenameSubmit}
+                          className="flex flex-col gap-1.5 px-2.5 py-2"
                         >
-                          <div className="truncate text-[length:var(--text-xs)] font-medium text-[var(--text-primary)]">
-                            {t.title}
+                          <input
+                            type="text"
+                            value={renameDraft}
+                            onChange={(e) => setRenameDraft(e.target.value)}
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === "Escape") {
+                                setRenamingThreadId(null);
+                                setRenameSurface(null);
+                                setRenameDraft("");
+                              }
+                            }}
+                            placeholder="Judul percakapan..."
+                            className="h-7 w-full rounded-[var(--radius-md)] border border-[var(--accent-primary)] bg-[var(--bg-base)] px-2 text-[length:var(--text-xs)] text-[var(--text-primary)] focus:outline-none"
+                          />
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRenamingThreadId(null);
+                                setRenameSurface(null);
+                                setRenameDraft("");
+                              }}
+                              className="rounded px-2 py-0.5 text-[11px] text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]"
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={!renameDraft.trim() || isMutating}
+                              className="rounded bg-[var(--accent-primary)] px-2 py-0.5 text-[11px] font-medium text-[var(--bg-crust)] hover:opacity-90 disabled:opacity-50"
+                            >
+                              {isMutating ? "..." : "Simpan"}
+                            </button>
                           </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-1">
-                            <Badge variant="outline">
-                              {MODE_LABELS[t.mode] ?? t.mode}
-                            </Badge>
-                            {isArchived ? (
-                              <Badge variant="warning">Arsip</Badge>
-                            ) : null}
-                            {threadScope === "all" &&
-                            t.projectId &&
-                            projectNameById.get(t.projectId) ? (
-                              <span className="truncate text-[10px] text-[var(--text-muted)]">
-                                {projectNameById.get(t.projectId)}
-                              </span>
-                            ) : null}
-                          </div>
-                        </button>
-
-                        {/* Thread quick actions */}
-                        <div
-                          className={`flex shrink-0 items-center gap-0.5 transition-opacity ${
-                            isSelected || isConfirmingDelete
-                              ? "opacity-100"
-                              : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"
-                          }`}
-                        >
+                        </form>
+                      ) : (
+                        <div className="flex items-start gap-1.5 px-2.5 py-2">
                           <button
                             type="button"
-                            disabled={isMutating}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void handleToggleArchive(t);
+                            onClick={() => {
+                              setActiveThreadId(t.id);
+                              setEditingMessageId(null);
+                              setEditDraft("");
+                              setConfirmDeleteThreadId(null);
+                              setThreadMenu(null);
                             }}
-                            title={
-                              isArchived
-                                ? "Pulihkan dari arsip"
-                                : "Arsipkan thread"
-                            }
-                            aria-label={
-                              isArchived
-                                ? `Pulihkan thread ${t.title}`
-                                : `Arsipkan thread ${t.title}`
-                            }
-                            className="rounded p-1 text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)] disabled:opacity-50"
+                            className="min-w-0 flex-1 text-left"
                           >
-                            {isArchived ? (
-                              <ArchiveRestore className="h-3.5 w-3.5" />
-                            ) : (
-                              <Archive className="h-3.5 w-3.5" />
-                            )}
+                            <div className="truncate text-[length:var(--text-xs)] font-medium text-[var(--text-primary)]">
+                              {t.title}
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-1">
+                              <Badge variant="outline">
+                                {MODE_LABELS[t.mode] ?? t.mode}
+                              </Badge>
+                              {isArchived ? (
+                                <Badge variant="warning">Arsip</Badge>
+                              ) : null}
+                              {threadScope === "all" &&
+                              t.projectId &&
+                              projectNameById.get(t.projectId) ? (
+                                <span className="truncate text-[10px] text-[var(--text-muted)]">
+                                  {projectNameById.get(t.projectId)}
+                                </span>
+                              ) : null}
+                            </div>
                           </button>
+
+                          {/* Single three-dots menu button */}
                           <button
                             type="button"
                             disabled={isMutating}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setConfirmDeleteThreadId(
-                                isConfirmingDelete ? null : t.id,
-                              );
-                            }}
-                            title="Hapus thread"
-                            aria-label={`Hapus thread ${t.title}`}
-                            className="rounded p-1 text-[var(--text-subtext)] hover:bg-[var(--status-error)]/15 hover:text-[var(--status-error)] disabled:opacity-50"
+                            aria-haspopup="menu"
+                            aria-expanded={isMenuOpen}
+                            aria-label={`Menu opsi untuk ${t.title}`}
+                            title="Opsi percakapan"
+                            onClick={(e) => openThreadMenu(e, t.id, "sidebar")}
+                            className={`shrink-0 rounded p-1 text-[var(--text-subtext)] transition-opacity hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)] disabled:opacity-50 ${
+                              isSelected || isMenuOpen || isConfirmingDelete
+                                ? "opacity-100"
+                                : "opacity-0 group-hover:opacity-100 focus:opacity-100"
+                            }`}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <MoreHorizontal className="h-4 w-4" />
                           </button>
                         </div>
-                      </div>
+                      )}
 
                       {isConfirmingDelete ? (
                         <div className="flex items-center justify-between gap-2 border-t border-[var(--status-error)]/30 bg-[var(--status-error)]/10 px-2.5 py-1.5">
@@ -941,7 +1039,8 @@ export function FreeChatWorkspace({
               {/* Active Thread Header */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--surface-1)] bg-[var(--bg-mantle)]/60 px-4 py-2.5 sm:px-5">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
-                  {renamingThreadId === activeThread.id ? (
+                  {renamingThreadId === activeThread.id &&
+                  renameSurface === "header" ? (
                     <form
                       onSubmit={handleRenameSubmit}
                       className="flex flex-1 items-center gap-1.5"
@@ -954,6 +1053,7 @@ export function FreeChatWorkspace({
                         onKeyDown={(e) => {
                           if (e.key === "Escape") {
                             setRenamingThreadId(null);
+                            setRenameSurface(null);
                             setRenameDraft("");
                           }
                         }}
@@ -974,6 +1074,7 @@ export function FreeChatWorkspace({
                         variant="ghost"
                         onClick={() => {
                           setRenamingThreadId(null);
+                          setRenameSurface(null);
                           setRenameDraft("");
                         }}
                       >
@@ -985,18 +1086,6 @@ export function FreeChatWorkspace({
                       <h3 className="truncate text-[length:var(--text-sm)] font-semibold text-[var(--text-primary)]">
                         {activeThread.title}
                       </h3>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRenamingThreadId(activeThread.id);
-                          setRenameDraft(activeThread.title);
-                        }}
-                        title="Ganti judul thread"
-                        aria-label="Ganti judul thread"
-                        className="rounded p-1 text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]"
-                      >
-                        <Pencil className="h-3 w-3" />
-                      </button>
                       <Badge variant="outline">
                         {MODE_LABELS[activeThread.mode] ?? activeThread.mode}
                       </Badge>
@@ -1040,37 +1129,18 @@ export function FreeChatWorkspace({
                     variant="ghost"
                     size="sm"
                     disabled={mutatingThreadId === activeThread.id}
-                    onClick={() => void handleToggleArchive(activeThread)}
-                    title={
-                      activeThread.archivedAt
-                        ? "Pulihkan thread dari arsip"
-                        : "Arsipkan thread ini"
+                    aria-haspopup="menu"
+                    aria-expanded={
+                      threadMenu?.threadId === activeThread.id &&
+                      threadMenu.surface === "header"
+                    }
+                    aria-label="Opsi percakapan"
+                    title="Opsi percakapan (Ganti judul, Arsipkan, Hapus)"
+                    onClick={(e) =>
+                      openThreadMenu(e, activeThread.id, "header")
                     }
                   >
-                    {activeThread.archivedAt ? (
-                      <ArchiveRestore className="h-3.5 w-3.5" />
-                    ) : (
-                      <Archive className="h-3.5 w-3.5" />
-                    )}
-                    <span className="hidden sm:inline">
-                      {activeThread.archivedAt ? "Pulihkan" : "Arsipkan"}
-                    </span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={mutatingThreadId === activeThread.id}
-                    onClick={() =>
-                      setConfirmDeleteThreadId(
-                        confirmDeleteThreadId === activeThread.id
-                          ? null
-                          : activeThread.id,
-                      )
-                    }
-                    title="Hapus thread ini"
-                    className="text-[var(--text-subtext)] hover:text-[var(--status-error)]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
@@ -1444,6 +1514,71 @@ export function FreeChatWorkspace({
           )}
         </section>
       </div>
+
+      {/* Floating three-dots context menu for threads */}
+      {threadMenu
+        ? (() => {
+            const menuThread = threads.find(
+              (t) => t.id === threadMenu.threadId,
+            );
+            if (!menuThread) return null;
+            const isArchived = Boolean(menuThread.archivedAt);
+            const isMutating = mutatingThreadId === menuThread.id;
+            return (
+              <div
+                ref={threadMenuRef}
+                role="menu"
+                aria-label={`Opsi untuk ${menuThread.title}`}
+                style={{ top: threadMenu.top, left: threadMenu.left }}
+                className="fixed z-50 w-44 rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] p-1 shadow-lg"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={isMutating}
+                  onClick={() =>
+                    startRenamingThread(menuThread, threadMenu.surface)
+                  }
+                  className="flex w-full items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-1.5 text-left text-[length:var(--text-xs)] text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-0)] disabled:opacity-50"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-[var(--text-subtext)]" />
+                  Ganti Judul
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={isMutating}
+                  onClick={() => {
+                    setThreadMenu(null);
+                    void handleToggleArchive(menuThread);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-1.5 text-left text-[length:var(--text-xs)] text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-0)] disabled:opacity-50"
+                >
+                  {isArchived ? (
+                    <ArchiveRestore className="h-3.5 w-3.5 text-[var(--text-subtext)]" />
+                  ) : (
+                    <Archive className="h-3.5 w-3.5 text-[var(--text-subtext)]" />
+                  )}
+                  {isArchived ? "Pulihkan" : "Arsipkan"}
+                </button>
+                <div className="my-1 border-t border-[var(--surface-1)]" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={isMutating}
+                  onClick={() => {
+                    setThreadMenu(null);
+                    setConfirmDeleteThreadId(menuThread.id);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-1.5 text-left text-[length:var(--text-xs)] text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/15 disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Hapus
+                </button>
+              </div>
+            );
+          })()
+        : null}
     </div>
   );
 }
