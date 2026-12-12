@@ -25,7 +25,7 @@
 
 ## Quick Start
 
-> 📖 **Panduan Penggunaan Lengkap (Bahasa Indonesia):** Lihat [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) untuk tutorial langkah demi langkah mulai dari instalasi, setup AI Provider, AI Planner Studio (Grill-Me), manajemen task DAG, integrasi Zed MCP (24 tools), backup/restore, hingga referensi CLI & shortcuts.
+> 📖 **Complete User Guide:** See [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) for a step-by-step walkthrough covering installation, AI Provider setup, AI Planner Studio (Grill-Me), Free Chat, DAG task management, Zed MCP integration (24 tools), backup/restore, CLI reference, and keyboard shortcuts.
 
 ```bash
 # Install dependencies (Node.js >= 22, pnpm 12+)
