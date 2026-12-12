@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Split-Pane Free Chat Workspace, Folder Picker CRUD, English UI Standardization & Security Hardening (`develop`):**
+  - **Split-Pane Free Chat Workspace (`/planner`):** Added a dedicated split-pane chat experience (`apps/web/src/components/planner/free-chat-workspace.tsx`) with Active/Archived thread tabs, project vs. all-threads scope toggle, thread search, three-dots popover menu (Rename, Archive/Restore, Delete), inline **Edit** & Regenerate prompt rewriting (`PATCH /api/chat/threads/[threadId]/messages/[messageId]`), thread lifecycle API (`PATCH`/`DELETE /api/chat/threads/[threadId]`), safe Markdown preview (`SafeMarkdownPreview`), and transcript Copy/Download.
+  - **In-App Local Folder Picker CRUD & Required Project Folder:** Added folder creation, rename, and safe deletion (`POST`/`PATCH`/`DELETE /api/system/browse-dirs`) directly inside `FolderPickerInput`, and required `Local Project Folder` when creating new projects in `/projects`.
+  - **Specs Consolidation, Grill-Me Normalization & English UI Standardization:** Consolidated `Specs` & `UI/UX` into one unified project section, strengthened `normalizeGrillMeQuestions` for snake_case/alias LLM outputs, standardized all web UI copy to consistent English, and added [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) and MIT [`LICENSE`](LICENSE).
+  - **Security & Data-Integrity Hardening (`8fbf2ac`):** Hardened `/api/system/browse-dirs` with `fs.realpath()` checks and OS system subtree protection (`C:\Windows\*`, `/etc/*`, `/usr/*`, etc.), enforced server-side `409 CONFLICT` read-only protection on archived chat threads, ensured AI provider failures never leave orphaned user messages in SQLite, added deterministic `rowid ASC` tie-breaking on chat message queries, guarded `FreeChatWorkspace` against mid-flight thread-switch race conditions, and ignored `.obsidian/` in `.gitignore` (**71 routes, 195/195 passing Vitest tests across 32 files**).
+
 ### Removed
 
 - **GitHub Actions CI Workflow (`CP-0088`):**
