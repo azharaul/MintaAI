@@ -1,14 +1,20 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { handleApiError } from '@/lib/server/http';
-import { getServices } from '@/lib/server/services';
+import { NextRequest, NextResponse } from "next/server";
+import { handleApiError } from "@/lib/server/http";
+import { getServices } from "@/lib/server/services";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
     const { chat } = await getServices();
-    const projectId = new URL(request.url).searchParams.get('projectId') ?? undefined;
-    const threads = await chat.listThreads(projectId);
+    const searchParams = new URL(request.url).searchParams;
+    const projectId = searchParams.get("projectId") ?? undefined;
+    const includeArchivedParam = searchParams.get("includeArchived");
+    const includeArchived =
+      includeArchivedParam === null
+        ? true
+        : includeArchivedParam !== "0" && includeArchivedParam !== "false";
+    const threads = await chat.listThreads(projectId, { includeArchived });
     return NextResponse.json({ threads });
   } catch (err) {
     return handleApiError(err);

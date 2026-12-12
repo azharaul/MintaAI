@@ -249,6 +249,7 @@ export const chatThreads = sqliteTable(
     title: text("title").notNull(),
     mode: text("mode").$type<ChatMode>().notNull().default("general"),
     modelOverride: text("model_override"),
+    archivedAt: text("archived_at"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },

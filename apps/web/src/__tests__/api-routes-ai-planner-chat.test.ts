@@ -25,11 +25,19 @@ import { POST as reviseBundle } from "@/app/api/planner/revise-bundle/route";
 import { POST as approveBundle } from "@/app/api/planner/approve-bundle/route";
 import { POST as bootstrapWorkspace } from "@/app/api/planner/bootstrap-workspace/route";
 import { GET as browseDirs } from "@/app/api/system/browse-dirs/route";
-import { POST as createChatThread } from "@/app/api/chat/threads/route";
+import {
+  GET as listChatThreads,
+  POST as createChatThread,
+} from "@/app/api/chat/threads/route";
+import {
+  DELETE as deleteChatThread,
+  PATCH as patchChatThread,
+} from "@/app/api/chat/threads/[threadId]/route";
 import {
   GET as getThreadMessages,
   POST as sendThreadMessage,
 } from "@/app/api/chat/threads/[threadId]/messages/route";
+import { PATCH as editThreadMessage } from "@/app/api/chat/threads/[threadId]/messages/[messageId]/route";
 import { getServices, resetServices } from "@/lib/server/services";
 
 describe("API Route Handlers (provider connection test, AI planner generate/approve, chat messages)", () => {
@@ -406,6 +414,132 @@ describe("API Route Handlers (provider connection test, AI planner generate/appr
           m.content.includes("Local SQLite WAL continuity is healthy"),
       ),
     ).toBe(true);
+
+    // Send a second follow-up message so we can verify edit & regenerate prunes later turns
+    const followUpRes = await sendThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: "Follow-up turn to be pruned.",
+          }),
+        },
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(followUpRes.status).toBe(201);
+
+    // Reject editing an assistant message with 400
+    const badEditRes = await editThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages/${sendData.assistantMessage.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: "Should fail" }),
+        },
+      ),
+      {
+        params: Promise.resolve({
+          threadId: thread.id,
+          messageId: sendData.assistantMessage.id,
+        }),
+      },
+    );
+    expect(badEditRes.status).toBe(400);
+
+    // Edit the first user prompt and regenerate — prunes old reply + follow-up turn
+    const editRes = await editThreadMessage(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages/${sendData.userMessage.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: "Updated first prompt for regeneration.",
+          }),
+        },
+      ),
+      {
+        params: Promise.resolve({
+          threadId: thread.id,
+          messageId: sendData.userMessage.id,
+        }),
+      },
+    );
+    expect(editRes.status).toBe(200);
+    const editData = (await editRes.json()) as {
+      userMessage: { id: string; content: string };
+      assistantMessage: { id: string; role: string; content: string };
+      messages: Array<{ id: string; role: string; content: string }>;
+      prunedCount: number;
+    };
+    expect(editData.userMessage.id).toBe(sendData.userMessage.id);
+    expect(editData.userMessage.content).toBe(
+      "Updated first prompt for regeneration.",
+    );
+    expect(editData.assistantMessage.role).toBe("assistant");
+    expect(editData.prunedCount).toBe(3); // old reply + follow-up user + follow-up assistant
+    expect(editData.messages).toHaveLength(2);
+
+    // Archive, filter active-only, restore, rename, and delete thread
+    const archiveRes = await patchChatThread(
+      new NextRequest(`http://127.0.0.1:3000/api/chat/threads/${thread.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived: true, title: "Archived SQLite Chat" }),
+      }),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(archiveRes.status).toBe(200);
+    const archivedData = (await archiveRes.json()) as {
+      thread: { id: string; title: string; archivedAt: string | null };
+    };
+    expect(archivedData.thread.title).toBe("Archived SQLite Chat");
+    expect(archivedData.thread.archivedAt).toBeTruthy();
+
+    const activeOnlyRes = await listChatThreads(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads?projectId=${project.id}&includeArchived=0`,
+      ),
+    );
+    expect(activeOnlyRes.status).toBe(200);
+    const activeOnlyData = (await activeOnlyRes.json()) as {
+      threads: Array<{ id: string }>;
+    };
+    expect(activeOnlyData.threads.some((t) => t.id === thread.id)).toBe(false);
+
+    const restoreRes = await patchChatThread(
+      new NextRequest(`http://127.0.0.1:3000/api/chat/threads/${thread.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived: false }),
+      }),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(restoreRes.status).toBe(200);
+    const restoredData = (await restoreRes.json()) as {
+      thread: { archivedAt: string | null };
+    };
+    expect(restoredData.thread.archivedAt).toBeNull();
+
+    const deleteRes = await deleteChatThread(
+      new NextRequest(`http://127.0.0.1:3000/api/chat/threads/${thread.id}`, {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(deleteRes.status).toBe(200);
+
+    const afterDeleteRes = await getThreadMessages(
+      new NextRequest(
+        `http://127.0.0.1:3000/api/chat/threads/${thread.id}/messages`,
+      ),
+      { params: Promise.resolve({ threadId: thread.id }) },
+    );
+    expect(afterDeleteRes.status).toBe(404);
   });
 
   it("browses local directories safely and blocks UNC, drive-relative, and reserved paths via /api/system/browse-dirs", async () => {
