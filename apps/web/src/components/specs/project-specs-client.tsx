@@ -254,6 +254,8 @@ export function ProjectSpecsClient({
               projectId={projectId}
               targets={["adrs"]}
               label="Extract ADRs with AI"
+              refreshLabel="Refresh ADRs from Specs"
+              hasExistingData={specs.length > 0}
               onCompleted={refresh}
             />
           ) : null}

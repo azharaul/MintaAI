@@ -7,7 +7,6 @@ import { ProjectWorkflowClient } from "@/components/workflow/project-workflow-cl
 import { PlannedFeatureView } from "@/components/planned/planned-feature-view";
 import { PROJECT_SUB_NAV_ITEMS } from "@/components/shell/nav-config";
 import { ProjectSpecsClient } from "@/components/specs/project-specs-client";
-import { ProjectUiUxWorkspace } from "@/components/specs/project-ui-ux-workspace";
 import { getServices } from "@/lib/server/services";
 
 export const dynamic = "force-dynamic";
@@ -36,44 +35,6 @@ export default async function ProjectSectionPage({
   }
 
   const specSection = SPEC_SECTION_MAP[section];
-
-  if (section === "ui-ux") {
-    const { projects, specs, providers, knowledge } = await getServices();
-    const project = await projects.getProjectById(id);
-    if (!project) {
-      notFound();
-    }
-    const [initialUiUxSpecs, allProjectSpecs, allProviders, vaultMapping] =
-      await Promise.all([
-        specs.listByProject(id, "ui_ux"),
-        specs.listByProject(id),
-        providers.listProviders(),
-        knowledge.getVaultMapping(id),
-      ]);
-    return (
-      <ProjectUiUxWorkspace
-        project={{
-          id: project.id,
-          name: project.name,
-          slug: project.slug,
-          hasWorkspacePath: Boolean(project.localWorkspacePath),
-          localWorkspacePath: project.localWorkspacePath ?? null,
-          vaultName: vaultMapping?.vaultName ?? null,
-          vaultRootPath: vaultMapping?.vaultRootPath ?? null,
-        }}
-        providers={allProviders}
-        initialUiUxSpecs={initialUiUxSpecs}
-        initialAllSpecs={allProjectSpecs.map((s) => ({
-          id: s.id,
-          docType: s.docType,
-          title: s.title,
-          version: s.version,
-          status: s.status,
-          updatedAt: s.updatedAt,
-        }))}
-      />
-    );
-  }
 
   if (specSection) {
     const { projects, specs } = await getServices();

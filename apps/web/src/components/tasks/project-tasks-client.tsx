@@ -426,6 +426,8 @@ export function ProjectTasksClient({
             projectId={projectId}
             targets={["tasks"]}
             label="Generate Tasks with AI"
+            refreshLabel="Refresh Tasks from Specs"
+            hasExistingData={tasks.length > 0 || milestones.length > 0}
             onCompleted={refreshAll}
           />
         </div>

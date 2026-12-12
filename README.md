@@ -6,6 +6,8 @@
 
 ## Quick Start
 
+> 📖 **Panduan Penggunaan Lengkap (Bahasa Indonesia):** Lihat [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) untuk tutorial langkah demi langkah mulai dari instalasi, setup AI Provider, AI Planner Studio (Grill-Me), manajemen task DAG, integrasi Zed MCP (24 tools), backup/restore, hingga referensi CLI & shortcuts.
+
 ```bash
 # Install dependencies
 npx pnpm install

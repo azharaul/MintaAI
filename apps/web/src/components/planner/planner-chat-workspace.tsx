@@ -925,6 +925,18 @@ export function PlannerChatWorkspace({
     if (result.vaultMapping) {
       onVaultUpdated(projectId, result.vaultMapping);
     }
+    const bootstrapSummaryId = result.bootstrap
+      ? ` Auto-fill workspace: ${result.bootstrap.milestonesCreated} milestone, ${result.bootstrap.tasksCreated} task, ${result.bootstrap.adrsCreated} ADR, ${result.bootstrap.memoriesCreated} memory, ${result.bootstrap.workflowsCreated} workflow, dan ${result.bootstrap.checklistItemsCreated} checklist verifikasi.`
+      : "";
+    const bootstrapSummaryEn = result.bootstrap
+      ? ` Auto-populated: ${result.bootstrap.milestonesCreated} milestone(s), ${result.bootstrap.tasksCreated} task(s), ${result.bootstrap.adrsCreated} ADR(s), ${result.bootstrap.memoriesCreated} memory item(s), ${result.bootstrap.workflowsCreated} workflow, and ${result.bootstrap.checklistItemsCreated} checklist item(s).`
+      : "";
+    const agentsSummaryId = result.agentsMdExportedPath
+      ? ` AGENTS.md sudah otomatis di-export (${result.agentsMdExportedPath}) — proyek siap dibuka di Zed.`
+      : "";
+    const agentsSummaryEn = result.agentsMdExportedPath
+      ? ` AGENTS.md auto-exported (${result.agentsMdExportedPath}) — ready for Zed.`
+      : "";
     updatePlannerSession(sessionKey, (prev) => ({
       ...prev,
       timeline: [
@@ -932,11 +944,13 @@ export function PlannerChatWorkspace({
         {
           id: `saved-${Date.now()}`,
           kind: "assistant_text",
-          badge: "Saved to Vault",
+          badge: result.agentsMdExportedPath
+            ? "Workspace & Zed Ready"
+            : "Workspace Ready",
           vaultLink: "/knowledge",
           text: prev.indonesian
-            ? `Berhasil menyimpan ${result.specifications.length} dokumen${result.vaultMapping ? ` ke Obsidian Vault "${result.vaultMapping.vaultName}" (${result.vaultMapping.vaultRootPath}) dengan ${result.vaultNotesCount} catatan terindeks FTS5` : ""}${result.memorySaved ? " serta menyimpan keputusan Grill-Me ke Project Memory." : "."}`
-            : `Saved ${result.specifications.length} specification(s)${result.vaultMapping ? ` into Obsidian Vault "${result.vaultMapping.vaultName}" (${result.vaultMapping.vaultRootPath}) with ${result.vaultNotesCount} FTS5-indexed note(s)` : ""}${result.memorySaved ? " and recorded Grill-Me decisions in Project Memory." : "."}`,
+            ? `Berhasil menyimpan ${result.specifications.length} dokumen${result.vaultMapping ? ` ke Obsidian Vault "${result.vaultMapping.vaultName}" (${result.vaultMapping.vaultRootPath}) dengan ${result.vaultNotesCount} catatan terindeks FTS5` : ""}${result.memorySaved ? " serta menyimpan keputusan Grill-Me ke Project Memory." : "."}${bootstrapSummaryId}${agentsSummaryId}`
+            : `Saved ${result.specifications.length} specification(s)${result.vaultMapping ? ` into Obsidian Vault "${result.vaultMapping.vaultName}" (${result.vaultMapping.vaultRootPath}) with ${result.vaultNotesCount} FTS5-indexed note(s)` : ""}${result.memorySaved ? " and recorded Grill-Me decisions in Project Memory." : "."}${bootstrapSummaryEn}${agentsSummaryEn}`,
         },
       ],
     }));
@@ -1351,8 +1365,8 @@ export function PlannerChatWorkspace({
                             className="inline-flex items-center gap-1 text-[length:var(--text-xs)] font-medium text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline"
                           >
                             {indonesian
-                              ? "Lanjut Rancang UI/UX"
-                              : "Design UI/UX Spec"}
+                              ? "Lihat Specs UI/UX"
+                              : "View UI/UX Specs"}
                             <ArrowRight
                               className="h-3.5 w-3.5"
                               aria-hidden="true"

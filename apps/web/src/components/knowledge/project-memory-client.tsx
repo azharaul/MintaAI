@@ -268,6 +268,8 @@ export function ProjectMemoryClient({
             projectId={projectId}
             targets={["memory"]}
             label="Generate Memory with AI"
+            refreshLabel="Refresh Memory from Specs"
+            hasExistingData={memories.length > 0}
             onCompleted={refreshMemories}
           />
           <button
