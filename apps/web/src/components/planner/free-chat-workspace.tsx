@@ -1336,7 +1336,7 @@ export function FreeChatWorkspace({
                                       title="Edit prompt ini dan generate ulang jawaban AI"
                                     >
                                       <Pencil className="h-3 w-3" />
-                                      Edit & Generate Ulang
+                                      Edit
                                     </button>
                                   ) : null}
                                   <button
