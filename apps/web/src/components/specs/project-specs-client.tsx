@@ -3,12 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
   CheckCircle2,
   Copy,
   Download,
   FileText,
+  Maximize2,
+  Minimize2,
   Plus,
   Search,
   Sparkles,
@@ -128,6 +131,59 @@ export function ProjectSpecsClient({
     "all",
   );
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
+  const [confirmDeleteSpec, setConfirmDeleteSpec] =
+    React.useState<SpecificationDocument | null>(null);
+  const [expandedIds, setExpandedIds] = React.useState<Record<string, boolean>>(
+    {},
+  );
+  const [boxHeights, setBoxHeights] = React.useState<Record<string, number>>(
+    {},
+  );
+
+  React.useEffect(() => {
+    if (!confirmDeleteSpec) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && busyId === null) {
+        setConfirmDeleteSpec(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [confirmDeleteSpec, busyId]);
+
+  function toggleExpandSpec(specId: string) {
+    setExpandedIds((prev) => ({ ...prev, [specId]: !prev[specId] }));
+  }
+
+  function startResizeSpec(
+    specId: string,
+    event: React.PointerEvent<HTMLButtonElement>,
+  ) {
+    event.preventDefault();
+    const startY = event.clientY;
+    const preEl = event.currentTarget.parentElement?.querySelector("pre");
+    const initialHeight =
+      boxHeights[specId] ??
+      (preEl ? preEl.getBoundingClientRect().height : 320);
+
+    setExpandedIds((prev) =>
+      prev[specId] ? { ...prev, [specId]: false } : prev,
+    );
+
+    function onPointerMove(moveEvent: PointerEvent) {
+      const deltaY = moveEvent.clientY - startY;
+      const nextHeight = Math.max(180, Math.min(1600, initialHeight + deltaY));
+      setBoxHeights((prev) => ({ ...prev, [specId]: Math.round(nextHeight) }));
+    }
+
+    function onPointerUp() {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    }
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+  }
 
   const countsByType = React.useMemo(() => {
     const map = new Map<SpecDocType, number>();
@@ -306,7 +362,9 @@ export function ProjectSpecsClient({
     }
   }
 
-  async function handleDelete(specId: string) {
+  async function handleConfirmDelete() {
+    if (!confirmDeleteSpec) return;
+    const specId = confirmDeleteSpec.id;
     setBusyId(specId);
     setError(null);
     try {
@@ -319,6 +377,7 @@ export function ProjectSpecsClient({
         setError(data.message ?? "Failed to delete specification");
         return;
       }
+      setConfirmDeleteSpec(null);
       await refresh();
     } finally {
       setBusyId(null);
@@ -569,6 +628,29 @@ export function ProjectSpecsClient({
                       <Button
                         variant="ghost"
                         size="sm"
+                        onClick={() => toggleExpandSpec(spec.id)}
+                        title={
+                          expandedIds[spec.id]
+                            ? "Perkecil tampilan dokumen"
+                            : "Perbesar dokumen penuh"
+                        }
+                      >
+                        {expandedIds[spec.id] ? (
+                          <Minimize2
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Maximize2
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        )}
+                        {expandedIds[spec.id] ? "Compact" : "Expand"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => handleCopyMarkdown(spec)}
                         title="Copy Markdown"
                       >
@@ -606,7 +688,8 @@ export function ProjectSpecsClient({
                         variant="ghost"
                         size="icon"
                         aria-label={`Delete ${spec.title}`}
-                        onClick={() => handleDelete(spec.id)}
+                        title="Delete specification"
+                        onClick={() => setConfirmDeleteSpec(spec)}
                       >
                         <Trash2
                           className="h-3.5 w-3.5 text-[var(--status-danger)]"
@@ -622,15 +705,115 @@ export function ProjectSpecsClient({
                   ) : null}
                 </CardHeader>
                 <CardContent>
-                  <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-[var(--radius-md)] border border-[var(--surface-0)] bg-[var(--bg-base)] p-3.5 font-mono text-[length:var(--text-xs)] text-[var(--text-primary)]">
-                    {spec.contentMd}
-                  </pre>
+                  <div className="relative">
+                    <pre
+                      style={
+                        expandedIds[spec.id]
+                          ? undefined
+                          : { height: `${boxHeights[spec.id] ?? 320}px` }
+                      }
+                      className={`whitespace-pre-wrap rounded-[var(--radius-md)] border border-[var(--surface-0)] bg-[var(--bg-base)] p-3.5 pb-7 font-mono text-[length:var(--text-xs)] leading-relaxed text-[var(--text-primary)] ${
+                        expandedIds[spec.id]
+                          ? "min-h-[200px]"
+                          : "min-h-[180px] overflow-y-auto"
+                      }`}
+                    >
+                      {spec.contentMd}
+                    </pre>
+                    <button
+                      type="button"
+                      onPointerDown={(e) => startResizeSpec(spec.id, e)}
+                      aria-label={`Tarik untuk mengatur tinggi kotak ${spec.title}`}
+                      title="Tarik ke atas/bawah untuk mengatur tinggi tampilan dokumen"
+                      className="group absolute bottom-1.5 right-1.5 inline-flex h-6 w-6 cursor-ns-resize items-center justify-center rounded-[var(--radius-sm)] border border-[var(--surface-1)] bg-[var(--bg-mantle)]/90 text-[var(--text-subtext)] shadow-xs transition-colors hover:border-[var(--accent-primary)]/60 hover:text-[var(--text-primary)]"
+                    >
+                      <svg
+                        viewBox="0 0 12 12"
+                        className="h-3 w-3"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M10 4L4 10" />
+                        <path d="M10 8L8 10" />
+                      </svg>
+                    </button>
+                  </div>
                 </CardContent>
               </Card>
             ))
           )}
         </div>
       )}
+
+      {confirmDeleteSpec ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-spec-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-crust)]/75 p-4 backdrop-blur-[1px]"
+          onClick={() => {
+            if (busyId === null) setConfirmDeleteSpec(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--status-danger)]/15 text-[var(--status-danger)]">
+                <AlertTriangle className="h-4.5 w-4.5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2
+                  id="delete-spec-dialog-title"
+                  className="text-[length:var(--text-sm)] font-semibold text-[var(--text-primary)]"
+                >
+                  Hapus Dokumen Spesifikasi?
+                </h2>
+                <p className="mt-1 text-[length:var(--text-xs)] text-[var(--text-subtext)]">
+                  Kamu yakin ingin menghapus{" "}
+                  <span className="font-semibold text-[var(--text-primary)]">
+                    {confirmDeleteSpec.title}
+                  </span>{" "}
+                  ({DOC_TYPE_LABELS[confirmDeleteSpec.docType]} v
+                  {confirmDeleteSpec.version} · {confirmDeleteSpec.status}) dari
+                  database MintaAI?
+                </p>
+                <p className="mt-2 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] px-3 py-2 text-[11px] text-[var(--text-subtext)]">
+                  Tindakan ini tidak dapat dibatalkan di database. File Markdown
+                  yang sudah ter-export di folder proyek atau Obsidian Vault
+                  tidak ikut terhapus.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={busyId !== null}
+                onClick={() => setConfirmDeleteSpec(null)}
+              >
+                Batal
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                isLoading={busyId === confirmDeleteSpec.id}
+                onClick={() => void handleConfirmDelete()}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Ya, Hapus Dokumen
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
