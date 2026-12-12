@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Archive,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Download,
   FolderKanban,
@@ -31,6 +33,7 @@ import {
 import { FolderPickerInput } from "@/components/ui/folder-picker-input";
 import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState } from "@/components/ui/state-views";
+import { queuePendingPlannerIdea } from "@/components/planner/planner-session-store";
 
 type FilterStatus = "all" | ProjectStatus;
 
@@ -63,7 +66,10 @@ export function ProjectsClient({
   const [slug, setSlug] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [localWorkspacePath, setLocalWorkspacePath] = React.useState("");
-  const [submitting, setSubmitting] = React.useState(false);
+  const [showAdvancedCreate, setShowAdvancedCreate] = React.useState(false);
+  const [submittingMode, setSubmittingMode] = React.useState<
+    "plan" | "create_only" | null
+  >(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
@@ -113,16 +119,20 @@ export function ProjectsClient({
     setProjects(data.projects);
   }
 
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault();
+  async function createProject(mode: "plan" | "create_only") {
+    if (!name.trim()) {
+      setError("Nama proyek wajib diisi.");
+      return;
+    }
     setError(null);
-    setSubmitting(true);
+    setSubmittingMode(mode);
+    const trimmedDescription = description.trim();
     try {
       const payload: Record<string, unknown> = {
         name: name.trim(),
       };
       if (slug.trim()) payload.slug = slug.trim();
-      if (description.trim()) payload.description = description.trim();
+      if (trimmedDescription) payload.description = trimmedDescription;
       if (localWorkspacePath.trim()) {
         payload.localWorkspacePath = localWorkspacePath.trim();
       }
@@ -142,9 +152,13 @@ export function ProjectsClient({
       setSlug("");
       setDescription("");
       setLocalWorkspacePath("");
+      setShowAdvancedCreate(false);
       setShowCreate(false);
       const createdId = (data as { project?: { id?: string } }).project?.id;
-      if (createdId) {
+      if (mode === "plan" && createdId) {
+        if (trimmedDescription) {
+          queuePendingPlannerIdea(createdId, trimmedDescription);
+        }
         router.push(
           `/planner?projectId=${encodeURIComponent(createdId)}&welcome=1`,
         );
@@ -154,8 +168,13 @@ export function ProjectsClient({
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create project");
     } finally {
-      setSubmitting(false);
+      setSubmittingMode(null);
     }
+  }
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    await createProject("plan");
   }
 
   async function handleArchiveToggle(project: ProjectWithRepositories) {
@@ -301,84 +320,114 @@ export function ProjectsClient({
       {showCreate ? (
         <Card>
           <CardHeader>
-            <CardTitle>Create Project</CardTitle>
+            <CardTitle>Buat Proyek Baru</CardTitle>
             <CardDescription>
-              Projects are stored locally in SQLite. Optional workspace paths
-              are canonically verified on disk.
+              Tulis nama proyek dan ide singkatnya — langsung mulai perencanaan
+              dengan AI Planner dalam 1 langkah, atau buat proyek kosong dulu.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form
-              onSubmit={handleCreate}
-              className="grid grid-cols-1 gap-4 md:grid-cols-2"
-            >
+            <form onSubmit={handleCreate} className="flex flex-col gap-4">
               <label className="flex flex-col gap-1.5">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-                  Project Name *
+                  Nama Proyek *
                 </span>
                 <Input
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. MintaAI Core"
+                  placeholder="mis. Kasir Warung Offline atau MintaAI Core"
                 />
               </label>
 
               <label className="flex flex-col gap-1.5">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-                  Short Slug (optional — auto-generated)
+                  Ide Proyek / Ringkasan Singkat (opsional)
                 </span>
-                <Input
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  placeholder="e.g. mintaai-core"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1.5 md:col-span-2">
-                <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-                  Description
-                </span>
-                <Input
+                <textarea
+                  rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Short summary of what you are building"
+                  placeholder="Ceritakan singkat aplikasi yang ingin dibuat (mis. aplikasi kasir offline untuk warung dengan stok barang dan laporan harian). Jika diisi lalu klik 'Buat & Langsung Rencanakan dengan AI', AI Planner langsung memulai wawancara dari ide ini."
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] px-3 py-2 text-[length:var(--text-xs)] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-overlay)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </label>
 
-              <div className="flex flex-col gap-1.5 md:col-span-2">
+              <div className="flex flex-col gap-1.5">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-                  Local Project Folder (optional)
+                  Folder Proyek Lokal (opsional)
                 </span>
                 <FolderPickerInput
                   value={localWorkspacePath}
                   onChange={setLocalWorkspacePath}
                   title="Select Local Project Folder"
-                  placeholder="Click Browse... to choose a folder on your computer"
+                  placeholder="Klik Browse... untuk memilih folder kode di komputer (bisa diisi nanti)"
                 />
                 <span className="text-[11px] text-[var(--text-overlay)]">
-                  Pick the folder where your code lives (or leave empty to plan
-                  first and link a folder later).
+                  Pilih folder tempat kode proyek berada, atau biarkan kosong
+                  untuk merencanakan dulu dan menghubungkan folder nanti.
                 </span>
               </div>
 
-              <div className="flex items-center justify-end gap-2 md:col-span-2">
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedCreate((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-subtext)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  {showAdvancedCreate ? (
+                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  Opsi lanjutan (Slug kustom)
+                </button>
+                {showAdvancedCreate ? (
+                  <label className="mt-2 flex flex-col gap-1.5">
+                    <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
+                      Short Slug (opsional — otomatis dibuat dari nama proyek)
+                    </span>
+                    <Input
+                      value={slug}
+                      onChange={(e) => setSlug(e.target.value)}
+                      placeholder="mis. kasir-warung-offline"
+                    />
+                  </label>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--surface-0)] pt-3">
                 <Button
+                  type="button"
                   variant="ghost"
                   size="sm"
+                  disabled={submittingMode !== null}
                   onClick={() => setShowCreate(false)}
                 >
-                  Cancel
+                  Batal
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  disabled={submittingMode !== null}
+                  isLoading={submittingMode === "create_only"}
+                  onClick={() => void createProject("create_only")}
+                  title="Simpan proyek ke daftar tanpa langsung membuka AI Planner"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Buat Proyek Saja
                 </Button>
                 <Button
                   type="submit"
                   variant="primary"
                   size="md"
-                  isLoading={submitting}
-                  title="Create project and jump directly to AI Planner"
+                  disabled={submittingMode !== null}
+                  isLoading={submittingMode === "plan"}
+                  title="Buat proyek dan langsung mulai sesi wawancara AI Planner"
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Create &amp; Plan with AI
+                  Buat &amp; Langsung Rencanakan dengan AI
                 </Button>
               </div>
             </form>

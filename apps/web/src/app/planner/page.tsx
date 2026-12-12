@@ -21,6 +21,7 @@ export default async function PlannerPage({
     projectId?: string;
     artifact?: string;
     welcome?: string;
+    tab?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -94,6 +95,7 @@ export default async function PlannerPage({
       initialSpecsByProject={initialSpecsByProject}
       initialProjectId={initialProjectId}
       initialArtifact={initialArtifact}
+      initialTab={params.tab === "chat" ? "chat" : "planner"}
       isWelcomeFlow={params.welcome === "1"}
     />
   );

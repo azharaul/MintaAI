@@ -41,6 +41,7 @@ import {
   type CompletedRoundAnswer,
 } from "./grill-me-question-card";
 import {
+  consumePendingPlannerIdea,
   getPlannerSession,
   resetPlannerSession,
   setLastPlannerProjectId,
@@ -148,6 +149,9 @@ export function PlannerChatWorkspace({
     rollback?: () => void;
   } | null>(null);
   const regenerateAbortRef = React.useRef<AbortController | null>(null);
+  const submitChatRef = React.useRef<(overrideText?: string) => Promise<void>>(
+    async () => {},
+  );
 
   const selectedProject = projects.find((p) => p.id === projectId);
   const isBusy = busyLabel !== null;
@@ -162,6 +166,25 @@ export function PlannerChatWorkspace({
   React.useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [timeline.length, busyLabel, stagedBundle.length]);
+
+  React.useEffect(() => {
+    if (!projectId || isUiUxMode) return;
+    const timer = window.setTimeout(() => {
+      const pendingIdea = consumePendingPlannerIdea(projectId);
+      if (!pendingIdea) return;
+      const snap = getPlannerSession(sessionKey);
+      if (snap.timeline.length > 0 || snap.stagedBundle.length > 0) return;
+      if (providers.length > 0) {
+        void submitChatRef.current(pendingIdea);
+      } else {
+        updatePlannerSession(sessionKey, (prev) => ({
+          ...prev,
+          inputText: pendingIdea,
+        }));
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [projectId, sessionKey, isUiUxMode, providers.length]);
 
   const handleSetStagedBundle: React.Dispatch<
     React.SetStateAction<StagedDraftItem[]>
@@ -809,6 +832,10 @@ export function PlannerChatWorkspace({
       rollbackPromptToComposer,
     );
   }
+
+  React.useEffect(() => {
+    submitChatRef.current = handleSubmitChat;
+  });
 
   async function handleRegenerateSingleFile(targetType: PlannerArtifactType) {
     const targetProjectId = projectId;
