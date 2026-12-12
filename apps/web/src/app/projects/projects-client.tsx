@@ -124,18 +124,22 @@ export function ProjectsClient({
       setError("Project name is required.");
       return;
     }
+    if (!localWorkspacePath.trim()) {
+      setError(
+        "Local project folder is required. Pick an existing folder or create a new one with Browse.",
+      );
+      return;
+    }
     setError(null);
     setSubmittingMode(mode);
     const trimmedDescription = description.trim();
     try {
       const payload: Record<string, unknown> = {
         name: name.trim(),
+        localWorkspacePath: localWorkspacePath.trim(),
       };
       if (slug.trim()) payload.slug = slug.trim();
       if (trimmedDescription) payload.description = trimmedDescription;
-      if (localWorkspacePath.trim()) {
-        payload.localWorkspacePath = localWorkspacePath.trim();
-      }
 
       const res = await fetch("/api/projects", {
         method: "POST",
@@ -322,8 +326,8 @@ export function ProjectsClient({
           <CardHeader>
             <CardTitle>Create New Project</CardTitle>
             <CardDescription>
-              Enter a project name and short idea summary — jump straight into
-              AI Planner in 1 step, or create an empty project first.
+              Enter a project name and choose a local project folder — jump
+              straight into AI Planner in 1 step, or create the project first.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -355,17 +359,19 @@ export function ProjectsClient({
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-                  Local Project Folder (optional)
+                  Local Project Folder *
                 </span>
                 <FolderPickerInput
+                  required
                   value={localWorkspacePath}
                   onChange={setLocalWorkspacePath}
                   title="Select Local Project Folder"
-                  placeholder="Click Browse to pick a local source folder (can be linked later)"
+                  placeholder="Click Browse to pick or create a local project folder"
                 />
                 <span className="text-[11px] text-[var(--text-overlay)]">
-                  Pick the folder where your source code lives, or leave it
-                  blank to plan first and connect a folder later.
+                  Pick the folder where your project files live (or click Browse
+                  → New Folder to create one). Generated specs, Obsidian Vault
+                  notes, and AGENTS.md will export here automatically.
                 </span>
               </div>
 
