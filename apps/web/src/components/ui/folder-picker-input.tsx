@@ -123,7 +123,7 @@ export function FolderPickerInput({
     if (!browseData?.currentPath) return;
     const trimmed = newFolderName.trim();
     if (!trimmed) {
-      setBrowseError("Nama folder tidak boleh kosong.");
+      setBrowseError("Folder name cannot be empty.");
       return;
     }
     setCreatingFolder(true);
@@ -142,7 +142,7 @@ export function FolderPickerInput({
         message?: string;
       };
       if (!res.ok) {
-        setBrowseError(data.message ?? "Gagal membuat folder baru.");
+        setBrowseError(data.message ?? "Failed to create new folder.");
         return;
       }
       setShowNewFolder(false);
@@ -150,7 +150,7 @@ export function FolderPickerInput({
       await loadDirectory(data.createdPath ?? browseData.currentPath);
     } catch (err) {
       setBrowseError(
-        err instanceof Error ? err.message : "Gagal membuat folder baru.",
+        err instanceof Error ? err.message : "Failed to create new folder.",
       );
     } finally {
       setCreatingFolder(false);
@@ -168,7 +168,7 @@ export function FolderPickerInput({
   async function handleConfirmRename(targetPath: string) {
     const trimmed = renameValue.trim();
     if (!trimmed) {
-      setBrowseError("Nama folder baru tidak boleh kosong.");
+      setBrowseError("New folder name cannot be empty.");
       return;
     }
     setRenamingBusy(true);
@@ -187,7 +187,7 @@ export function FolderPickerInput({
         message?: string;
       };
       if (!res.ok) {
-        setBrowseError(data.message ?? "Gagal mengganti nama folder.");
+        setBrowseError(data.message ?? "Failed to rename folder.");
         return;
       }
       if (
@@ -203,7 +203,7 @@ export function FolderPickerInput({
       }
     } catch (err) {
       setBrowseError(
-        err instanceof Error ? err.message : "Gagal mengganti nama folder.",
+        err instanceof Error ? err.message : "Failed to rename folder.",
       );
     } finally {
       setRenamingBusy(false);
@@ -248,7 +248,7 @@ export function FolderPickerInput({
         return;
       }
       if (!res.ok) {
-        setBrowseError(data.message ?? "Gagal menghapus folder.");
+        setBrowseError(data.message ?? "Failed to delete folder.");
         return;
       }
       if (value.trim().toLowerCase() === pendingDelete.path.toLowerCase()) {
@@ -260,7 +260,7 @@ export function FolderPickerInput({
       }
     } catch (err) {
       setBrowseError(
-        err instanceof Error ? err.message : "Gagal menghapus folder.",
+        err instanceof Error ? err.message : "Failed to delete folder.",
       );
     } finally {
       setDeletingBusy(false);
@@ -292,7 +292,7 @@ export function FolderPickerInput({
           variant="secondary"
           size="md"
           onClick={handleOpenInAppBrowser}
-          title="Pilih atau kelola folder dari perangkat ini"
+          title="Browse or manage folders on this device"
           aria-label="Browse folders"
           className="shrink-0 px-2.5"
         >
@@ -314,8 +314,8 @@ export function FolderPickerInput({
                   {title}
                 </h2>
                 <p className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                  Pilih folder, buat folder baru, atau ganti nama/hapus folder
-                  langsung di sini.
+                  Browse folders, create a new folder, or rename and delete
+                  folders directly here.
                 </p>
               </div>
               <Button
@@ -357,7 +357,7 @@ export function FolderPickerInput({
                       void loadDirectory(browseData.parentPath);
                     }
                   }}
-                  title="Naik satu tingkat folder"
+                  title="Go up one folder level"
                 >
                   <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                   Up
@@ -378,7 +378,7 @@ export function FolderPickerInput({
                       handleOpenNewFolder();
                     }
                   }}
-                  title="Buat folder baru di dalam direktori saat ini"
+                  title="Create a new folder inside the current directory"
                 >
                   <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
                   New Folder
@@ -405,7 +405,7 @@ export function FolderPickerInput({
                         setNewFolderName("");
                       }
                     }}
-                    placeholder="Nama folder baru (mis. my-project)..."
+                    placeholder="New folder name (e.g. my-project)..."
                     aria-label="New folder name"
                     className="h-8 flex-1 text-[length:var(--text-xs)]"
                     disabled={creatingFolder}
@@ -417,7 +417,7 @@ export function FolderPickerInput({
                     isLoading={creatingFolder}
                     onClick={() => void handleCreateFolder()}
                   >
-                    Buat
+                    Create
                   </Button>
                   <Button
                     type="button"
@@ -429,7 +429,7 @@ export function FolderPickerInput({
                       setNewFolderName("");
                     }}
                   >
-                    Batal
+                    Cancel
                   </Button>
                 </div>
               ) : null}
@@ -455,7 +455,7 @@ export function FolderPickerInput({
               {pendingDelete ? (
                 <div
                   role="alertdialog"
-                  aria-label={`Konfirmasi hapus folder ${pendingDelete.name}`}
+                  aria-label={`Confirm delete folder ${pendingDelete.name}`}
                   className="mx-2 my-2 rounded-[var(--radius-md)] border border-[var(--status-danger)]/60 bg-[var(--bg-base)] p-3"
                 >
                   <div className="flex items-start gap-2.5">
@@ -466,16 +466,16 @@ export function FolderPickerInput({
                     <div className="min-w-0 flex-1">
                       <p className="text-[length:var(--text-xs)] font-semibold text-[var(--text-primary)]">
                         {pendingDelete.nonEmptyItemCount !== null
-                          ? `Folder "${pendingDelete.name}" tidak kosong (${pendingDelete.nonEmptyItemCount} item di dalamnya)!`
-                          : `Hapus folder "${pendingDelete.name}" dari disk?`}
+                          ? `Folder "${pendingDelete.name}" is not empty (${pendingDelete.nonEmptyItemCount} ${pendingDelete.nonEmptyItemCount === 1 ? "item" : "items"} inside)!`
+                          : `Delete folder "${pendingDelete.name}" from disk?`}
                       </p>
                       <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-subtext)]">
                         {pendingDelete.path}
                       </p>
                       {pendingDelete.nonEmptyItemCount !== null ? (
                         <p className="mt-1 text-[11px] text-[var(--status-danger)]">
-                          Semua file dan subfolder di dalam folder ini akan
-                          dihapus permanen dan tidak bisa dikembalikan.
+                          All files and subfolders inside this folder will be
+                          permanently deleted and cannot be recovered.
                         </p>
                       ) : null}
                       <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -492,8 +492,8 @@ export function FolderPickerInput({
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           {pendingDelete.nonEmptyItemCount !== null
-                            ? "Hapus Permanen Beserta Isinya"
-                            : "Hapus Folder"}
+                            ? "Delete Permanently with Contents"
+                            : "Delete Folder"}
                         </Button>
                         <Button
                           type="button"
@@ -502,7 +502,7 @@ export function FolderPickerInput({
                           disabled={deletingBusy}
                           onClick={() => setPendingDelete(null)}
                         >
-                          Batal
+                          Cancel
                         </Button>
                       </div>
                     </div>
@@ -520,8 +520,8 @@ export function FolderPickerInput({
                 </div>
               ) : visibleDirs.length === 0 ? (
                 <p className="py-8 text-center text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                  No subfolders found here. Klik &ldquo;New Folder&rdquo; untuk
-                  membuat folder baru atau pilih folder saat ini di bawah.
+                  No subfolders found here. Click &ldquo;New Folder&rdquo; to
+                  create one or select the current folder below.
                 </p>
               ) : (
                 <ul className="space-y-0.5">
@@ -562,7 +562,7 @@ export function FolderPickerInput({
                               size="sm"
                               isLoading={renamingBusy}
                               onClick={() => void handleConfirmRename(dir.path)}
-                              title="Simpan nama baru"
+                              title="Save new name"
                             >
                               <Check
                                 className="h-3.5 w-3.5"
@@ -578,7 +578,7 @@ export function FolderPickerInput({
                                 setRenamingPath(null);
                                 setRenameValue("");
                               }}
-                              title="Batal ganti nama"
+                              title="Cancel rename"
                             >
                               <X className="h-3.5 w-3.5" aria-hidden="true" />
                             </Button>
@@ -604,7 +604,7 @@ export function FolderPickerInput({
                                   startRename(dir);
                                 }}
                                 aria-label={`Rename folder ${dir.name}`}
-                                title="Ganti nama folder"
+                                title="Rename folder"
                                 className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]"
                               >
                                 <Pencil
@@ -619,7 +619,7 @@ export function FolderPickerInput({
                                   requestDelete(dir);
                                 }}
                                 aria-label={`Delete folder ${dir.name}`}
-                                title="Hapus folder"
+                                title="Delete folder"
                                 className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-subtext)] hover:bg-[var(--status-danger)]/15 hover:text-[var(--status-danger)]"
                               >
                                 <Trash2

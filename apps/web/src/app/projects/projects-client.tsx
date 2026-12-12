@@ -121,7 +121,7 @@ export function ProjectsClient({
 
   async function createProject(mode: "plan" | "create_only") {
     if (!name.trim()) {
-      setError("Nama proyek wajib diisi.");
+      setError("Project name is required.");
       return;
     }
     setError(null);
@@ -320,52 +320,52 @@ export function ProjectsClient({
       {showCreate ? (
         <Card>
           <CardHeader>
-            <CardTitle>Buat Proyek Baru</CardTitle>
+            <CardTitle>Create New Project</CardTitle>
             <CardDescription>
-              Tulis nama proyek dan ide singkatnya — langsung mulai perencanaan
-              dengan AI Planner dalam 1 langkah, atau buat proyek kosong dulu.
+              Enter a project name and short idea summary — jump straight into
+              AI Planner in 1 step, or create an empty project first.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleCreate} className="flex flex-col gap-4">
               <label className="flex flex-col gap-1.5">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-                  Nama Proyek *
+                  Project Name *
                 </span>
                 <Input
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="mis. Kasir Warung Offline atau MintaAI Core"
+                  placeholder="e.g. Offline POS App or MintaAI Core"
                 />
               </label>
 
               <label className="flex flex-col gap-1.5">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-                  Ide Proyek / Ringkasan Singkat (opsional)
+                  Project Idea / Brief Summary (optional)
                 </span>
                 <textarea
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Ceritakan singkat aplikasi yang ingin dibuat (mis. aplikasi kasir offline untuk warung dengan stok barang dan laporan harian). Jika diisi lalu klik 'Buat & Langsung Rencanakan dengan AI', AI Planner langsung memulai wawancara dari ide ini."
+                  placeholder="Briefly describe the app you want to build (e.g. an offline Android alarm clock requiring math problems to dismiss). If filled in and you click 'Create & Plan with AI', AI Planner starts the discovery interview right away."
                   className="w-full rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] px-3 py-2 text-[length:var(--text-xs)] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-overlay)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </label>
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-                  Folder Proyek Lokal (opsional)
+                  Local Project Folder (optional)
                 </span>
                 <FolderPickerInput
                   value={localWorkspacePath}
                   onChange={setLocalWorkspacePath}
                   title="Select Local Project Folder"
-                  placeholder="Klik Browse... untuk memilih folder kode di komputer (bisa diisi nanti)"
+                  placeholder="Click Browse to pick a local source folder (can be linked later)"
                 />
                 <span className="text-[11px] text-[var(--text-overlay)]">
-                  Pilih folder tempat kode proyek berada, atau biarkan kosong
-                  untuk merencanakan dulu dan menghubungkan folder nanti.
+                  Pick the folder where your source code lives, or leave it
+                  blank to plan first and connect a folder later.
                 </span>
               </div>
 
@@ -380,17 +380,17 @@ export function ProjectsClient({
                   ) : (
                     <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
-                  Opsi lanjutan (Slug kustom)
+                  Advanced options (Custom slug)
                 </button>
                 {showAdvancedCreate ? (
                   <label className="mt-2 flex flex-col gap-1.5">
                     <span className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-                      Short Slug (opsional — otomatis dibuat dari nama proyek)
+                      Short Slug (optional — auto-generated from project name)
                     </span>
                     <Input
                       value={slug}
                       onChange={(e) => setSlug(e.target.value)}
-                      placeholder="mis. kasir-warung-offline"
+                      placeholder="e.g. offline-pos-app"
                     />
                   </label>
                 ) : null}
@@ -404,7 +404,7 @@ export function ProjectsClient({
                   disabled={submittingMode !== null}
                   onClick={() => setShowCreate(false)}
                 >
-                  Batal
+                  Cancel
                 </Button>
                 <Button
                   type="button"
@@ -413,10 +413,10 @@ export function ProjectsClient({
                   disabled={submittingMode !== null}
                   isLoading={submittingMode === "create_only"}
                   onClick={() => void createProject("create_only")}
-                  title="Simpan proyek ke daftar tanpa langsung membuka AI Planner"
+                  title="Save the project to the list without opening AI Planner"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  Buat Proyek Saja
+                  Create Project Only
                 </Button>
                 <Button
                   type="submit"
@@ -424,10 +424,10 @@ export function ProjectsClient({
                   size="md"
                   disabled={submittingMode !== null}
                   isLoading={submittingMode === "plan"}
-                  title="Buat proyek dan langsung mulai sesi wawancara AI Planner"
+                  title="Create the project and immediately start an AI Planner session"
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Buat &amp; Langsung Rencanakan dengan AI
+                  Create &amp; Plan with AI
                 </Button>
               </div>
             </form>

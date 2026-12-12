@@ -43,39 +43,39 @@ const MODE_LABELS: Record<ChatMode, string> = {
 
 const MODE_STARTERS: Record<ChatMode, string[]> = {
   brainstorm: [
-    "Bandingkan 3 opsi fitur utama untuk MVP beserta kelebihan dan risikonya.",
-    "Apa celah atau risiko terbesar dari ide ini jika dipakai pengguna nyata?",
-    "Bantu pecah fitur yang wajib di versi 1 vs yang sebaiknya ditunda.",
+    "Compare 3 core MVP feature options with their pros and risks.",
+    "What are the biggest gaps or risks if real users adopt this idea?",
+    "Help split must-have v1 features from what should wait for later.",
   ],
   plan: [
-    "Susun urutan milestone paling realistis dari setup sampai rilis pertama.",
-    "Apa acceptance criteria minimum agar fitur inti siap diuji?",
-    "Identifikasi dependensi teknis yang harus diselesaikan paling awal.",
+    "Draft a realistic milestone sequence from initial setup to first release.",
+    "What minimum acceptance criteria make the core feature ready to test?",
+    "Identify technical dependencies that must be resolved first.",
   ],
   requirements: [
-    "Bantu ubah fitur ini menjadi daftar functional & non-functional requirements.",
-    "Edge case apa saja yang sering terlewat untuk alur ini?",
-    "Susun skenario uji utama (happy path & error path) untuk modul ini.",
+    "Turn this feature idea into functional and non-functional requirements.",
+    "Which edge cases are commonly missed for this workflow?",
+    "Outline the main happy-path and error-path test scenarios for this module.",
   ],
   architecture: [
-    "Bandingkan pilihan arsitektur & struktur folder yang paling maintainable.",
-    "Bagaimana desain skema data dan alur state agar tetap sederhana?",
-    "Apa potensi bottleneck performa atau keamanan yang perlu dimitigasi?",
+    "Compare the most maintainable architecture and folder structure options.",
+    "How should we design the data schema and state flow to keep things simple?",
+    "What performance bottlenecks or security risks should we mitigate early?",
   ],
   research: [
-    "Bandingkan beberapa library/pendekatan populer untuk kebutuhan ini.",
-    "Apa trade-off antara solusi paling ringan vs yang paling fleksibel?",
-    "Ringkas praktik terbaik terbaru untuk kasus penggunaan ini.",
+    "Compare popular libraries and approaches for this requirement.",
+    "What are the trade-offs between the lightest solution and the most flexible one?",
+    "Summarize current best practices for this use case.",
   ],
   review: [
-    "Review rencana ini secara kritis — bagian mana yang masih ambigu?",
-    "Cari potensi bug, race condition, atau celah keamanan dari desain ini.",
-    "Mana bagian yang over-engineered dan bisa disederhanakan?",
+    "Critically review this plan — which parts are still ambiguous?",
+    "Look for potential bugs, race conditions, or security gaps in this design.",
+    "Which parts look over-engineered and could be simplified?",
   ],
   general: [
-    "Bantu diskusikan pendekatan terbaik untuk masalah yang sedang saya hadapi.",
-    "Jelaskan konsep ini dengan contoh konkret yang mudah dipraktikkan.",
-    "Bantu review keputusan teknis ini sebelum saya mulai coding.",
+    "Help me think through the best approach for this problem.",
+    "Explain this concept with a concrete, practical example.",
+    "Help me review this technical decision before I start coding.",
   ],
 };
 
@@ -370,11 +370,11 @@ export function FreeChatWorkspace({
       });
       const data = await res.json();
       if (!res.ok) {
-        setChatError(data.message ?? "Gagal membuat thread baru");
+        setChatError(data.message ?? "Failed to create new thread");
         return;
       }
       if (!data?.thread) {
-        setChatError("Respons tidak valid saat membuat thread");
+        setChatError("Invalid response while creating thread");
         return;
       }
       onThreadsChange((prev) => [data.thread, ...prev]);
@@ -387,7 +387,7 @@ export function FreeChatWorkspace({
       setTimeout(() => composerRef.current?.focus(), 50);
     } catch (err) {
       setChatError(
-        err instanceof Error ? err.message : "Gagal membuat thread baru",
+        err instanceof Error ? err.message : "Failed to create new thread",
       );
     } finally {
       setCreatingThread(false);
@@ -406,7 +406,7 @@ export function FreeChatWorkspace({
       });
       const data = await res.json();
       if (!res.ok) {
-        setChatError(data.message ?? "Gagal memperbarui status arsip thread");
+        setChatError(data.message ?? "Failed to update thread archive status");
         return;
       }
       const updatedThread: ChatThread = data.thread ?? {
@@ -439,7 +439,7 @@ export function FreeChatWorkspace({
       setChatError(
         err instanceof Error
           ? err.message
-          : "Gagal memperbarui status arsip thread",
+          : "Failed to update thread archive status",
       );
     } finally {
       setMutatingThreadId(null);
@@ -455,7 +455,7 @@ export function FreeChatWorkspace({
       });
       const data = await res.json();
       if (!res.ok) {
-        setChatError(data.message ?? "Gagal menghapus thread");
+        setChatError(data.message ?? "Failed to delete thread");
         return;
       }
       const remaining = threads.filter((t) => t.id !== threadId);
@@ -467,7 +467,7 @@ export function FreeChatWorkspace({
       }
     } catch (err) {
       setChatError(
-        err instanceof Error ? err.message : "Gagal menghapus thread",
+        err instanceof Error ? err.message : "Failed to delete thread",
       );
     } finally {
       setMutatingThreadId(null);
@@ -487,7 +487,7 @@ export function FreeChatWorkspace({
       });
       const data = await res.json();
       if (!res.ok) {
-        setChatError(data.message ?? "Gagal mengganti judul thread");
+        setChatError(data.message ?? "Failed to rename thread");
         return;
       }
       if (data?.thread) {
@@ -500,7 +500,7 @@ export function FreeChatWorkspace({
       setRenameDraft("");
     } catch (err) {
       setChatError(
-        err instanceof Error ? err.message : "Gagal mengganti judul thread",
+        err instanceof Error ? err.message : "Failed to rename thread",
       );
     } finally {
       setMutatingThreadId(null);
@@ -532,7 +532,7 @@ export function FreeChatWorkspace({
       });
       const data = await res.json();
       if (!res.ok) {
-        setChatError(data.message ?? "Gagal mengirim pesan");
+        setChatError(data.message ?? "Failed to send message");
         return;
       }
       const payload = (
@@ -581,7 +581,9 @@ export function FreeChatWorkspace({
         }
       }
     } catch (err) {
-      setChatError(err instanceof Error ? err.message : "Gagal mengirim pesan");
+      setChatError(
+        err instanceof Error ? err.message : "Failed to send message",
+      );
     } finally {
       setSendingChat(false);
     }
@@ -615,7 +617,7 @@ export function FreeChatWorkspace({
       );
       const data = await res.json();
       if (!res.ok) {
-        setChatError(data.message ?? "Gagal mengedit & generate ulang jawaban");
+        setChatError(data.message ?? "Failed to edit and regenerate reply");
         return;
       }
       if (Array.isArray(data?.messages)) {
@@ -638,7 +640,7 @@ export function FreeChatWorkspace({
       setChatError(
         err instanceof Error
           ? err.message
-          : "Gagal mengedit & generate ulang jawaban",
+          : "Failed to edit and regenerate reply",
       );
     } finally {
       setRegeneratingMessageId(null);
@@ -705,10 +707,11 @@ export function FreeChatWorkspace({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] px-4 py-2">
         <p className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
           <span className="font-medium text-[var(--text-primary)]">
-            Diskusi Bebas:
+            Free Chat:
           </span>{" "}
-          Brainstorm, riset, atau review ide tanpa mengubah dokumen spesifikasi.
-          Prompt yang sudah dikirim bisa diedit kapan saja untuk generate ulang.
+          Brainstorm, research, or review ideas without changing your
+          specification documents. You can edit any sent prompt at any time to
+          regenerate the reply.
         </p>
         <Button
           type="button"
@@ -717,7 +720,7 @@ export function FreeChatWorkspace({
           onClick={onBackToPlanner}
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Kembali ke AI Planner
+          Back to AI Planner
         </Button>
       </div>
 
@@ -735,8 +738,8 @@ export function FreeChatWorkspace({
                 </h2>
                 <p className="truncate text-[11px] text-[var(--text-subtext)]">
                   {selectedProjectName
-                    ? `Proyek aktif: ${selectedProjectName}`
-                    : "Tersimpan lokal (SQLite)"}
+                    ? `Active project: ${selectedProjectName}`
+                    : "Stored locally (SQLite)"}
                 </p>
               </div>
               <div className="flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] p-0.5">
@@ -749,7 +752,7 @@ export function FreeChatWorkspace({
                       : "text-[var(--text-subtext)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  Aktif ({activeCount})
+                  Active ({activeCount})
                 </button>
                 <button
                   type="button"
@@ -760,7 +763,7 @@ export function FreeChatWorkspace({
                       : "text-[var(--text-subtext)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  Arsip ({archivedCount})
+                  Archived ({archivedCount})
                 </button>
               </div>
             </div>
@@ -776,7 +779,7 @@ export function FreeChatWorkspace({
                       : "text-[var(--text-subtext)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  Proyek ini ({projectThreadCount})
+                  This project ({projectThreadCount})
                 </button>
                 <button
                   type="button"
@@ -787,7 +790,7 @@ export function FreeChatWorkspace({
                       : "text-[var(--text-subtext)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  Semua ({threads.length})
+                  All ({threads.length})
                 </button>
               </div>
             ) : null}
@@ -795,7 +798,7 @@ export function FreeChatWorkspace({
             {/* New thread bar */}
             <div className="flex gap-1.5">
               <select
-                aria-label="Mode diskusi"
+                aria-label="Discussion mode"
                 value={chatMode}
                 onChange={(e) => setChatMode(e.target.value as ChatMode)}
                 className="h-8 flex-1 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] px-2 text-[length:var(--text-xs)] text-[var(--text-primary)]"
@@ -815,7 +818,7 @@ export function FreeChatWorkspace({
                 onClick={handleCreateThread}
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Baru
+                New
               </Button>
             </div>
 
@@ -829,7 +832,7 @@ export function FreeChatWorkspace({
                   type="text"
                   value={threadSearch}
                   onChange={(e) => setThreadSearch(e.target.value)}
-                  placeholder="Cari thread..."
+                  placeholder="Search threads..."
                   className="w-full rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] py-1.5 pl-8 pr-2.5 text-[length:var(--text-xs)] text-[var(--text-primary)] placeholder:text-[var(--text-overlay)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </div>
@@ -846,15 +849,15 @@ export function FreeChatWorkspace({
                 />
                 <p className="text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
                   {threadSearch.trim()
-                    ? `Tidak ada thread cocok "${threadSearch.trim()}"`
+                    ? `No threads match "${threadSearch.trim()}"`
                     : statusFilter === "archived"
-                      ? "Belum ada thread yang diarsipkan"
-                      : "Belum ada thread aktif"}
+                      ? "No archived threads yet"
+                      : "No active threads yet"}
                 </p>
                 {statusFilter === "active" && !threadSearch.trim() ? (
                   <p className="text-[11px] text-[var(--text-overlay)]">
-                    Pilih mode lalu klik <strong>+ Baru</strong> untuk mulai
-                    diskusi.
+                    Pick a mode and click <strong>+ New</strong> to start a
+                    discussion.
                   </p>
                 ) : null}
               </div>
@@ -897,7 +900,7 @@ export function FreeChatWorkspace({
                                 setRenameDraft("");
                               }
                             }}
-                            placeholder="Judul percakapan..."
+                            placeholder="Thread title..."
                             className="h-7 w-full rounded-[var(--radius-md)] border border-[var(--accent-primary)] bg-[var(--bg-base)] px-2 text-[length:var(--text-xs)] text-[var(--text-primary)] focus:outline-none"
                           />
                           <div className="flex items-center justify-end gap-1">
@@ -910,14 +913,14 @@ export function FreeChatWorkspace({
                               }}
                               className="rounded px-2 py-0.5 text-[11px] text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]"
                             >
-                              Batal
+                              Cancel
                             </button>
                             <button
                               type="submit"
                               disabled={!renameDraft.trim() || isMutating}
                               className="rounded bg-[var(--accent-primary)] px-2 py-0.5 text-[11px] font-medium text-[var(--bg-crust)] hover:opacity-90 disabled:opacity-50"
                             >
-                              {isMutating ? "..." : "Simpan"}
+                              {isMutating ? "..." : "Save"}
                             </button>
                           </div>
                         </form>
@@ -942,7 +945,7 @@ export function FreeChatWorkspace({
                                 {MODE_LABELS[t.mode] ?? t.mode}
                               </Badge>
                               {isArchived ? (
-                                <Badge variant="warning">Arsip</Badge>
+                                <Badge variant="warning">Archived</Badge>
                               ) : null}
                               {threadScope === "all" &&
                               t.projectId &&
@@ -960,8 +963,8 @@ export function FreeChatWorkspace({
                             disabled={isMutating}
                             aria-haspopup="menu"
                             aria-expanded={isMenuOpen}
-                            aria-label={`Menu opsi untuk ${t.title}`}
-                            title="Opsi percakapan"
+                            aria-label={`Options for ${t.title}`}
+                            title="Thread options"
                             onClick={(e) => openThreadMenu(e, t.id, "sidebar")}
                             className={`shrink-0 rounded p-1 text-[var(--text-subtext)] transition-opacity hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)] disabled:opacity-50 ${
                               isSelected || isMenuOpen || isConfirmingDelete
@@ -977,7 +980,7 @@ export function FreeChatWorkspace({
                       {isConfirmingDelete ? (
                         <div className="flex items-center justify-between gap-2 border-t border-[var(--status-error)]/30 bg-[var(--status-error)]/10 px-2.5 py-1.5">
                           <span className="text-[11px] font-medium text-[var(--status-error)]">
-                            Hapus permanen?
+                            Delete permanently?
                           </span>
                           <div className="flex items-center gap-1">
                             <button
@@ -986,7 +989,7 @@ export function FreeChatWorkspace({
                               onClick={() => setConfirmDeleteThreadId(null)}
                               className="rounded px-2 py-0.5 text-[11px] text-[var(--text-subtext)] hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]"
                             >
-                              Batal
+                              Cancel
                             </button>
                             <button
                               type="button"
@@ -994,7 +997,7 @@ export function FreeChatWorkspace({
                               onClick={() => void handleDeleteThread(t.id)}
                               className="rounded bg-[var(--status-error)] px-2 py-0.5 text-[11px] font-medium text-[var(--bg-crust)] hover:opacity-90 disabled:opacity-50"
                             >
-                              {isMutating ? "..." : "Hapus"}
+                              {isMutating ? "..." : "Delete"}
                             </button>
                           </div>
                         </div>
@@ -1016,12 +1019,12 @@ export function FreeChatWorkspace({
               </div>
               <div className="max-w-sm">
                 <p className="text-[length:var(--text-sm)] font-semibold text-[var(--text-primary)]">
-                  Pilih atau buat thread diskusi
+                  Select or create a chat thread
                 </p>
                 <p className="mt-1 text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                  Mulai percakapan baru untuk eksplorasi ide, perbandingan
-                  teknis, atau review tanpa mengganggu dokumen spesifikasi
-                  proyek.
+                  Start a new conversation to explore ideas, compare technical
+                  trade-offs, or review plans without affecting your project
+                  specs.
                 </p>
               </div>
               <Button
@@ -1031,7 +1034,7 @@ export function FreeChatWorkspace({
                 onClick={handleCreateThread}
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Buat Thread Baru
+                New Thread
               </Button>
             </div>
           ) : (
@@ -1066,7 +1069,7 @@ export function FreeChatWorkspace({
                         disabled={!renameDraft.trim()}
                         isLoading={mutatingThreadId === activeThread.id}
                       >
-                        Simpan
+                        Save
                       </Button>
                       <Button
                         type="button"
@@ -1090,7 +1093,7 @@ export function FreeChatWorkspace({
                         {MODE_LABELS[activeThread.mode] ?? activeThread.mode}
                       </Badge>
                       {activeThread.archivedAt ? (
-                        <Badge variant="warning">Diarsipkan</Badge>
+                        <Badge variant="warning">Archived</Badge>
                       ) : null}
                     </>
                   )}
@@ -1103,7 +1106,7 @@ export function FreeChatWorkspace({
                         variant="ghost"
                         size="sm"
                         onClick={handleCopyTranscript}
-                        title="Salin seluruh percakapan sebagai Markdown"
+                        title="Copy full conversation as Markdown"
                       >
                         {copiedTranscript ? (
                           <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
@@ -1111,14 +1114,14 @@ export function FreeChatWorkspace({
                           <Copy className="h-3.5 w-3.5" />
                         )}
                         <span className="hidden sm:inline">
-                          {copiedTranscript ? "Tersalin" : "Copy MD"}
+                          {copiedTranscript ? "Copied" : "Copy MD"}
                         </span>
                       </Button>
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={handleDownloadTranscript}
-                        title="Unduh transkrip .md"
+                        title="Download .md transcript"
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span className="hidden sm:inline">Export</span>
@@ -1134,8 +1137,8 @@ export function FreeChatWorkspace({
                       threadMenu?.threadId === activeThread.id &&
                       threadMenu.surface === "header"
                     }
-                    aria-label="Opsi percakapan"
-                    title="Opsi percakapan (Ganti judul, Arsipkan, Hapus)"
+                    aria-label="Thread options"
+                    title="Thread options (Rename, Archive, Delete)"
                     onClick={(e) =>
                       openThreadMenu(e, activeThread.id, "header")
                     }
@@ -1149,8 +1152,8 @@ export function FreeChatWorkspace({
               {confirmDeleteThreadId === activeThread.id ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--status-error)]/30 bg-[var(--status-error)]/10 px-4 py-2 sm:px-5">
                   <span className="text-[length:var(--text-xs)] font-medium text-[var(--status-error)]">
-                    Hapus permanen thread &ldquo;{activeThread.title}&rdquo;
-                    beserta seluruh riwayat pesannya?
+                    Permanently delete thread &ldquo;{activeThread.title}&rdquo;
+                    and all of its messages?
                   </span>
                   <div className="flex items-center gap-1.5">
                     <Button
@@ -1160,7 +1163,7 @@ export function FreeChatWorkspace({
                       disabled={mutatingThreadId === activeThread.id}
                       onClick={() => setConfirmDeleteThreadId(null)}
                     >
-                      Batal
+                      Cancel
                     </Button>
                     <Button
                       type="button"
@@ -1169,7 +1172,7 @@ export function FreeChatWorkspace({
                       isLoading={mutatingThreadId === activeThread.id}
                       onClick={() => void handleDeleteThread(activeThread.id)}
                     >
-                      Hapus Permanen
+                      Delete Permanently
                     </Button>
                   </div>
                 </div>
@@ -1180,7 +1183,7 @@ export function FreeChatWorkspace({
                 {loadingMessages ? (
                   <div className="flex h-full items-center justify-center gap-2 text-[length:var(--text-xs)] text-[var(--text-subtext)]">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Memuat percakapan...
+                    Loading conversation...
                   </div>
                 ) : messages.length === 0 ? (
                   <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center gap-4 py-6 text-center">
@@ -1189,12 +1192,12 @@ export function FreeChatWorkspace({
                     </div>
                     <div>
                       <p className="text-[length:var(--text-sm)] font-semibold text-[var(--text-primary)]">
-                        Mulai diskusi ({MODE_LABELS[activeThread.mode]})
+                        Start a discussion ({MODE_LABELS[activeThread.mode]})
                       </p>
                       <p className="mt-1 text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                        Tulis pertanyaan panjang atau pendek di bawah. Kamu
-                        selalu bisa mengedit prompt yang sudah dikirim dan
-                        generate ulang jawabannya.
+                        Ask a quick question or write a detailed prompt below.
+                        You can always edit a sent prompt to regenerate the
+                        response.
                       </p>
                     </div>
                     {!activeThread.archivedAt ? (
@@ -1243,7 +1246,7 @@ export function FreeChatWorkspace({
                               <div className="w-full rounded-2xl border border-[var(--accent-primary)] bg-[var(--bg-mantle)] p-3.5 shadow-sm">
                                 <div className="mb-2 flex items-center justify-between gap-2">
                                   <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--accent-primary)]">
-                                    Edit Prompt & Generate Ulang
+                                    Edit Prompt & Regenerate
                                   </span>
                                   <button
                                     type="button"
@@ -1284,8 +1287,8 @@ export function FreeChatWorkspace({
                                 <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                                   <span className="text-[11px] text-[var(--text-subtext)]">
                                     {hasSubsequentMessages
-                                      ? "Balasan setelah pesan ini akan diganti dengan hasil generate baru."
-                                      : "Ctrl+Enter untuk simpan & generate ulang."}
+                                      ? "Replies after this message will be replaced with a new response."
+                                      : "Press Ctrl+Enter to save & regenerate."}
                                   </span>
                                   <div className="flex items-center gap-1.5">
                                     <Button
@@ -1298,7 +1301,7 @@ export function FreeChatWorkspace({
                                         setEditDraft("");
                                       }}
                                     >
-                                      Batal
+                                      Cancel
                                     </Button>
                                     <Button
                                       type="button"
@@ -1314,7 +1317,7 @@ export function FreeChatWorkspace({
                                       }
                                     >
                                       <RotateCcw className="h-3.5 w-3.5" />
-                                      Simpan & Generate Ulang
+                                      Save & Regenerate
                                     </Button>
                                   </div>
                                 </div>
@@ -1333,7 +1336,7 @@ export function FreeChatWorkspace({
                                       disabled={isBusy}
                                       onClick={() => startEditingMessage(m)}
                                       className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)] disabled:opacity-40"
-                                      title="Edit prompt ini dan generate ulang jawaban AI"
+                                      title="Edit this prompt and regenerate the AI response"
                                     >
                                       <Pencil className="h-3 w-3" />
                                       Edit
@@ -1343,7 +1346,7 @@ export function FreeChatWorkspace({
                                     type="button"
                                     onClick={() => void handleCopyMessage(m)}
                                     className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]"
-                                    title="Salin pesan"
+                                    title="Copy message"
                                   >
                                     {copiedMessageId === m.id ? (
                                       <Check className="h-3 w-3 text-[var(--status-success)]" />
@@ -1385,7 +1388,7 @@ export function FreeChatWorkspace({
                                     )
                                   }
                                   className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)] disabled:opacity-40"
-                                  title="Generate ulang jawaban dari prompt terakhir"
+                                  title="Regenerate reply from the last prompt"
                                 >
                                   <RotateCcw
                                     className={`h-3 w-3 ${
@@ -1395,24 +1398,24 @@ export function FreeChatWorkspace({
                                         : ""
                                     }`}
                                   />
-                                  Generate Ulang
+                                  Regenerate
                                 </button>
                               ) : null}
                               <button
                                 type="button"
                                 onClick={() => void handleCopyMessage(m)}
                                 className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] text-[var(--text-subtext)] hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]"
-                                title="Salin jawaban"
+                                title="Copy reply"
                               >
                                 {copiedMessageId === m.id ? (
                                   <>
                                     <Check className="h-3 w-3 text-[var(--status-success)]" />
-                                    Tersalin
+                                    Copied
                                   </>
                                 ) : (
                                   <>
                                     <Copy className="h-3 w-3" />
-                                    Salin
+                                    Copy
                                   </>
                                 )}
                               </button>
@@ -1428,8 +1431,8 @@ export function FreeChatWorkspace({
                         <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-primary)]" />
                         <span>
                           {regeneratingMessageId
-                            ? "Sedang men-generate ulang jawaban AI..."
-                            : "AI sedang menyusun jawaban..."}
+                            ? "Regenerating AI response..."
+                            : "AI is generating a response..."}
                         </span>
                       </div>
                     ) : null}
@@ -1444,8 +1447,8 @@ export function FreeChatWorkspace({
                 {activeThread.archivedAt ? (
                   <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--surface-1)] bg-[var(--bg-mantle)] px-4 py-2.5">
                     <p className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                      Thread ini sedang diarsipkan. Pulihkan dulu untuk mengirim
-                      pesan atau mengedit prompt.
+                      This thread is archived. Restore it first to send new
+                      messages or edit prompts.
                     </p>
                     <Button
                       type="button"
@@ -1455,7 +1458,7 @@ export function FreeChatWorkspace({
                       onClick={() => void handleToggleArchive(activeThread)}
                     >
                       <ArchiveRestore className="h-3.5 w-3.5" />
-                      Pulihkan Thread
+                      Restore Thread
                     </Button>
                   </div>
                 ) : (
@@ -1479,15 +1482,15 @@ export function FreeChatWorkspace({
                       }}
                       placeholder={
                         providers.length === 0
-                          ? "Tambahkan AI provider di Settings terlebih dahulu..."
-                          : "Tulis pertanyaan atau ide di sini... (Enter untuk kirim, Shift+Enter untuk baris baru)"
+                          ? "Add an AI provider in Settings first..."
+                          : "Write a question or idea here... (Enter to send, Shift+Enter for new line)"
                       }
                       disabled={providers.length === 0 || isBusy}
                       className="block max-h-[192px] min-h-[56px] w-full resize-none bg-transparent px-4 pt-3 pb-1.5 font-sans text-[length:var(--text-sm)] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-overlay)] focus:outline-none disabled:opacity-60"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2.5 pt-1">
                       <div className="flex items-center gap-2 text-[11px] text-[var(--text-overlay)]">
-                        <span>Enter kirim · Shift+Enter baris baru</span>
+                        <span>Enter to send · Shift+Enter for new line</span>
                         {activeProvider ? (
                           <span className="hidden rounded bg-[var(--surface-0)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-subtext)] sm:inline">
                             {activeProvider.defaultModel}
@@ -1504,7 +1507,7 @@ export function FreeChatWorkspace({
                         isLoading={sendingChat}
                       >
                         <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                        Kirim
+                        Send
                       </Button>
                     </div>
                   </form>
@@ -1528,7 +1531,7 @@ export function FreeChatWorkspace({
               <div
                 ref={threadMenuRef}
                 role="menu"
-                aria-label={`Opsi untuk ${menuThread.title}`}
+                aria-label={`Options for ${menuThread.title}`}
                 style={{ top: threadMenu.top, left: threadMenu.left }}
                 className="fixed z-50 w-44 rounded-[var(--radius-lg)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] p-1 shadow-lg"
               >
@@ -1542,7 +1545,7 @@ export function FreeChatWorkspace({
                   className="flex w-full items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-1.5 text-left text-[length:var(--text-xs)] text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-0)] disabled:opacity-50"
                 >
                   <Pencil className="h-3.5 w-3.5 text-[var(--text-subtext)]" />
-                  Ganti Judul
+                  Rename
                 </button>
                 <button
                   type="button"
@@ -1559,7 +1562,7 @@ export function FreeChatWorkspace({
                   ) : (
                     <Archive className="h-3.5 w-3.5 text-[var(--text-subtext)]" />
                   )}
-                  {isArchived ? "Pulihkan" : "Arsipkan"}
+                  {isArchived ? "Restore" : "Archive"}
                 </button>
                 <div className="my-1 border-t border-[var(--surface-1)]" />
                 <button
@@ -1573,7 +1576,7 @@ export function FreeChatWorkspace({
                   className="flex w-full items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-1.5 text-left text-[length:var(--text-xs)] text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/15 disabled:opacity-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Hapus
+                  Delete
                 </button>
               </div>
             );

@@ -682,8 +682,8 @@ export function ProjectSpecsClient({
                           onClick={() => toggleExpandSpec(spec.id)}
                           title={
                             isExpanded
-                              ? "Perkecil tampilan dokumen"
-                              : "Perbesar dokumen penuh"
+                              ? "Collapse document view"
+                              : "Expand full document"
                           }
                         >
                           {isExpanded ? (
@@ -796,8 +796,8 @@ export function ProjectSpecsClient({
                       <button
                         type="button"
                         onPointerDown={(e) => startResizeSpec(spec.id, e)}
-                        aria-label={`Tarik untuk mengatur tinggi kotak ${spec.title}`}
-                        title="Tarik ke atas/bawah untuk mengatur tinggi tampilan dokumen"
+                        aria-label={`Drag to resize height of ${spec.title}`}
+                        title="Drag up or down to resize document viewer height"
                         className="group flex h-5 w-full cursor-ns-resize items-center justify-center border-t border-[var(--surface-1)]/70 bg-[var(--bg-mantle)]/70 text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]"
                       >
                         <span
@@ -837,21 +837,21 @@ export function ProjectSpecsClient({
                   id="delete-spec-dialog-title"
                   className="text-[length:var(--text-sm)] font-semibold text-[var(--text-primary)]"
                 >
-                  Hapus Dokumen Spesifikasi?
+                  Delete Specification Document?
                 </h2>
                 <p className="mt-1 text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                  Kamu yakin ingin menghapus{" "}
+                  Are you sure you want to delete{" "}
                   <span className="font-semibold text-[var(--text-primary)]">
                     {confirmDeleteSpec.title}
                   </span>{" "}
                   ({DOC_TYPE_LABELS[confirmDeleteSpec.docType]} v
-                  {confirmDeleteSpec.version} · {confirmDeleteSpec.status}) dari
-                  database MintaAI?
+                  {confirmDeleteSpec.version} · {confirmDeleteSpec.status}) from
+                  the MintaAI database?
                 </p>
                 <p className="mt-2 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-base)] px-3 py-2 text-[11px] text-[var(--text-subtext)]">
-                  Tindakan ini tidak dapat dibatalkan di database. File Markdown
-                  yang sudah ter-export di folder proyek atau Obsidian Vault
-                  tidak ikut terhapus.
+                  This action cannot be undone in the database. Markdown files
+                  already exported to your project folder or Obsidian Vault will
+                  not be deleted.
                 </p>
               </div>
             </div>
@@ -864,7 +864,7 @@ export function ProjectSpecsClient({
                 disabled={busyId !== null}
                 onClick={() => setConfirmDeleteSpec(null)}
               >
-                Batal
+                Cancel
               </Button>
               <Button
                 type="button"
@@ -874,7 +874,7 @@ export function ProjectSpecsClient({
                 onClick={() => void handleConfirmDelete()}
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Ya, Hapus Dokumen
+                Delete Document
               </Button>
             </div>
           </div>

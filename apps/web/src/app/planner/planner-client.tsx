@@ -130,12 +130,12 @@ export function PlannerClient({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[length:var(--text-lg)] font-semibold tracking-tight text-[var(--text-primary)]">
-            {activeTab === "planner" ? "AI Planner" : "Diskusi Bebas"}
+            {activeTab === "planner" ? "AI Planner" : "Free Chat"}
           </h1>
           <p className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
             {activeTab === "planner"
-              ? "Ceritakan ide aplikasimu seperti chat biasa — AI bantu tanya-jawab lalu susun PRD, Requirements, Architecture, UI/UX, Tech Spec, dan Roadmap."
-              : "Chat bebas tersimpan per thread untuk brainstorm, riset, atau review ide — tidak mengubah dokumen spesifikasi proyek."}
+              ? "Describe your app idea like a normal chat — AI runs a quick discovery interview and drafts your PRD, Requirements, Architecture, UI/UX, Tech Spec, and Roadmap."
+              : "Open-ended threaded chats saved locally for brainstorming, technical research, or reviews without modifying project specs."}
           </p>
         </div>
 
@@ -149,7 +149,7 @@ export function PlannerClient({
             role="tab"
             aria-selected={activeTab === "planner"}
             onClick={() => setActiveTab("planner")}
-            title="Mode utama: tanya-jawab terstruktur untuk menyusun 6 dokumen spesifikasi & setup workspace"
+            title="Primary mode: structured discovery interview to generate 6 specification docs & set up your workspace"
             className={`inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-3 py-1.5 text-[length:var(--text-xs)] font-medium transition-colors ${
               activeTab === "planner"
                 ? "bg-[var(--accent-primary)] text-[var(--bg-crust)] shadow-xs"
@@ -164,7 +164,7 @@ export function PlannerClient({
             role="tab"
             aria-selected={activeTab === "chat"}
             onClick={() => setActiveTab("chat")}
-            title="Mode opsional: diskusi bebas / brainstorm / review tersimpan per thread"
+            title="Optional mode: threaded freeform chat for brainstorming, research, or review"
             className={`inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-3 py-1.5 text-[length:var(--text-xs)] font-medium transition-colors ${
               activeTab === "chat"
                 ? "bg-[var(--bg-base)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--surface-1)]"
@@ -172,7 +172,7 @@ export function PlannerClient({
             }`}
           >
             <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Diskusi Bebas</span>
+            <span>Free Chat</span>
             {activeThreadCount > 0 ? (
               <span className="rounded-full bg-[var(--surface-0)] px-1.5 py-0.2 font-mono text-[10px] text-[var(--text-subtext)]">
                 {activeThreadCount}
@@ -187,11 +187,11 @@ export function PlannerClient({
           <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
             <div>
               <p className="text-[length:var(--text-sm)] font-medium text-[var(--text-primary)]">
-                Belum ada AI provider yang terpasang
+                No AI provider configured yet
               </p>
               <p className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                Tambahkan provider OpenAI-compatible (Ollama, OpenRouter,
-                OpenAI, atau BakpaoToba) di Settings terlebih dahulu.
+                Add an OpenAI-compatible provider (Ollama, OpenRouter, OpenAI,
+                or BakpaoToba) in Settings first.
               </p>
             </div>
             <Link href="/settings">
@@ -208,9 +208,9 @@ export function PlannerClient({
         projectList.length === 0 ? (
           <EmptyState
             icon={<Sparkles className="h-5 w-5" />}
-            title="Buat proyek pertamamu dulu"
-            description="Buat proyek baru beserta ide singkatnya — kamu akan langsung kembali ke sini untuk mulai merencanakan bersama AI Planner."
-            actionLabel="Buat Proyek Baru"
+            title="Create your first project"
+            description="Create a project with a short idea summary — you'll return right here to start planning with AI Planner."
+            actionLabel="Create New Project"
             onAction={() => router.push("/projects?new=1")}
           />
         ) : (

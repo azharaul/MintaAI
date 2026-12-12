@@ -803,15 +803,14 @@ export function BundleReviewStudio({
                   </p>
                   <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px]">
                     <li>
-                      &ldquo;Ubah requirements.md: tidak jadi pakai Python,
-                      ganti Rust saja&rdquo;
+                      &ldquo;Update requirements.md: switch from Python to
+                      Rust&rdquo;
                     </li>
                     <li>
-                      &ldquo;Persingkat roadmap jadi 3 fase MVP saja&rdquo;
+                      &ldquo;Simplify the roadmap to 3 MVP phases only&rdquo;
                     </li>
                     <li>
-                      &ldquo;Tambahkan fitur export PDF di PRD dan Tech
-                      Spec&rdquo;
+                      &ldquo;Add PDF export to both PRD and Tech Spec&rdquo;
                     </li>
                   </ul>
                 </div>
@@ -915,7 +914,7 @@ export function BundleReviewStudio({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-col gap-1">
               <div className="text-[length:var(--text-xs)] font-semibold text-[var(--text-primary)]">
-                1-Click Workspace Setup (Otomatis saat Approve)
+                1-Click Workspace Setup (Auto-runs on Approve)
               </div>
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-subtext)]">
                 {exportToVault ? (
@@ -953,7 +952,7 @@ export function BundleReviewStudio({
               className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-subtext)] transition-colors hover:bg-[var(--surface-0)] hover:text-[var(--text-primary)]"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-              Pengaturan lanjutan
+              Advanced settings
               {showAdvancedOptions || vaultPathChanged ? (
                 <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
@@ -1182,8 +1181,8 @@ export function BundleReviewStudio({
           <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
             {allIncludedSaved ? (
               <span className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                Semua file sudah disimpan. Edit dokumen atau minta revisi AI
-                jika ingin menyimpan ulang.
+                All files are saved. Edit any document or ask AI for a revision
+                to save updates.
               </span>
             ) : null}
             {approvingAll && approvingPhase === "bootstrapping" ? (

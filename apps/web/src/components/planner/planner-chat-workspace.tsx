@@ -59,27 +59,20 @@ export interface PlannerProjectOption {
   vaultRootPath: string | null;
 }
 
-const INDONESIAN_HINT_RE =
-  /\b(saya|aku|mau|buat|bikin|aplikasi|untuk|yang|dengan|tidak|jangan|ganti|ubah|pakai|fitur|user|alarm|berbasis|bisa|nanti|jadi|seperti|ya|oke|lanjut|gas|buatkan|tolong)\b/i;
-
 const AFFIRMATIVE_GENERATE_RE =
   /^(ya|iya|yes|yep|oke|ok|okey|lanjut|gas|siap|setuju|boleh|buat|buatkan|generate|tuliskan|tulis|mulai|go|proceed|create)(\b|!|\.|,|\s)/i;
 
 const STARTER_PROMPTS = [
-  "Saya mau buat aplikasi alarm Android — untuk mematikan alarm, user harus menjawab soal matematika dasar (penjumlahan, perkalian) yang bisa diatur tingkat kesulitannya.",
-  "Saya mau buat aplikasi web manajemen keuangan pribadi dengan pencatatan transaksi harian, kategori budget, dan laporan bulanan.",
+  "Build an Android math alarm app where users must solve configurable math puzzles (addition, multiplication) to dismiss the alarm.",
+  "Build a personal finance web app with daily expense tracking, budget categories, and monthly summary reports.",
   "Build a lightweight team task & sprint tracker web app with Kanban board, GitHub issue sync, and weekly progress digest.",
 ];
 
 const UI_UX_STARTER_PROMPTS = [
-  "Rancang spesifikasi UI/UX & user flow lengkap berdasarkan PRD dan Requirements proyek ini dengan tampilan minimalis dan tema Light/Dark.",
-  "Buatkan panduan layar utama, struktur navigasi, tata letak komponen interaktif, dan state empty/loading/error yang mudah dipakai.",
+  "Design a complete UI/UX & user flow specification based on this project's PRD and Requirements with a minimalist Light/Dark theme.",
+  "Create a screen-by-screen UI guide covering navigation structure, interactive component layouts, and empty, loading, and error states.",
   "Design a clean, high-contrast UI/UX specification with key screen wireframes, step-by-step user flows, and WCAG accessibility guidelines.",
 ];
-
-function detectIndonesian(text: string): boolean {
-  return INDONESIAN_HINT_RE.test(text);
-}
 
 function isAbortLikeError(err: unknown, controller: AbortController): boolean {
   if (controller.signal.aborted) return true;
@@ -121,7 +114,6 @@ export function PlannerChatWorkspace({
   const session = usePlannerSession(sessionKey);
   const {
     selectedDocs: rawSelectedDocs,
-    indonesian,
     timeline,
     latestGrill,
     stagedBundle,
@@ -235,7 +227,6 @@ export function PlannerChatWorkspace({
     targetSessionKey: string,
     rootIdea: string,
     rounds: GrillMeRoundHistory[],
-    useIndonesian: boolean,
     targetDocs: PlannerArtifactType[],
     rollbackOnCancel?: () => void,
   ) {
@@ -250,7 +241,7 @@ export function PlannerChatWorkspace({
 
     updatePlannerSession(targetSessionKey, (prev) => ({
       ...prev,
-      busyLabel: useIndonesian ? "Sedang berpikir..." : "Thinking...",
+      busyLabel: "Thinking...",
       error: null,
     }));
 
@@ -356,9 +347,7 @@ export function PlannerChatWorkspace({
     const docCount = docsToGenerate.length;
     updatePlannerSession(targetSessionKey, (prev) => ({
       ...prev,
-      busyLabel: prev.indonesian
-        ? `Sedang menyusun ${docCount} dokumen (${docsToGenerate.map((d) => d.toUpperCase()).join(", ")})...`
-        : `Generating ${docCount} documents (${docsToGenerate.map((d) => d.toUpperCase()).join(", ")})...`,
+      busyLabel: `Generating ${docCount} ${docCount === 1 ? "document" : "documents"} (${docsToGenerate.map((d) => d.toUpperCase()).join(", ")})...`,
       error: null,
     }));
 
@@ -418,11 +407,7 @@ export function PlannerChatWorkspace({
             busyLabel: null,
             error: null,
           }));
-          setCancelNotice(
-            snap.indonesian
-              ? "Penyusunan dokumen dibatalkan."
-              : "Document generation cancelled.",
-          );
+          setCancelNotice("Document generation cancelled.");
         }
         return;
       }
@@ -455,9 +440,7 @@ export function PlannerChatWorkspace({
             id: `generated-${Date.now()}`,
             kind: "assistant_text",
             badge: `${drafts.length} files staged`,
-            text: prev.indonesian
-              ? `Selesai! ${drafts.length} dokumen sudah disusun di Review Studio di bawah. Kamu bisa periksa tiap tab, edit manual, atau langsung ketik instruksi revisi di kolom chat bawah sebelum klik Approve & Save.`
-              : `Done! ${drafts.length} documents are ready in the Review Studio below. Inspect each tab, edit manually, or type any revision request in the chat box below before clicking Approve & Save.`,
+            text: `Done! ${drafts.length} ${drafts.length === 1 ? "document is" : "documents are"} ready in the Review Studio below. Inspect each tab, edit manually, or type any revision request in the chat box below before clicking Approve & Save.`,
           },
         ],
       }));
@@ -471,11 +454,7 @@ export function PlannerChatWorkspace({
             busyLabel: null,
             error: null,
           }));
-          setCancelNotice(
-            snap.indonesian
-              ? "Penyusunan dokumen dibatalkan."
-              : "Document generation cancelled.",
-          );
+          setCancelNotice("Document generation cancelled.");
         }
         return;
       }
@@ -508,9 +487,7 @@ export function PlannerChatWorkspace({
 
     updatePlannerSession(targetSessionKey, (prev) => ({
       ...prev,
-      busyLabel: prev.indonesian
-        ? "Sedang merevisi dokumen sesuai instruksimu..."
-        : "Revising staged documents...",
+      busyLabel: "Revising staged documents...",
       error: null,
     }));
 
@@ -684,9 +661,7 @@ export function PlannerChatWorkspace({
         error: null,
       }));
       setCancelNotice(
-        snap.indonesian
-          ? "Dibatalkan — kamu bisa ubah pilihan jawaban di kartu pertanyaan lalu kirim ulang."
-          : "Cancelled — adjust your answers on the question card and submit again.",
+        "Cancelled — adjust your answers on the question card and submit again.",
       );
     };
 
@@ -695,7 +670,6 @@ export function PlannerChatWorkspace({
       targetSessionKey,
       snap.ideaPrompt,
       nextHistory,
-      snap.indonesian,
       docsForRound,
       rollback,
     );
@@ -713,36 +687,27 @@ export function PlannerChatWorkspace({
     if (providers.length === 0) {
       updatePlannerSession(targetSessionKey, (prev) => ({
         ...prev,
-        error: prev.indonesian
-          ? "Tambahkan AI Provider terlebih dahulu di halaman Settings."
-          : "Configure an AI Provider in Settings first.",
+        error: "Configure an AI Provider in Settings first.",
       }));
       return;
     }
 
     const prevTimeline = snap.timeline;
     const prevIdeaPrompt = snap.ideaPrompt;
-    const prevIndonesian = snap.indonesian;
     const prevGrillHistory = snap.grillHistory;
-    const useIndoNotice = prevIdeaPrompt
-      ? prevIndonesian
-      : detectIndonesian(raw);
 
     const rollbackPromptToComposer = () => {
       updatePlannerSession(targetSessionKey, (prev) => ({
         ...prev,
         timeline: prevTimeline,
         ideaPrompt: prevIdeaPrompt,
-        indonesian: prevIndonesian,
         grillHistory: prevGrillHistory,
         inputText: raw,
         busyLabel: null,
         error: null,
       }));
       setCancelNotice(
-        useIndoNotice
-          ? "Dibatalkan — prompt dikembalikan ke kotak input, silakan edit lalu kirim ulang."
-          : "Cancelled — your prompt was restored below so you can edit and resend.",
+        "Cancelled — your prompt was restored below so you can edit and resend.",
       );
       requestAnimationFrame(() => {
         const el = textareaRef.current;
@@ -778,10 +743,8 @@ export function PlannerChatWorkspace({
 
     // Case 2: First message -> start Grill-Me Round 1
     if (!snap.ideaPrompt) {
-      const isIndo = detectIndonesian(raw);
       updatePlannerSession(targetSessionKey, (prev) => ({
         ...prev,
-        indonesian: isIndo,
         ideaPrompt: raw,
       }));
       await callGrillMe(
@@ -789,7 +752,6 @@ export function PlannerChatWorkspace({
         targetSessionKey,
         raw,
         [],
-        isIndo,
         docsForRound,
         rollbackPromptToComposer,
       );
@@ -827,7 +789,6 @@ export function PlannerChatWorkspace({
       targetSessionKey,
       snap.ideaPrompt,
       nextHistory,
-      snap.indonesian,
       docsForRound,
       rollbackPromptToComposer,
     );
@@ -877,9 +838,7 @@ export function PlannerChatWorkspace({
         data.code === "REQUEST_ABORTED"
       ) {
         setCancelNotice(
-          snap.indonesian
-            ? "Regenerate dokumen dibatalkan — draft lama tetap aman."
-            : "Document regeneration cancelled — existing draft kept intact.",
+          "Document regeneration cancelled — existing draft kept intact.",
         );
         return;
       }
@@ -910,9 +869,7 @@ export function PlannerChatWorkspace({
     } catch (err) {
       if (isAbortLikeError(err, controller)) {
         setCancelNotice(
-          snap.indonesian
-            ? "Regenerate dokumen dibatalkan — draft lama tetap aman."
-            : "Document regeneration cancelled — existing draft kept intact.",
+          "Document regeneration cancelled — existing draft kept intact.",
         );
         return;
       }
@@ -939,9 +896,7 @@ export function PlannerChatWorkspace({
         {
           id: `undo-${Date.now()}`,
           kind: "assistant_text",
-          text: prev.indonesian
-            ? "Revisi AI terakhir sudah dibatalkan — dokumen kembali ke versi sebelumnya."
-            : "Reverted the last AI revision to the previous draft state.",
+          text: "Reverted the last AI revision to the previous draft state.",
         },
       ],
     }));
@@ -952,16 +907,10 @@ export function PlannerChatWorkspace({
     if (result.vaultMapping) {
       onVaultUpdated(projectId, result.vaultMapping);
     }
-    const bootstrapSummaryId = result.bootstrap
-      ? ` Auto-fill workspace: ${result.bootstrap.milestonesCreated} milestone, ${result.bootstrap.tasksCreated} task, ${result.bootstrap.adrsCreated} ADR, ${result.bootstrap.memoriesCreated} memory, ${result.bootstrap.workflowsCreated} workflow, dan ${result.bootstrap.checklistItemsCreated} checklist verifikasi.`
-      : "";
-    const bootstrapSummaryEn = result.bootstrap
+    const bootstrapSummary = result.bootstrap
       ? ` Auto-populated: ${result.bootstrap.milestonesCreated} milestone(s), ${result.bootstrap.tasksCreated} task(s), ${result.bootstrap.adrsCreated} ADR(s), ${result.bootstrap.memoriesCreated} memory item(s), ${result.bootstrap.workflowsCreated} workflow, and ${result.bootstrap.checklistItemsCreated} checklist item(s).`
       : "";
-    const agentsSummaryId = result.agentsMdExportedPath
-      ? ` AGENTS.md sudah otomatis di-export (${result.agentsMdExportedPath}) — proyek siap dibuka di Zed.`
-      : "";
-    const agentsSummaryEn = result.agentsMdExportedPath
+    const agentsSummary = result.agentsMdExportedPath
       ? ` AGENTS.md auto-exported (${result.agentsMdExportedPath}) — ready for Zed.`
       : "";
     updatePlannerSession(sessionKey, (prev) => ({
@@ -975,9 +924,7 @@ export function PlannerChatWorkspace({
             ? "Workspace & Zed Ready"
             : "Workspace Ready",
           vaultLink: "/knowledge",
-          text: prev.indonesian
-            ? `Berhasil menyimpan ${result.specifications.length} dokumen${result.vaultMapping ? ` ke Obsidian Vault "${result.vaultMapping.vaultName}" (${result.vaultMapping.vaultRootPath}) dengan ${result.vaultNotesCount} catatan terindeks FTS5` : ""}${result.memorySaved ? " serta menyimpan keputusan Grill-Me ke Project Memory." : "."}${bootstrapSummaryId}${agentsSummaryId}`
-            : `Saved ${result.specifications.length} specification(s)${result.vaultMapping ? ` into Obsidian Vault "${result.vaultMapping.vaultName}" (${result.vaultMapping.vaultRootPath}) with ${result.vaultNotesCount} FTS5-indexed note(s)` : ""}${result.memorySaved ? " and recorded Grill-Me decisions in Project Memory." : "."}${bootstrapSummaryEn}${agentsSummaryEn}`,
+          text: `Saved ${result.specifications.length} specification(s)${result.vaultMapping ? ` into Obsidian Vault "${result.vaultMapping.vaultName}" (${result.vaultMapping.vaultRootPath}) with ${result.vaultNotesCount} FTS5-indexed note(s)` : ""}${result.memorySaved ? " and recorded Grill-Me decisions in Project Memory." : "."}${bootstrapSummary}${agentsSummary}`,
         },
       ],
     }));
@@ -1082,7 +1029,7 @@ export function PlannerChatWorkspace({
               onClick={handleResetSession}
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              {indonesian ? "Ide Baru" : "New Idea"}
+              New Idea
             </Button>
           ) : null}
         </div>
@@ -1092,9 +1039,7 @@ export function PlannerChatWorkspace({
       {showDocMenu ? (
         <div className="mb-4 rounded-[var(--radius-md)] border border-[var(--surface-1)] bg-[var(--bg-mantle)] p-3">
           <p className="mb-2 text-[length:var(--text-xs)] font-medium text-[var(--text-subtext)]">
-            {indonesian
-              ? "Dokumen yang akan dibuat setelah sesi tanya-jawab:"
-              : "Documents to generate after the discovery chat:"}
+            Documents to generate after the discovery chat:
           </p>
           <div className="flex flex-wrap gap-1.5">
             {PLANNER_DOC_STEPS.map((step) => {
@@ -1152,29 +1097,29 @@ export function PlannerChatWorkspace({
             </div>
             <h2 className="text-[length:var(--text-xl)] font-semibold tracking-tight text-[var(--text-primary)]">
               {isUiUxMode
-                ? `Rancang UI/UX untuk ${selectedProject?.name ?? "proyek ini"}`
-                : "Mau bangun aplikasi apa hari ini?"}
+                ? `Design UI/UX for ${selectedProject?.name ?? "this project"}`
+                : "What are you building today?"}
             </h2>
             <p className="mt-2 max-w-lg text-[length:var(--text-sm)] text-[var(--text-subtext)]">
               {isUiUxMode ? (
                 <>
-                  Ceritakan gaya visual, tema, atau alur layar yang kamu mau. AI
-                  akan membaca PRD &amp; Requirements proyek ini, melakukan
-                  tanya-jawab singkat, lalu menyusun{" "}
+                  Describe the visual style, theme, or screen flows you want. AI
+                  will read this project&apos;s PRD &amp; Requirements, run a
+                  quick Q&amp;A, and generate your{" "}
                   <span className="font-medium text-[var(--text-primary)]">
                     UI/UX Specification &amp; User Flows
                   </span>{" "}
-                  langsung ke Obsidian Vault kamu.
+                  directly into your Obsidian Vault.
                 </>
               ) : (
                 <>
-                  Ceritakan idemu di bawah seperti chat biasa. AI akan melakukan
-                  tanya-jawab singkat lalu menyusun{" "}
+                  Describe your idea below like a normal chat. AI will run a
+                  quick Q&amp;A and generate your{" "}
                   <span className="font-medium text-[var(--text-primary)]">
-                    PRD, Requirements, Architecture, UI/UX, Tech Spec, dan
+                    PRD, Requirements, Architecture, UI/UX, Tech Spec, and
                     Roadmap
                   </span>{" "}
-                  langsung ke Obsidian Vault kamu.
+                  directly into your Obsidian Vault.
                 </>
               )}
             </p>
@@ -1236,7 +1181,7 @@ export function PlannerChatWorkspace({
                   <div key={item.id} className="flex justify-end">
                     <div className="max-w-[85%] rounded-2xl border border-[var(--surface-1)] bg-[var(--surface-0)] px-4 py-3 text-[length:var(--text-xs)]">
                       <p className="mb-2 font-semibold text-[var(--accent-primary)]">
-                        {indonesian ? "Jawaban kamu" : "Your answers"}
+                        Your answers
                       </p>
                       <ol className="space-y-1.5">
                         {item.answers.map((ans, idx) => (
@@ -1246,9 +1191,7 @@ export function PlannerChatWorkspace({
                             </p>
                             <p className="font-semibold text-[var(--text-primary)]">
                               {ans.skipped
-                                ? indonesian
-                                  ? "(Dilewati — pakai rekomendasi)"
-                                  : "(Skipped — using recommendation)"
+                                ? "(Skipped — using recommendation)"
                                 : ans.answer}
                             </p>
                           </li>
@@ -1272,7 +1215,6 @@ export function PlannerChatWorkspace({
                       <>
                         <GrillMeQuestionCard
                           questions={item.result.questions}
-                          indonesian={indonesian}
                           completedAnswers={item.completedAnswers}
                           disabled={isBusy}
                           initialStepIndex={item.draftStepIndex}
@@ -1301,9 +1243,8 @@ export function PlannerChatWorkspace({
                         />
                         {!item.completedAnswers ? (
                           <p className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                            {indonesian
-                              ? "Silakan pilih jawabannya — atau ketik langsung di kolom chat di bawah."
-                              : "Pick your answers above — or type freely in the chat box below."}
+                            Pick your answers above — or type freely in the chat
+                            box below.
                           </p>
                         ) : null}
                       </>
@@ -1314,9 +1255,7 @@ export function PlannerChatWorkspace({
                         {item.result.settledDecisions.length > 0 ? (
                           <div className="mb-3">
                             <p className="mb-1.5 text-[length:var(--text-xs)] font-semibold text-[var(--text-primary)]">
-                              {indonesian
-                                ? "Keputusan yang sudah dikunci:"
-                                : "Locked-in decisions:"}
+                              Locked-in decisions:
                             </p>
                             <ul className="list-disc space-y-1 pl-4 text-[length:var(--text-xs)] text-[var(--text-subtext)]">
                               {item.result.settledDecisions.map((dec) => (
@@ -1334,14 +1273,10 @@ export function PlannerChatWorkspace({
                             onClick={() => void handleGenerateBundle()}
                           >
                             <Sparkles className="h-4 w-4" aria-hidden="true" />
-                            {indonesian
-                              ? `Buatkan ${selectedDocs.length} Dokumen Sekarang`
-                              : `Generate ${selectedDocs.length} Documents Now`}
+                            {`Generate ${selectedDocs.length} ${selectedDocs.length === 1 ? "Document" : "Documents"} Now`}
                           </Button>
                           <span className="text-[length:var(--text-xs)] text-[var(--text-subtext)]">
-                            {indonesian
-                              ? 'Atau ketik "ya, buatkan sekarang" di bawah.'
-                              : 'Or reply "yes, generate now" below.'}
+                            Or reply &ldquo;yes, generate now&rdquo; below.
                           </span>
                         </div>
                       </div>
@@ -1369,7 +1304,7 @@ export function PlannerChatWorkspace({
                         onClick={handleUndoChatRevision}
                       >
                         <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        {indonesian ? "Batalkan Revisi AI" : "Undo AI Edit"}
+                        Undo AI Edit
                       </Button>
                     ) : null}
                     {item.vaultLink ? (
@@ -1378,9 +1313,7 @@ export function PlannerChatWorkspace({
                           href={item.vaultLink}
                           className="inline-flex items-center gap-1 text-[length:var(--text-xs)] font-medium text-[var(--accent-primary)] hover:underline"
                         >
-                          {indonesian
-                            ? "Buka Knowledge Vault"
-                            : "Open Knowledge Vault"}
+                          Open Knowledge Vault
                           <ArrowRight
                             className="h-3.5 w-3.5"
                             aria-hidden="true"
@@ -1391,9 +1324,7 @@ export function PlannerChatWorkspace({
                             href={`/projects/${selectedProject.id}/ui-ux`}
                             className="inline-flex items-center gap-1 text-[length:var(--text-xs)] font-medium text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline"
                           >
-                            {indonesian
-                              ? "Lihat Specs UI/UX"
-                              : "View UI/UX Specs"}
+                            View UI/UX Specs
                             <ArrowRight
                               className="h-3.5 w-3.5"
                               aria-hidden="true"
@@ -1405,9 +1336,7 @@ export function PlannerChatWorkspace({
                             href={`/projects/${selectedProject.id}/tasks`}
                             className="inline-flex items-center gap-1 text-[length:var(--text-xs)] font-medium text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline"
                           >
-                            {indonesian
-                              ? "Lanjut Buat Tasks & Coding"
-                              : "Go to Tasks & Build"}
+                            Go to Tasks &amp; Build
                             <ArrowRight
                               className="h-3.5 w-3.5"
                               aria-hidden="true"
@@ -1436,7 +1365,7 @@ export function PlannerChatWorkspace({
                     className="h-2.5 w-2.5 fill-current"
                     aria-hidden="true"
                   />
-                  {indonesian ? "Batal" : "Cancel"}
+                  Cancel
                 </button>
               </div>
             ) : null}
@@ -1481,7 +1410,7 @@ export function PlannerChatWorkspace({
                 onClick={() => setCancelNotice(null)}
                 className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
-                {indonesian ? "Tutup" : "Dismiss"}
+                Dismiss
               </button>
             </div>
           ) : null}
@@ -1506,14 +1435,10 @@ export function PlannerChatWorkspace({
               }}
               placeholder={
                 stagedBundle.length > 0
-                  ? indonesian
-                    ? 'Minta revisi file apa saja (mis. "Ubah requirements: tidak jadi pakai Python, ganti Rust saja")...'
-                    : 'Ask AI to revise any staged file (e.g. "Update requirements: switch from Python to Rust")...'
+                  ? 'Ask AI to revise any staged file (e.g. "Update requirements: switch from Python to Rust")...'
                   : hasConversation
-                    ? indonesian
-                      ? "Ceritakan idemu lebih jauh, jawab, atau tanya sesuatu..."
-                      : "Share more details, answer, or ask anything..."
-                    : "Ceritakan idemu... mis. 'Saya mau buat Aplikasi alarm berbasis Android'"
+                    ? "Share more details, answer, or ask anything..."
+                    : "Describe your idea... e.g. 'Build an Android math alarm app'"
               }
               className="max-h-40 w-full resize-none bg-transparent text-[length:var(--text-sm)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
             />
@@ -1523,11 +1448,7 @@ export function PlannerChatWorkspace({
                 <button
                   type="button"
                   onClick={() => setShowDocMenu((v) => !v)}
-                  title={
-                    indonesian
-                      ? "Pilih dokumen target (PRD, Requirements, Architecture, Tech Spec, Roadmap)"
-                      : "Select target documents"
-                  }
+                  title="Select target documents"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--surface-1)] bg-[var(--bg-base)] text-[var(--text-subtext)] transition-colors hover:border-[var(--surface-2)] hover:text-[var(--text-primary)]"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -1539,9 +1460,7 @@ export function PlannerChatWorkspace({
                     className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--accent-primary)]/40 bg-[var(--bg-base)] px-3 text-[length:var(--text-xs)] font-medium text-[var(--accent-primary)] transition-colors hover:bg-[var(--surface-0)]"
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    {indonesian
-                      ? `Generate ${selectedDocs.length} Dokumen`
-                      : `Generate ${selectedDocs.length} Docs`}
+                    {`Generate ${selectedDocs.length} Docs`}
                   </button>
                 ) : null}
               </div>
@@ -1549,21 +1468,13 @@ export function PlannerChatWorkspace({
               {isBusy ? (
                 <button
                   type="button"
-                  aria-label={
-                    indonesian
-                      ? "Batalkan & edit prompt"
-                      : "Cancel request & edit prompt"
-                  }
-                  title={
-                    indonesian
-                      ? "Batalkan generasi saat ini (prompt akan dikembalikan untuk diedit)"
-                      : "Cancel current generation (restores your prompt to edit)"
-                  }
+                  aria-label="Cancel request & edit prompt"
+                  title="Cancel current generation (restores your prompt to edit)"
                   onClick={handleCancelActiveRequest}
                   className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--status-danger)]/50 bg-[var(--status-danger)]/15 px-3 text-[length:var(--text-xs)] font-semibold text-[var(--status-danger)] transition-colors hover:bg-[var(--status-danger)]/25"
                 >
                   <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-                  {indonesian ? "Batal" : "Cancel"}
+                  Cancel
                 </button>
               ) : (
                 <button
@@ -1580,9 +1491,8 @@ export function PlannerChatWorkspace({
           </div>
 
           <p className="mt-1.5 pb-1 text-center text-[11px] text-[var(--text-muted)]">
-            {indonesian
-              ? "Riwayat chat & draft tersimpan otomatis per proyek (tidak hilang saat pindah halaman). Hanya reset jika kamu klik Ide Baru."
-              : "Chat history & staged drafts persist per project across page switches. Click New Idea to start fresh."}
+            Chat history &amp; staged drafts persist per project across page
+            switches. Click New Idea to start fresh.
           </p>
         </div>
       </div>
