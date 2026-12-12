@@ -372,6 +372,18 @@ describe("API Route Handlers (provider connection test, AI planner generate/appr
       { params: Promise.resolve({ threadId: thread.id }) },
     );
     expect(sendRes.status).toBe(201);
+    const sendData = (await sendRes.json()) as {
+      userMessage: { id: string; role: string; content: string };
+      assistantMessage: { id: string; role: string; content: string };
+      contextSources: string[];
+    };
+    expect(sendData.userMessage?.id).toBeTruthy();
+    expect(sendData.userMessage?.role).toBe("user");
+    expect(sendData.assistantMessage?.id).toBeTruthy();
+    expect(sendData.assistantMessage?.role).toBe("assistant");
+    expect(sendData.assistantMessage?.content).toContain(
+      "Local SQLite WAL continuity is healthy",
+    );
 
     const getRes = await getThreadMessages(
       new NextRequest(

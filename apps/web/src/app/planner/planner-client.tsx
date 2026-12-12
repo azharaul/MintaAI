@@ -124,8 +124,8 @@ export function PlannerClient({
     let cancelled = false;
     fetch(`/api/chat/threads/${activeThreadId}/messages`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { messages: ChatMessage[] } | null) => {
-        if (!cancelled && data) {
+      .then((data: { messages?: ChatMessage[] } | null) => {
+        if (!cancelled && Array.isArray(data?.messages)) {
           setMessages(data.messages);
         }
       })
@@ -209,6 +209,10 @@ export function PlannerClient({
         setChatError(data.message ?? "Failed to create thread");
         return;
       }
+      if (!data?.thread) {
+        setChatError("Unexpected response while creating thread");
+        return;
+      }
       setThreads((prev) => [data.thread, ...prev]);
       setActiveThreadId(data.thread.id);
       setMessages([]);
@@ -240,12 +244,42 @@ export function PlannerClient({
         setChatError(data.message ?? "Failed to send message");
         return;
       }
+      const payload = (
+        data && typeof data === "object" && "result" in data && data.result
+          ? data.result
+          : data
+      ) as {
+        userMessage?: ChatMessage;
+        assistantMessage?: ChatMessage;
+      } | null;
+      const appended = [payload?.userMessage, payload?.assistantMessage].filter(
+        (msg): msg is ChatMessage =>
+          Boolean(
+            msg && typeof msg.id === "string" && typeof msg.role === "string",
+          ),
+      );
+
       setChatInput("");
-      setMessages((prev) => [
-        ...prev,
-        data.result.userMessage,
-        data.result.assistantMessage,
-      ]);
+      if (appended.length > 0) {
+        setMessages((prev) => {
+          const seen = new Set(prev.map((m) => m.id));
+          const fresh = appended.filter((m) => !seen.has(m.id));
+          return fresh.length > 0 ? [...prev, ...fresh] : prev;
+        });
+      } else {
+        const refreshRes = await fetch(
+          `/api/chat/threads/${activeThreadId}/messages`,
+          { cache: "no-store" },
+        );
+        if (refreshRes.ok) {
+          const refreshed = (await refreshRes.json()) as {
+            messages?: ChatMessage[];
+          };
+          if (Array.isArray(refreshed.messages)) {
+            setMessages(refreshed.messages);
+          }
+        }
+      }
     } catch (err) {
       setChatError(
         err instanceof Error ? err.message : "Failed to send message",
