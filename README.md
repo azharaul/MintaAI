@@ -15,13 +15,13 @@
 
 ## Key Features
 
-- **AI Planner Studio (`/planner`):** Multi-round Grill-Me discovery, multi-file spec bundle generation (`PRD`, `Requirements`, `Architecture`, `UI/UX`, `Tech Spec`, `Roadmap`), conversational AI revisions, end-to-end Cancel + Prompt Rollback (`HTTP 499`), automatic Obsidian Vault creation, and 1-click Workspace Bootstrapper.
-- **Split-Pane Free Chat Workspace:** Dedicated project-aware or global chat threads with Active/Archived tabs, search, Rename/Archive/Delete menu, inline **Edit & Regenerate** with deterministic history pruning, safe Markdown preview, and transcript copy/export.
-- **Specifications & Local Folder Picker CRUD:** 14-type versioned specification manager with approval protection and rendered Markdown preview, plus an in-app cross-platform local folder picker with create, rename, and safe delete (`fs.realpath` & OS subtree protection).
+- **AI Planner Studio (`/planner`):** Multi-round Grill-Me discovery, multi-file spec bundle generation (`PRD`, `Requirements`, `Architecture`, `UI/UX`, `Tech Spec`, `Roadmap`), conversational AI revisions, end-to-end Cancel + Prompt Rollback (`HTTP 499`), automatic Obsidian Vault & `AGENTS.md` export, and 1-click Workspace Bootstrapper.
+- **Split-Pane Free Chat Workspace:** Dedicated project-aware or global chat threads with Active/Archived tabs (server-enforced `HTTP 409` read-only protection on archived threads), search, Rename/Archive/Delete menu, inline **Edit & Regenerate** with deterministic history pruning, zero orphaned user messages on provider errors, safe Markdown preview, and transcript copy/export.
+- **Specifications & Local Folder Picker CRUD:** 14-type versioned specification manager with approval protection and rendered Markdown preview, plus a required **Local Project Folder** workflow backed by an in-app cross-platform folder picker with create, rename, and safe delete (`fs.realpath` & OS subtree protection).
 - **Obsidian Vault Sync & Persistent Memory:** Safe vault scanning (excluding `.obsidian`/`.git`/`.env`), YAML frontmatter & wikilink parsing, hardened SQLite FTS5 instant search with `obsidian://` deep links, and 9-category Persistent Memory.
 - **Task DAG, Workflows & Verification Evidence:** Milestones, tasks with acceptance criteria, dependency cycle rejection (`409`), single-owner claim/release locks, transitive change-impact analysis, Git checkpoint ledgers, and verification evidence tracking.
 - **Live 24-Tool MCP Server & 22-Command CLI:** Local JSON-RPC 2.0 MCP endpoint (`/api/mcp`), 6 project-local Agent Skills (`skills/mintaai-*`), `AGENTS.md` generator, Zed Handover packets, and a zero-dependency headless CLI (`npx pnpm cli`).
-- **Local-First Reliability & Security:** Online SQLite WAL backups (`VACUUM INTO`) with integrity verification & verified restore, strict CSP & HTTP security headers, loopback-only Host/Origin CSRF guard, Cloud Metadata SSRF filtering, and `Ctrl+K` Command Palette + `G + Key` navigation.
+- **Local-First Reliability & Security:** 100% consistent English web UI, online SQLite WAL backups (`VACUUM INTO`) with integrity verification & verified restore, strict CSP & HTTP security headers, loopback-only Host/Origin CSRF guard, Cloud Metadata SSRF filtering, and `Ctrl+K` Command Palette + `G + Key` navigation.
 
 ## Quick Start
 
