@@ -38,8 +38,8 @@ Recommended daily workflow:
 
 1. **One-time setup:** Start the MintaAI server, add an AI Provider in `/settings`, and register the MCP server in Zed.
 2. **Start a project:** Create a project in `/projects` with its local folder, then run a **Grill-Me Discovery** session in `/planner` to generate a coordinated spec bundle (`PRD`, `Requirements`, `Architecture`, `UI/UX`, `Tech Spec`, `Roadmap`).
-3. **Bootstrap workspace:** Click **Approve & Setup Workspace** (automatically saves versioned specs, creates/syncs your Obsidian Vault & Project Memory, runs the **Workspace Bootstrapper** for Milestones/DAG Tasks/ADRs/Workflow/Evidence Checklist, and exports `AGENTS.md`).
-4. **Implement in Zed:** Open your project folder in Zed and have your coding agent pull context and tasks through MintaAI's MCP tools.
+3. **Bootstrap workspace:** Click **Approve & Setup Workspace** (automatically saves versioned specs, creates/syncs your Obsidian Vault & Project Memory, runs the **Workspace Bootstrapper** for Milestones/DAG Tasks/ADRs/Workflow/Evidence Checklist, and **auto-exports `AGENTS.md`** into your project folder).
+4. **Implement in Zed:** Open your project folder in Zed — `AGENTS.md` is already in place, so your coding agent can immediately pull project context and tasks through MintaAI's MCP tools.
 5. **Close sessions cleanly:** Record verification evidence, Git checkpoints, and handover packets so your next session resumes with zero lost context.
 
 ---
@@ -138,7 +138,7 @@ From the project list or project detail page, you have two lifecycle options:
 
 ## 5. Step 3 — Plan Projects with AI Planner Studio & Free Chat (`/planner`)
 
-**Planner & Chat** (`/planner`, shortcut `G` then `L`) turns raw ideas into structured, agent-ready technical specifications and includes a full split-pane Free Chat workspace.
+**AI Planner** (`/planner`, shortcut `G` then `L`) turns raw ideas into structured, agent-ready technical specifications and includes a full split-pane Free Chat workspace.
 
 ### Guided Grill-Me Discovery to Ready Workspace
 
@@ -157,7 +157,7 @@ From the project list or project detail page, you have two lifecycle options:
    - Saves all documents as versioned specs, syncs them to your Obsidian Vault (auto-creating the vault folder if missing), and exports to `docs/mintaai/` inside your workspace.
    - Captures settled Grill-Me decisions into **Project Memory**.
    - Runs **Auto-Bootstrap Workspace** to generate Milestones & DAG Tasks (`tasks`), Architecture Decision Records (`adrs`), core memories (`memory`), initial Workflow Run (`workflow`), and Verification Checklist (`evidence_checklist`).
-   - Automatically exports **`AGENTS.md`** into your local project folder so it is immediately ready for Zed.
+   - **Auto-exports `AGENTS.md`** into your local project folder by default (controlled by _Auto-export `AGENTS.md` for Zed & coding agents_ under _Advanced settings_) so your project is immediately ready to open in Zed without any manual export step.
    - If you update specs later or create a project manually, secondary **Refresh ... from Specs** / **Generate ... with AI** actions remain available in Tasks, Workflow, Memory, and Evidence.
 
 ### Split-Pane Free Chat Workspace
@@ -207,13 +207,11 @@ Add the `mintaai` context server to your Zed `settings.json`:
 
 Ensure the MintaAI server is running (`http://127.0.0.1:3000`), then verify the `mintaai` indicator turns green in Zed's Agent panel. You can also check live diagnostics in `/integrations` or via `npx pnpm cli mcp-tools`.
 
-### B. Export `AGENTS.md` & Agent Skills to Your Workspace
+### B. `AGENTS.md` & Agent Skills (Auto-Exported by AI Planner)
 
-To give coding agents immediate visibility into your project conventions and MintaAI workflows:
-
-1. Open **Agents & MCP** (`/agents`) → **Zed & MCP** (or your project's **Overview** page).
-2. Click **Export `AGENTS.md` to Workspace** (or run `npx pnpm cli agents-md <projectId> --export`).
-3. Export any of the 6 project-local skills (`mintaai-grill-me`, `mintaai-project-context`, `mintaai-task-execution`, `mintaai-verification-evidence`, `mintaai-checkpoint-handover`, `mintaai-hallmark-ui-audit`) atomically to `.agents/skills/<slug>/SKILL.md` from `/agents`.
+- **Automatic via AI Planner (Default):** When you run **Approve & Setup Workspace** in **AI Planner** (`/planner`), MintaAI **automatically generates and writes `AGENTS.md`** into your project's root folder (`Auto-export AGENTS.md for Zed & coding agents` is enabled by default whenever a local folder is set). You do **not** need to export it manually before opening your project in Zed.
+- **Manual Export / Re-Sync (Optional):** If you created a project without AI Planner, unchecked auto-export, or later added new approved specs/verified memories and want to refresh `AGENTS.md`, you can re-export anytime from your project's **Overview** page, **Agents** (`/agents`), or via CLI (`npx pnpm cli agents-md <projectId> --export`).
+- **Agent Skills (Optional):** Export any of the 6 project-local skills (`mintaai-grill-me`, `mintaai-project-context`, `mintaai-task-execution`, `mintaai-verification-evidence`, `mintaai-checkpoint-handover`, `mintaai-hallmark-ui-audit`) atomically to `.agents/skills/<slug>/SKILL.md` from **Agents** (`/agents`).
 
 ### C. Complete List of 24 Live MCP Tools (`mintaai-mcp`)
 
@@ -305,10 +303,10 @@ Press `?` on any page to open the Keyboard Shortcuts modal.
 | ------------ | ------------------------------ |
 | `G` then `O` | Overview (`/`)                 |
 | `G` then `P` | Projects (`/projects`)         |
-| `G` then `L` | Planner & Chat (`/planner`)    |
-| `G` then `K` | Knowledge Hub (`/knowledge`)   |
-| `G` then `A` | Agents & MCP (`/agents`)       |
-| `G` then `T` | Activity Log (`/activity`)     |
+| `G` then `L` | AI Planner (`/planner`)        |
+| `G` then `K` | Knowledge (`/knowledge`)       |
+| `G` then `A` | Agents (`/agents`)             |
+| `G` then `T` | Activity (`/activity`)         |
 | `G` then `I` | Integrations (`/integrations`) |
 | `G` then `S` | Settings (`/settings`)         |
 
