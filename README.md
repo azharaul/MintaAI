@@ -2,7 +2,7 @@
 
 > **Build with context.**
 
-[![Release](https://img.shields.io/badge/release-v1.0.0-89b4fa?style=flat-square)](https://github.com/azharaul/MintaAI/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/badge/release-v1.0.1-89b4fa?style=flat-square)](https://github.com/azharaul/MintaAI/releases/tag/v1.0.1)
 [![Next.js](https://img.shields.io/badge/Next.js-16.5.1-1e1e2e?style=flat-square)](https://nextjs.org/)
 [![SQLite](https://img.shields.io/badge/SQLite-WAL%20%2B%20FTS5-a6e3a1?style=flat-square)](https://www.sqlite.org/)
 [![MCP](https://img.shields.io/badge/MCP-24%20Tools-cba6f7?style=flat-square)](https://modelcontextprotocol.io/)
@@ -119,7 +119,7 @@ MintaAI works alongside specialized developer tools rather than replacing them:
 
 ## Changelog & Roadmap
 
-- See [`CHANGELOG.md`](CHANGELOG.md) for the complete milestone and security hardening history (`v1.0.0`).
+- See [`CHANGELOG.md`](CHANGELOG.md) for the complete milestone and security hardening history (`v1.0.1`).
 - **Planned Future Extensions (`v1.1+`):** Streaming chat completions (SSE), automated browser E2E test suite, Git worktree management, semantic retrieval, knowledge graph visualization, and desktop packaging.
 
 ## License

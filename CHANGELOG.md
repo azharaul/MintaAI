@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-13
+
+### Changed
+
+- **README Modernization & Full Release Parity (PR #2, PR #5):** Replaced the verbose status block in `README.md` with release/stack badges, a concise value proposition, and scannable **Key Features** fully aligned with all `v1.0.0` capabilities (including automatic `AGENTS.md` export in AI Planner Studio, server-side `HTTP 409` archived thread protection and zero orphaned messages on provider errors in Free Chat, required Local Project Folder workflow, and 100% consistent English web UI).
+- **Complete English User Guide & Onboarding Accuracy (PR #3, PR #4):** Translated [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) completely into English, clarified in Section 7B that `AGENTS.md` is auto-exported by default during AI Planner's `Approve & Setup Workspace` step, and aligned all sidebar navigation labels (`AI Planner`, `Knowledge`, `Agents`, `Activity`).
+
+## [1.0.0] - 2026-12-12
+
 ### Added
 
 - **Split-Pane Free Chat Workspace, Folder Picker CRUD, English UI Standardization & Security Hardening (`develop`):**
