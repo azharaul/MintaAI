@@ -1,8 +1,14 @@
 {
   "name": "mintaai",
-  "version": "0.1.0",
+  "version": "1.0.1",
+  "license": "MIT",
   "private": true,
   "description": "A local-first personal AI development workspace.",
+  "homepage": "https://github.com/azharaul/MintaAI#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/azharaul/MintaAI.git"
+  },
   "packageManager": "pnpm@12.28.0",
   "engines": {
     "node": ">=22.0.0"
