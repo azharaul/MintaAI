@@ -3,14 +3,15 @@ id: dev-progress
 title: MintaAI Development Progress
 type: progress
 status: active
-updated: 2026-12-11T07:45:00Z
+updated: 2026-12-14T01:05:00Z
 ---
 
 # MintaAI — Development Progress
 
-- **Current Phase:** **Phase 8 — 24-Tool MCP, 22-Command Headless CLI, Hallmark/A11y Completion & 100% (52/52) API Route Integration Coverage (`CP-0072..CP-0088`)** — Synced on `origin/develop`; GitHub Actions CI workflow removed per user request (local 5-gate verification only); awaiting user approval before creating/merging `main` / tagging `v0.1.0`.
-- **Baseline Commit (`main`):** `78535b6be3f9aba21f230704f25cd6997a5e5dea` (`CP-0001`, local baseline).
-- **Active Integration Branch:** `develop` (synced with `origin/develop`, latest code `CP-0086` `ff1056c`, latest checkpoint `CP-0088`).
+- **Current Release:** **`v1.0.1` (Published Latest on `main`)** — Shipped `v1.0.0` (PR #1, `75ad93e`) with Split-Pane Free Chat Workspace, Local Folder Picker CRUD, Specs consolidation, English UI standardization, and security hardening (`8fbf2ac`), followed by `v1.0.1` (PR #2–#6, `10faab0`) with modernized `README.md`, complete English `docs/USER-GUIDE.md`, and versioned `CHANGELOG.md`.
+- **Default Production Branch (`main`):** `10faab0` (tag `v1.0.1`, default branch on GitHub).
+- **Active Integration Branch:** `develop` (synced with `main`).
+- **Verified Baseline (`v1.0.1`):** `71` Next.js 16.5.1 routes (`61` API + `10` pages), `195/195` Vitest tests across `32` files, `24` live MCP tools, `22` Headless CLI commands, `6` project-local Agent Skills (`skills/mintaai-*`), and `19` SQLite tables + `knowledge_notes_fts` (FTS5).
 
 ## Completed Milestones
 
